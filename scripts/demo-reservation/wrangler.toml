@@ -1,0 +1,4 @@
+# Aperçu statique seulement : aucune base, fonction ou liaison de production.
+name = "chambalade-reservation-demo"
+pages_build_output_dir = "./site-preview"
+compatibility_date = "2026-12-15"
