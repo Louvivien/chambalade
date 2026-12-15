@@ -87,12 +87,12 @@ try {
     if (sc.lits) { await page.locator('#lits').fill(String(sc.lits)); await page.locator('#lits').dispatchEvent('change'); }
     await page.locator('#adultes').fill(String(Math.max(2, sc.chambres.length || sc.lits)));
     await page.locator('#adultes').dispatchEvent('change');
-    if (sc.diner) await page.locator('#repas input[data-repas="diners"]').first().check();
+    if (sc.diner) await page.locator('#repas input[data-repas="diners"]').first().fill('1');
 
     // Devis en direct : celui du serveur, avec ses mentions.
     await page.waitForSelector('#devis-contenu .devis-total', { timeout: 8000 });
     const devis = await page.locator('#devis-contenu').innerText();
-    assert(devis.includes(content.quote.provisional), 'mention « tarifs en cours de validation » absente');
+    assert(devis.includes(content.quote.incomplete), 'mention « total partiel » absente');
     assert(devis.includes(content.quote.pending), 'ligne « à confirmer » absente');
     assert(await page.locator('.devis .mention').textContent() === content.quote.mention);
     // Rien de chiffré (tout « à confirmer ») : la page l'écrit, elle n'affiche jamais « 0 € » à la place d'un inconnu.

@@ -23,10 +23,10 @@ export function repartirPersonnes(chambres: Chambre[], personnes: number, litsDo
 
 /** Les repas hors du séjour sont écartés quand les dates changent. */
 export function nettoyerRepas(etat: EtatFormulaire): EtatFormulaire {
-  if (!etat.arrivee || !etat.depart) return { ...etat, diners: [], dejeuners: [] };
+  if (!etat.arrivee || !etat.depart) return { ...etat, diners: [], dejeuners: [], piqueniques: [] };
   const soirs = new Set(nuits(etat.arrivee, etat.depart));
   const jours = new Set([...soirs, etat.depart]);
-  return { ...etat, diners: etat.diners.filter(d => soirs.has(d)), dejeuners: etat.dejeuners.filter(d => jours.has(d)) };
+  return { ...etat, diners: etat.diners.filter(d => jours.has(d)), dejeuners: etat.dejeuners.filter(d => jours.has(d)), piqueniques: (etat.piqueniques ?? []).filter(d => jours.has(d)) };
 }
 
 /** Le séjour tel que l’API le demande (/api/devis et /api/demandes). Null tant que dates ou hébergement manquent. */
@@ -34,15 +34,21 @@ export function sejourDepuisEtat(etat: EtatFormulaire, regles: Regles): DemandeS
   if (!etat.arrivee || !etat.depart) return null;
   if (etat.chambres.length === 0 && etat.litsDortoir === 0) return null;
   const personnes = etat.adultes + etat.enfants;
-  const repas = (dates: string[]) => dates.map(date => ({ date, personnes }));
+  const repas = (type: 'diners' | 'dejeuners' | 'piqueniques') => (etat[type] ?? []).map(date => ({
+    date, personnes: Math.min(personnes, etat.quantitesRepas?.[type]?.[date] ?? personnes),
+  })).filter(r => r.personnes > 0);
   const sejour: DemandeSejour = {
     arrivee: etat.arrivee, depart: etat.depart, adultes: etat.adultes, enfants: etat.enfants, chevaux: etat.chevaux,
     chambres: etat.chambres, litsDortoir: etat.litsDortoir,
   };
   const parChambre = repartirPersonnes(etat.chambres, personnes, etat.litsDortoir, regles.capacitesChambre);
   if (parChambre) sejour.personnesParChambre = parChambre;
-  if (etat.diners.length > 0) sejour.diners = repas(etat.diners);
-  if (etat.dejeuners.length > 0) sejour.dejeuners = repas(etat.dejeuners);
+  for (const type of ['diners', 'dejeuners', 'piqueniques'] as const) {
+    const selections = repas(type);
+    if (selections.length > 0) sejour[type] = selections;
+  }
+  if (etat.options && Object.values(etat.options).some(q => q > 0)) sejour.options = { ...etat.options };
+  if (etat.activites?.length) sejour.activites = etat.activites;
   return sejour;
 }
 

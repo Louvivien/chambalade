@@ -194,7 +194,8 @@ describe('contraintes complémentaires du séjour', () => {
 
   it('valide les repas : dîner un soir du séjour, déjeuner un jour du séjour, nombre de personnes', () => {
     expect(codes({ diners: [{ date: '2027-05-12', personnes: 2 }] })).toEqual([]);
-    expect(codes({ diners: [{ date: '2027-05-13', personnes: 2 }] })).toEqual(['repas_invalide']);
+    expect(codes({ diners: [{ date: '2027-05-13', personnes: 2 }] })).toEqual([]);
+    expect(codes({ diners: [{ date: '2027-05-14', personnes: 2 }] })).toEqual(['repas_invalide']);
     expect(codes({ dejeuners: [{ date: '2027-05-13', personnes: 2 }] })).toEqual([]);
     expect(codes({ dejeuners: [{ date: '2027-05-14', personnes: 1 }] })).toEqual(['repas_invalide']);
     expect(codes({ diners: [{ date: '2027-05-10', personnes: 3 }] })).toEqual(['repas_invalide']);

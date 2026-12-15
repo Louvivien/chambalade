@@ -102,7 +102,7 @@ describe('POST /api/devis', () => {
     expect((await r.json()).erreurs[0].code).toBe('depart_avant_arrivee');
   });
 
-  it('un devis avec la configuration réelle reste incomplet et provisoire', async () => {
+  it('un devis avec la taxe inconnue reste incomplet et provisoire', async () => {
     const { parse } = await import('yaml');
     const { readFileSync } = await import('node:fs');
     const { parseReservationConfig } = await import('../../src/lib/reservation/config');

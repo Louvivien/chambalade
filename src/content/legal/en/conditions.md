@@ -16,15 +16,15 @@ sections:
   - id: acceptation
     title: Acceptance and deposit
     paragraphs:
-      - 'If your request is accepted, you receive an email with the deposit amount and the details for the transfer. Your dates stay held for {jours} days so that you can send it. The booking is confirmed when the deposit is received; without a deposit within that time, it expires.'
-      - 'TODO(amaelle): deposit amount or percentage, and the bank details given with the acceptance email.'
+      - 'If your request is accepted, you receive an email with the deposit amount and the details for the transfer. Your dates are held until the stated deadline, for no more than {jours} days. The booking is confirmed when the deposit is received; without a deposit within that time, it expires.'
+      - 'The deposit is 25% of the final total. We send a manual request for the remaining 75% 30 days before arrival. There is no automatic charge.'
       - 'There is no online payment: everything is paid by bank transfer.'
   - id: tarifs
     title: Rates
     paragraphs:
       - 'The prices in euros are those on the [The guesthouse](/en/guesthouse/#tarifs) page. They are still being validated.'
       - 'TODO(amaelle): specify whether the tourist tax is added to the rates, its amount and exemptions.'
-      - 'TODO(amaelle): specify the balance to pay, the date and the payment method.'
+      - 'TODO(amaelle): confirm the payment deadline for stays booked 30 days or less before arrival.'
   - id: arrivee
     title: Arrival, departure and welcome
     paragraphs:
@@ -38,7 +38,9 @@ sections:
   - id: annulation
     title: Changes and cancellation
     paragraphs:
-      - 'TODO(amaelle): conditions for changes and cancellation by the guest, what happens to the deposit, and cancellation by Chambalade (for example in case of an unforeseen event).'
+      - 'Proposed deposit refund scale: more than 30 days before arrival, 100%; 30 to 15 days inclusive, 50%; 14 to 7 days inclusive, 25%; less than 7 days, 0%.'
+      - 'If the entire stay is rebooked, a full refund is reviewed and handled manually.'
+      - 'TODO(amaelle): confirm how to handle a balance already paid, changes to the stay and cancellations by Chambalade.'
       - 'TODO(amaelle): have a professional validate the statement on the right of withdrawal, which in principle does not apply to accommodation for a specific date.'
   - id: litiges
     title: Complaints and disputes

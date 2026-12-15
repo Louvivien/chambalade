@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error module .mjs sans déclaration de types
 import { MARQUE, anonymiserDemande, apercuPurge, purger, supprimerDemande } from '../../scripts/rgpd/sql.mjs';
 import { creerBase } from '../api/d1';
 import { inserer } from '../api/aide';

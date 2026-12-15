@@ -1,5 +1,7 @@
-import type { ReservationConfig } from './config';
-import { nuits } from './dates';
+import { chevalSurDemande, type ReservationConfig } from './config';
+import { ajouterJours, nuits } from './dates';
+import { pourcentageEnCentimes } from './paiement';
+import { activites, extras, type ExtraId, type ActiviteId } from './catalogue';
 import type { DemandeSejour } from './types';
 import { priceIds } from '../tarifs';
 
@@ -11,7 +13,9 @@ type PriceId = (typeof priceIds)[number];
  * la ligne est alors « à confirmer » et n’entre pas dans le total.
  */
 export interface LigneDevis {
-  id: PriceId;
+  id: PriceId | ExtraId | ActiviteId | 'pique_nique';
+  date?: string;
+  repas?: { date: string; personnes: number }[];
   /** Unité réservable concernée, pour les chambres. */
   unite?: string;
   quantite: number;
@@ -19,7 +23,7 @@ export interface LigneDevis {
   total_cents: number | null;
   statut: 'calculee' | 'incluse' | 'a_confirmer';
   /** Raison d’une ligne à confirmer. */
-  raison?: 'montant_inconnu' | 'unite_inconnue' | 'regle_inconnue' | 'personnes_par_chambre_manquantes';
+  raison?: 'montant_inconnu' | 'unite_inconnue' | 'regle_inconnue' | 'personnes_par_chambre_manquantes' | 'creneau_a_confirmer';
   /** Le tarif est encore une proposition non validée par Amaëlle. */
   prix_valide: boolean;
 }
@@ -36,6 +40,7 @@ export interface Devis {
   provisoire: boolean;
   /** Acompte en centimes ; null si le pourcentage est inconnu ou si le devis est incomplet. */
   acompte_cents: number | null;
+  echeancier?: { pourcentage_acompte: number; solde_cents: number | null; demande_manuelle_le: string };
 }
 
 /** Un devis enregistré avec la demande : copie profonde et gelée, que les prix futurs ne changent plus. */
@@ -77,7 +82,8 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour)
   if (demande.litsDortoir > 0) {
     ajouter('dortoir', demande.litsDortoir * n);
     const draps = config.quote.sheets_pricing;
-    if (draps === null) ajouter('draps_dortoir', demande.litsDortoir, { rule: 'regle_inconnue' });
+    if (config.prices.draps_dortoir.unit === 'included') ajouter('draps_dortoir', demande.litsDortoir);
+    else if (draps === null) ajouter('draps_dortoir', demande.litsDortoir, { rule: 'regle_inconnue' });
     else ajouter('draps_dortoir', draps === 'per_bed_stay' ? demande.litsDortoir : demande.litsDortoir * n);
   }
 
@@ -85,15 +91,35 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour)
   if (demande.chambres.length > 0 || demande.litsDortoir > 0) ajouter('petit_dejeuner', 1);
 
   const diners = (demande.diners ?? []).reduce((total, r) => total + r.personnes, 0);
-  if (diners > 0) ajouter('diner', diners);
+  if (diners > 0) { ajouter('diner', diners); lignes.at(-1)!.repas = [...demande.diners!]; }
   const dejeuners = (demande.dejeuners ?? []).reduce((total, r) => total + r.personnes, 0);
-  if (dejeuners > 0) ajouter('dejeuner', dejeuners);
+  if (dejeuners > 0) { ajouter('dejeuner', dejeuners); lignes.at(-1)!.repas = [...demande.dejeuners!]; }
+  const piqueniques = (demande.piqueniques ?? []).reduce((total, r) => total + r.personnes, 0);
+  if (piqueniques > 0) {
+    ajouter('dejeuner', piqueniques);
+    Object.assign(lignes.at(-1)!, { id: 'pique_nique', repas: [...demande.piqueniques!] });
+  }
 
-  if (demande.chevaux > 0) ajouter('cheval', demande.chevaux * n);
+  if (demande.chevaux > 0) {
+    ajouter('cheval', demande.chevaux * n);
+    if (chevalSurDemande(config)) Object.assign(lignes.at(-1)!, { total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer' });
+  }
 
   // Forfait cavalier : exclu du devis tant qu’il n’est pas défini (cahier des charges, section 4).
   if (config.quote.rider_package_enabled && (demande.forfaitsCavalier ?? 0) > 0) {
     ajouter('forfait_cavalier', (demande.forfaitsCavalier ?? 0) * n);
+  }
+
+  for (const [id, q] of Object.entries(demande.options ?? {}) as [ExtraId, number][]) {
+    if (q < 1) continue;
+    const tarif = extras[id];
+    const quantite = tarif.unit === 'night' ? q * n : q;
+    lignes.push({ id, quantite, prix_unitaire_cents: tarif.cents, total_cents: tarif.cents * quantite,
+      statut: tarif.cents === 0 ? 'incluse' : 'calculee', prix_valide: true });
+  }
+  for (const a of demande.activites ?? []) {
+    lignes.push({ id: a.id, date: a.date, quantite: a.personnes, prix_unitaire_cents: activites[a.id].cents,
+      total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer', prix_valide: true });
   }
 
   // Taxe de séjour : par adulte et par nuit ; un montant inconnu n’est jamais pris pour zéro.
@@ -102,10 +128,14 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour)
   const total = lignes.reduce((somme, l) => somme + (l.total_cents ?? 0), 0);
   const complet = lignes.every(l => l.statut !== 'a_confirmer');
   const pct = config.quote.deposit_percent;
+  const acompte = complet && pct !== null ? pourcentageEnCentimes(total, pct) : null;
+  const j = config.quote.balance_days_before;
   return {
     devise: 'EUR', nuits: n, lignes, total_cents: total, complet,
     provisoire: lignes.some(l => !l.prix_valide),
-    acompte_cents: complet && pct !== null ? Math.floor((total * pct + 50) / 100) : null,
+    acompte_cents: acompte,
+    ...(pct !== null && j !== undefined ? { echeancier: { pourcentage_acompte: pct,
+      solde_cents: acompte === null ? null : total - acompte, demande_manuelle_le: ajouterJours(demande.arrivee, -j) } } : {}),
   };
 }
 

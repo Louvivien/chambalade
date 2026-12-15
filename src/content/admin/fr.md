@@ -32,9 +32,9 @@ statuts:
   annulee: Annulée
   expiree: Expirée
 unites:
-  chambre_privee: Chambre avec salle de bain privée
+  chambre_privee: Chambre 3 avec salle de bain privée
   chambre_2: Chambre 2
-  chambre_3: Chambre 3
+  chambre_3: Chambre 1
   dortoir: Dortoir
   paddocks: Paddocks
   toutes: Tout le gîte
@@ -94,7 +94,7 @@ fiche:
   actions: Actions
   noActions: Aucune action possible sur une demande de ce statut.
   lines:
-    chambre_privee: Chambre avec salle de bain privée
+    chambre_privee: Chambre 3 avec salle de bain privée
     chambre_partagee: Chambre, sanitaires partagés
     dortoir: Lits en dortoir
     draps_dortoir: Draps (dortoir)
@@ -105,9 +105,9 @@ fiche:
     forfait_cavalier: Forfait cavalier
     taxe_sejour: Taxe de séjour
   rooms:
-    chambre_privee: Chambre avec salle de bain privée
+    chambre_privee: Chambre 3 avec salle de bain privée
     chambre_2: Chambre 2
-    chambre_3: Chambre 3
+    chambre_3: Chambre 1
   action:
     accepter: Accepter
     refuser: Refuser
@@ -115,7 +115,7 @@ fiche:
     annuler: Annuler la réservation
     prolonger: Prolonger le délai
   actionHelp:
-    accepter: La demande passe à « Acceptée » et la cliente reçoit un e-mail avec l’acompte à verser. Ses dates restent retenues 7 jours.
+    accepter: La demande passe à « Acceptée » et la cliente reçoit un e-mail avec l’acompte à verser. Ses dates restent retenues jusqu’à l’échéance indiquée.
     refuser: La demande est refusée, ses dates sont libérées et la cliente reçoit un e-mail.
     confirmer: La réservation est confirmée et la cliente reçoit un e-mail de confirmation.
     annuler: La réservation est annulée, ses dates sont libérées et la cliente reçoit un e-mail.

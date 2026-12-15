@@ -1,4 +1,4 @@
-import type { Chambre } from '../reservation/types';
+import type { Chambre, DemandeSejour } from '../reservation/types';
 
 /** Ce que la cliente a saisi. Rien ici n’est cru par le serveur : tout est revérifié à l’envoi. */
 export interface EtatFormulaire {
@@ -9,16 +9,21 @@ export interface EtatFormulaire {
   chevaux: number;
   chambres: Chambre[];
   litsDortoir: number;
-  /** Soirs (dates des nuits) où un dîner est demandé. */
+  /** Soirs où un dîner est demandé, y compris le jour du départ. */
   diners: string[];
-  /** Jours où un déjeuner ou un pique-nique est demandé. */
+  /** Jours où un déjeuner sur place est demandé. */
   dejeuners: string[];
+  piqueniques?: string[];
+  quantitesRepas?: { diners: Record<string, number>; dejeuners: Record<string, number>; piqueniques?: Record<string, number> };
+  options?: DemandeSejour['options'];
+  activites?: DemandeSejour['activites'];
 }
 
 export interface Contact { nom: string; prenom: string; email: string; telephone: string; message: string }
 
 /** Règles de séjour publiées par le site (copie de la configuration, jamais de prix). */
 export interface Regles {
+  chevalSurDemande?: boolean;
   premiereNuit: string | null;
   nuitsMin: number;
   nuitsMax: number;
@@ -34,4 +39,4 @@ export type LibresParNuit = Record<string, { chambre_privee: number | null; cham
 
 export type StatutNuit = 'disponible' | 'complet' | 'ferme' | 'inconnu';
 
-export const etatInitial = (): EtatFormulaire => ({ arrivee: null, depart: null, adultes: 1, enfants: 0, chevaux: 0, chambres: [], litsDortoir: 0, diners: [], dejeuners: [] });
+export const etatInitial = (): EtatFormulaire => ({ arrivee: null, depart: null, adultes: 1, enfants: 0, chevaux: 0, chambres: [], litsDortoir: 0, diners: [], dejeuners: [], piqueniques: [] });

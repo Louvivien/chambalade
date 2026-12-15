@@ -41,6 +41,8 @@ export const reservationConfigSchema = z.object({
     rider_package_enabled: z.boolean(),
     deposit_percent: z.number().int().min(0).max(100).nullable(),
     children_accepted: z.boolean().nullable(),
+    balance_days_before: positiveInt.optional(),
+    horse_manual_review: z.boolean().optional(),
   }),
 }).superRefine((config, context) => {
   if (config.stay.min_nights > config.stay.max_nights) {
@@ -57,6 +59,9 @@ export const reservationConfigSchema = z.object({
 });
 
 export type ReservationConfig = z.infer<typeof reservationConfigSchema>;
+/** Capacité inconnue : recueillir la demande sans promettre de place ni occuper de paddock. */
+export const chevalSurDemande = (config: ReservationConfig) =>
+  config.quote.horse_manual_review === true && config.units.paddocks.capacity_horses === null;
 
 export function parseReservationConfig(raw: unknown): ReservationConfig {
   return reservationConfigSchema.parse(raw);

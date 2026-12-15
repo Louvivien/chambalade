@@ -5,7 +5,7 @@
   "units": {
     "chambre_privee": {
       "type": "chambre",
-      "label": "Chambre avec salle de bain privée",
+      "label": "Chambre 3 avec salle de bain privée",
       "capacity_people": 2,
       "price": "chambre_privee"
     },
@@ -17,7 +17,7 @@
     },
     "chambre_3": {
       "type": "chambre",
-      "label": "Chambre 3",
+      "label": "Chambre 1",
       "capacity_people": 2,
       "price": "chambre_partagee"
     },
@@ -45,55 +45,57 @@
     "accepted_days": 7
   },
   "quote": {
-    "room_pricing": null,
+    "room_pricing": "per_room_night",
     "sheets_pricing": null,
     "rider_package_enabled": false,
-    "deposit_percent": null,
+    "deposit_percent": 25,
+    "balance_days_before": 30,
+    "horse_manual_review": true,
     "children_accepted": null
   },
   "prices": {
     "dortoir": {
       "amount_cents": 3500,
       "unit": "person_night",
-      "validated": false
+      "validated": true
     },
     "draps_dortoir": {
-      "amount_cents": 500,
-      "unit": null,
-      "validated": false
+      "amount_cents": 0,
+      "unit": "included",
+      "validated": true
     },
     "chambre_partagee": {
       "amount_cents": 7500,
-      "unit": null,
-      "validated": false
+      "unit": "room_night",
+      "validated": true
     },
     "chambre_privee": {
       "amount_cents": 8000,
-      "unit": null,
-      "validated": false
+      "unit": "room_night",
+      "validated": true
     },
     "petit_dejeuner": {
       "amount_cents": 0,
       "unit": "included",
-      "validated": false
+      "validated": true
     },
     "dejeuner": {
       "amount_cents": 1500,
       "unit": "person_day",
-      "validated": false
+      "validated": true
     },
     "diner": {
       "amount_cents": 2000,
       "unit": "person_evening",
-      "validated": false
+      "validated": true
     },
     "cheval": {
       "amount_cents": 1000,
       "unit": "horse_night",
-      "validated": false
+      "validated": true
     },
     "forfait_cavalier": {
-      "amount_cents": 7000,
+      "amount_cents": null,
       "unit": null,
       "validated": false
     },

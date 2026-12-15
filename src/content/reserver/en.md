@@ -47,22 +47,22 @@ group:
   children: Children
   childrenHint: 'TODO(amaelle): specify whether children are welcome and at what rate.'
   horses: Horses
-  horsesHint: 'TODO(amaelle): specify how many horses can be hosted at the same time. While unknown, requests with a horse cannot be sent.'
+  horsesHint: "{tarif} per horse per night, hay included. Chambalade must confirm availability. If you’re bringing a stallion (a male horse that has not been gelded), please contact Chambalade before booking."
 lodging:
   legend: Your accommodation
   intro: Choose one or more rooms, dormitory beds, or both.
   rooms:
-    chambre_privee: Room with private bathroom, one double bed
+    chambre_privee: Room 3, double bed, private bathroom and toilet
     chambre_2: Room 2, one double bed, shared washrooms
-    chambre_3: Room 3, one double bed, shared washrooms
+    chambre_3: Room 1, one double bed, shared washrooms
   dormitory: Dormitory beds (6 single beds, shared washrooms)
   dormitoryCount: Number of beds
   breakfast: Breakfast is included in the accommodation.
 meals:
   legend: Your meals
-  intro: Meals are available on request, for everyone in the stay.
+  intro: Choose the number of portions for each meal and date. Please mention any allergies in your message.
   dinner: Dinner on {date}
-  lunch: Lunch or picnic on {date}
+  lunch: Lunch at the gîte on {date}
   noDates: Choose your dates first to select your meals.
 contact:
   legend: Your details
@@ -129,10 +129,12 @@ confirmation:
 unitNames:
   chambre_privee: the room with private bathroom
   chambre_2: Room 2
-  chambre_3: Room 3
+  chambre_3: Room 1
   dortoir: the dormitory
   paddocks: the paddocks
 serverErrors:
+  option_invalide: Check your extras and the number of dogs.
+  activite_invalide: Check the preferred date and the number of participants.
   donnees_invalides: Some of the information is not valid. Please check the form.
   dates_invalides: The dates of your stay are not valid.
   depart_avant_arrivee: Your departure must be after your arrival.

@@ -1,4 +1,5 @@
 import { dateParis, nuits } from '../lib/reservation/dates';
+import { extras, activites, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
 import { dateComplete, dateCourte, fixerLangue, libelleNuits, remplir, type Langue } from '../lib/reserver/formats';
 import { messageApi, type ErreurApi } from '../lib/reserver/messages';
 import { entierBorne, nettoyerRepas, sejourDepuisEtat } from '../lib/reserver/sejour';
@@ -17,6 +18,8 @@ const traduire = (e: ErreurApi) => messageApi(e, { serverErrors: text.serverErro
 const nomsUnites = Object.fromEntries(Object.entries(text.lodging.rooms as Record<string, string>).map(([id, libelle]) => [id, nomCourt(libelle)]));
 
 const etat: EtatFormulaire = etatInitial();
+const quantites = { diners: {} as Record<string, number>, dejeuners: {} as Record<string, number>, piqueniques: {} as Record<string, number> };
+etat.quantitesRepas = quantites;
 /** Un choix a changé : le devis est redemandé et le résumé d’erreurs se remet à jour. */
 const signaler = () => { devis.planifier(); document.dispatchEvent(new CustomEvent('reserver:change')); };
 const formulaire = trouver<HTMLFormElement>('formulaire');
@@ -31,7 +34,66 @@ function lireChoix() {
   etat.chevaux = entierBorne(champ<HTMLInputElement>('chevaux').value, 30);
   etat.litsDortoir = entierBorne(champ<HTMLInputElement>('lits').value, regles.litsDortoir);
   etat.chambres = casesChambres().filter(c => c.checked).map(c => c.value as EtatFormulaire['chambres'][number]);
+  lireOptions();
 }
+
+function lireOptions() {
+  etat.options = {};
+  for (const input of formulaire.querySelectorAll<HTMLInputElement>('[data-option]')) {
+    const id = input.dataset.option as ExtraId;
+    const max = id === 'chiens' ? etat.chambres.length * 2 : id === 'aliment_cheval' && etat.chevaux === 0 ? 0 : extras[id].max;
+    input.max = String(max); input.disabled = max === 0;
+    const quantite = entierBorne(input.value, max);
+    if (input.value !== '' && Number(input.value) !== quantite) input.value = String(quantite);
+    etat.options[id] = quantite;
+  }
+}
+
+const zoneActivites = champ('activites');
+const ajouterActivite = champ<HTMLButtonElement>('ajouter-activite');
+function lireActivites() {
+  const lignes = [...zoneActivites.querySelectorAll<HTMLElement>('.activite')];
+  ajouterActivite.disabled = !etat.arrivee || !etat.depart || lignes.length >= 14;
+  for (const bouton of formulaire.querySelectorAll<HTMLButtonElement>('[data-choisir-activite]')) bouton.disabled = ajouterActivite.disabled;
+  etat.activites = [];
+  if (!etat.arrivee || !etat.depart) { vider(zoneActivites); return; }
+  for (const ligne of lignes) {
+    const id = ligne.querySelector<HTMLSelectElement>('[data-activite-id]')!.value as ActiviteId;
+    const date = ligne.querySelector<HTMLInputElement>('[data-activite-date]')!;
+    const nombre = ligne.querySelector<HTMLInputElement>('[data-activite-personnes]')!;
+    date.min = etat.arrivee; date.max = etat.depart;
+    if (!date.value || date.value < date.min || date.value > date.max) date.value = date.min;
+    const voyageurs = etat.adultes + etat.enfants;
+    nombre.max = String(Math.min(voyageurs, activites[id].max ?? voyageurs));
+    const personnes = entierBorne(nombre.value, Number(nombre.max), 1);
+    nombre.value = String(personnes);
+    etat.activites.push({ id, date: date.value, personnes });
+  }
+}
+function ajouterSouhait(id?: string) {
+  if (ajouterActivite.disabled) return;
+  zoneActivites.append(champ<HTMLTemplateElement>('modele-activite').content.cloneNode(true));
+  const select = zoneActivites.lastElementChild?.querySelector('select');
+  if (id && select) select.value = id;
+  lireActivites(); signaler();
+  select?.focus();
+}
+ajouterActivite.addEventListener('click', () => ajouterSouhait());
+for (const bouton of formulaire.querySelectorAll<HTMLButtonElement>('[data-choisir-activite]')) {
+  bouton.addEventListener('click', () => ajouterSouhait(bouton.dataset.choisirActivite));
+}
+for (const bouton of formulaire.querySelectorAll<HTMLButtonElement>('[data-equestre-defile]')) {
+  bouton.addEventListener('click', () => {
+    const piste = champ('equestre-cartes');
+    const largeur = piste.firstElementChild?.getBoundingClientRect().width ?? piste.clientWidth;
+    piste.scrollBy({ left: Number(bouton.dataset.equestreDefile) * (largeur + 13),
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  });
+}
+zoneActivites.addEventListener('click', ev => {
+  const bouton = (ev.target as HTMLElement).closest('[data-enlever-activite]');
+  if (bouton) { bouton.closest('.activite')?.remove(); lireActivites(); signaler(); ajouterActivite.focus(); }
+});
 
 /** Affiche les dates choisies. */
 function afficherDates() {
@@ -42,7 +104,7 @@ function afficherDates() {
   champ('effacer-dates').hidden = !etat.arrivee;
 }
 
-/** Une case à cocher de repas par soir et par déjeuner du séjour. */
+/** Une quantité indépendante par date et par repas. */
 function afficherRepas() {
   const zone = champ('repas');
   vider(zone);
@@ -51,13 +113,16 @@ function afficherRepas() {
   const jours = [...soirs, etat.depart];
   for (const jour of jours) {
     const ligne = el('div', { class: 'repas-jour', role: 'group', 'aria-label': dateComplete(jour) });
-    const case_ = (type: 'dejeuners' | 'diners', libelle: string) => {
-      const input = el('input', { type: 'checkbox', 'data-repas': type, value: jour });
-      input.checked = etat[type].includes(jour);
-      return el('label', { class: 'case' }, [input, el('span', {}, [remplir(libelle, { date: dateCourte(jour) })])]);
+    const case_ = (type: 'dejeuners' | 'diners' | 'piqueniques', libelle: string) => {
+      const autre = type === 'diners' ? 0 : quantites[type === 'dejeuners' ? 'piqueniques' : 'dejeuners'][jour] ?? 0;
+      const max = Math.max(0, etat.adultes + etat.enfants - autre);
+      const input = el('input', { type: 'number', min: 0, max, inputmode: 'numeric', 'data-repas': type, 'data-date': jour, value: Math.min(max, quantites[type][jour] ?? 0) });
+      return el('label', { class: 'champ' }, [el('span', {}, [remplir(libelle, { date: dateCourte(jour) })]), input]);
     };
-    ligne.append(case_('dejeuners', text.meals.lunch));
-    if (soirs.has(jour)) ligne.append(case_('diners', text.meals.dinner));
+    const fr = donnees.locale === 'fr';
+    ligne.append(case_('dejeuners', fr ? 'Déjeuner sur place · {date} · 15 €' : 'Lunch at the gîte · {date} · €15'));
+    ligne.append(case_('piqueniques', fr ? 'Pique-nique à emporter · {date} · 15 €' : 'Takeaway picnic · {date} · €15'));
+    ligne.append(case_('diners', jour === etat.depart ? (fr ? 'Dîner du jour du départ · {date} · 20 €' : 'Departure-day dinner · {date} · €20') : (fr ? 'Dîner · {date} · 20 €' : 'Dinner · {date} · €20')));
     zone.append(ligne);
   }
 }
@@ -75,14 +140,15 @@ const calendrier = creerCalendrier({
   textes: text.dates,
   regles,
   aujourdhui: dateParis(new Date()),
-  choix: () => etat,
+  choix: () => ({ ...etat, chevaux: regles.chevalSurDemande ? 0 : etat.chevaux }),
   selection: () => etat,
   charger: chargerDisponibilites,
   onSelection: (arrivee, depart) => {
     etat.arrivee = arrivee; etat.depart = depart;
     Object.assign(etat, nettoyerRepas(etat));
+    for (const type of ['diners', 'dejeuners', 'piqueniques'] as const) for (const jour of Object.keys(quantites[type])) if (!(etat[type] ?? []).includes(jour)) delete quantites[type][jour];
     afficherDates();
-    afficherRepas();
+    afficherRepas(); lireActivites();
     signaler();
   },
 });
@@ -90,10 +156,28 @@ const calendrier = creerCalendrier({
 formulaire.addEventListener('change', ev => {
   const cible = ev.target as HTMLInputElement;
   if (cible.dataset.repas) {
-    const type = cible.dataset.repas as 'dejeuners' | 'diners';
-    etat[type] = cible.checked ? [...new Set([...etat[type], cible.value])] : etat[type].filter(d => d !== cible.value);
+    const type = cible.dataset.repas as 'dejeuners' | 'diners' | 'piqueniques';
+    const jour = cible.dataset.date!;
+    const portions = entierBorne(cible.value, Number(cible.max));
+    quantites[type][jour] = portions;
+    cible.value = String(portions);
+    etat[type] = portions > 0 ? [...new Set([...(etat[type] ?? []), jour])] : (etat[type] ?? []).filter(d => d !== jour);
+    if (type !== 'diners') {
+      const autre = type === 'dejeuners' ? 'piqueniques' : 'dejeuners';
+      const el = cible.closest('.repas-jour')?.querySelector<HTMLInputElement>(`[data-repas=${autre}]`);
+      if (el) el.max = String(etat.adultes + etat.enfants - portions);
+    }
+  } else if (cible.dataset.option) {
+    lireOptions();
+  } else if (cible.closest('.activite')) {
+    lireActivites();
   } else if (['adultes', 'enfants', 'chevaux', 'lits', 'chambres'].includes(cible.name)) {
     lireChoix();
+    const max = etat.adultes + etat.enfants;
+    for (const jour of Object.keys(quantites.dejeuners)) quantites.dejeuners[jour] = Math.min(max, quantites.dejeuners[jour]!);
+    for (const jour of Object.keys(quantites.piqueniques)) quantites.piqueniques[jour] = Math.min(max - (quantites.dejeuners[jour] ?? 0), quantites.piqueniques[jour]!);
+    for (const jour of Object.keys(quantites.diners)) quantites.diners[jour] = Math.min(max, quantites.diners[jour]!);
+    afficherRepas(); lireActivites();
     calendrier.rafraichir();
   } else return;
   signaler();
@@ -107,11 +191,13 @@ formulaire.addEventListener('input', ev => {
 champ('effacer-dates').addEventListener('click', () => {
   etat.arrivee = null; etat.depart = null;
   Object.assign(etat, nettoyerRepas(etat));
-  afficherDates(); afficherRepas(); calendrier.rafraichir();
+  quantites.diners = {}; quantites.dejeuners = {}; quantites.piqueniques = {};
+  afficherDates(); afficherRepas(); lireActivites(); calendrier.rafraichir();
   signaler();
 });
 
 lireChoix();
+lireActivites();
 afficherDates();
 brancherEnvoi({ etat, regles, text, siteKey: donnees.siteKey, nomsUnites, traduire, apresConflit: () => { calendrier.invalider(); devis.actualiser(); } });
 formulaire.hidden = false;

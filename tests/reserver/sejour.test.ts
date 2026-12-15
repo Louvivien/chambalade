@@ -55,9 +55,9 @@ describe('séjour envoyé à l’API', () => {
 });
 
 describe('repas et dates', () => {
-  it('écarte les repas hors du séjour : le dîner du jour de départ, tout après le départ', () => {
+  it('autorise le dîner du départ et écarte les repas hors séjour', () => {
     const e = nettoyerRepas(etat({ diners: ['2027-05-10', '2027-05-12', '2027-05-13', '2027-05-20'], dejeuners: ['2027-05-09', '2027-05-13', '2027-05-14'] }));
-    expect(e.diners).toEqual(['2027-05-10', '2027-05-12']);
+    expect(e.diners).toEqual(['2027-05-10', '2027-05-12', '2027-05-13']);
     expect(e.dejeuners).toEqual(['2027-05-13']);
   });
   it('vide les repas sans dates', () => {

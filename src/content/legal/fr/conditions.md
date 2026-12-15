@@ -16,15 +16,15 @@ sections:
   - id: acceptation
     title: Acceptation et acompte
     paragraphs:
-      - 'Si votre demande est acceptée, vous recevez un e-mail avec le montant de l’acompte et les coordonnées pour le virement. Vos dates restent bloquées {jours} jours pour le recevoir. La réservation est confirmée à réception de l’acompte ; sans acompte dans ce délai, elle expire.'
-      - 'TODO(amaelle): montant ou pourcentage de l’acompte, et coordonnées bancaires communiquées avec l’e-mail d’acceptation.'
+      - 'Si votre demande est acceptée, vous recevez un e-mail avec le montant de l’acompte et les coordonnées pour le virement. Vos dates restent bloquées jusqu’à l’échéance indiquée, au maximum {jours} jours. La réservation est confirmée à réception de l’acompte ; sans acompte dans ce délai, elle expire.'
+      - 'L’acompte correspond à 25 % du total définitif du séjour. Le solde de 75 % est demandé manuellement 30 jours avant l’arrivée, sans prélèvement automatique.'
       - 'Il n’y a pas de paiement en ligne : tout se règle par virement.'
   - id: tarifs
     title: Tarifs
     paragraphs:
       - 'Les prix en euros sont ceux de la page [Le gîte](/gite/#tarifs). Ils sont en cours de validation.'
       - 'TODO(amaelle): préciser si la taxe de séjour s’ajoute aux tarifs, son montant et ses exemptions.'
-      - 'TODO(amaelle): préciser le solde à régler, la date et le moyen de paiement.'
+      - 'TODO(amaelle): confirmer l’échéance des séjours réservés à J−30 ou plus tard.'
   - id: arrivee
     title: Arrivée, départ et accueil
     paragraphs:
@@ -38,7 +38,9 @@ sections:
   - id: annulation
     title: Modification et annulation
     paragraphs:
-      - 'TODO(amaelle): conditions d’annulation et de modification par la cliente, sort de l’acompte, et annulation par Chambalade (par exemple en cas d’imprévu).'
+      - 'Barème prévu sur l’acompte : plus de 30 jours avant l’arrivée, 100 % ; de J−30 à J−15 inclus, 50 % ; de J−14 à J−7 inclus, 25 % ; à moins de 7 jours, 0 %.'
+      - 'Si le séjour est intégralement reloué, le remboursement intégral est vérifié et traité manuellement.'
+      - 'TODO(amaelle): confirmer le traitement du solde déjà versé, les changements de séjour et les annulations par Chambalade.'
       - 'TODO(amaelle): faire valider par un professionnel la mention sur le droit de rétractation, qui ne s’applique en principe pas à un hébergement à date déterminée.'
   - id: litiges
     title: Réclamations et litiges

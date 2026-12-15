@@ -1,7 +1,10 @@
 import { dateHeure, dureeRestante, eurosEnCentimes, nombreDeNuits } from '../../lib/admin/demandes';
 import { ErreurApi } from '../../lib/admin/api';
 import { actionsPossibles, type ActionDemande } from '../../lib/reservation/transitions';
-import type { Statut } from '../../lib/reservation/types';
+import type { Statut, RepasJour } from '../../lib/reservation/types';
+import { estimerAnnulation, planPaiement, type PlanPaiement } from '../../lib/reservation/paiement';
+import { soldeARecevoir } from '../../lib/reservation/solde';
+import { dateParis, estDateValide } from '../../lib/reservation/dates';
 import type { DevisApi } from '../../lib/reserver/devis';
 import { dateComplete, euros, remplir } from '../../lib/reserver/formats';
 import { dessinerDevis } from '../devis';
@@ -11,8 +14,8 @@ import type { Montage } from './contexte';
 interface Fiche {
   id: number; reference: string; statut: Statut; date_arrivee: string; date_depart: string; nb_adultes: number; nb_enfants: number; nb_chevaux: number;
   nom: string; prenom: string; email: string; telephone: string | null; message: string | null; langue: 'fr' | 'en';
-  expire_at: string | null; acompte_cents: number | null;
-  choix: { chambres?: string[]; litsDortoir?: number; diners?: Array<{ date: string }>; dejeuners?: Array<{ date: string }> };
+  expire_at: string | null; acompte_cents: number | null; plan_paiement?: PlanPaiement | null;
+  choix: { chambres?: string[]; litsDortoir?: number; diners?: RepasJour[]; dejeuners?: RepasJour[]; piqueniques?: RepasJour[] };
   devis: DevisApi;
 }
 interface LigneJournal { action: string; auteur: string; detail: string | null; created_at: string }
@@ -44,14 +47,18 @@ export const monter: Montage = async (zone, ctx, params) => {
   // — Séjour —
   const n = nombreDeNuits(d.date_arrivee, d.date_depart);
   const heberg = [...(d.choix.chambres ?? []).map(c => (t.rooms as Record<string, string>)[c] ?? c), ...((d.choix.litsDortoir ?? 0) > 0 ? [remplir(t.dormitory, { n: d.choix.litsDortoir ?? 0 })] : [])];
-  const repas = [...((d.choix.diners?.length ?? 0) > 0 ? [remplir(t.dinners, { n: d.choix.diners!.length })] : []), ...((d.choix.dejeuners?.length ?? 0) > 0 ? [remplir(t.lunches, { n: d.choix.dejeuners!.length })] : [])];
+  const repas = [
+    ...(d.choix.diners ?? []).map(r => `${dateComplete(r.date)} : dîner ×${r.personnes}`),
+    ...(d.choix.dejeuners ?? []).map(r => `${dateComplete(r.date)} : déjeuner ×${r.personnes}`),
+    ...(d.choix.piqueniques ?? []).map(r => `${dateComplete(r.date)} : pique-nique ×${r.personnes}`),
+  ];
   zone.append(el('section', { class: 'fiche-bloc' }, [
     el('h2', {}, [t.stay]),
     el('dl', { class: 'fiche-liste' }, [
       ligne(t.arrival, dateComplete(d.date_arrivee)), ligne(t.departure, dateComplete(d.date_depart)), ligne('', remplir(t.nights, { n })),
       ligne(t.group, [remplir(ctx.text.demandes.adults, { n: d.nb_adultes }), ...(d.nb_enfants > 0 ? [`, ${remplir(ctx.text.demandes.children, { n: d.nb_enfants })}`] : []), ...(d.nb_chevaux > 0 ? [`, ${remplir(ctx.text.demandes.horses, { n: d.nb_chevaux })}`] : [])]),
       ligne(t.lodging, heberg.join(', ')),
-      ligne(t.meals, repas.length > 0 ? repas.join(', ') : t.noMeals),
+      ligne(t.meals, repas.length ? repas.join(' · ') : t.noMeals),
     ]),
   ]));
 
@@ -76,6 +83,64 @@ export const monter: Montage = async (zone, ctx, params) => {
   zone.append(el('section', { class: 'fiche-bloc' }, [el('h2', {}, [t.quote]), zoneDevis,
     el('p', {}, [`${t.deposit} : ${d.acompte_cents !== null ? euros(d.acompte_cents) : t.depositNone}`])]));
 
+  if (d.plan_paiement) {
+    const p = d.plan_paiement;
+    zone.append(el('section', { class: 'fiche-bloc' }, [
+      el('h2', {}, ['Montants acceptés']),
+      el('p', {}, [`Total ${euros(p.total_cents)} · acompte ${euros(p.acompte_cents)} · solde ${euros(p.solde_cents)} au ${dateComplete(p.jour_j30)}.`]),
+    ]));
+    const recu = r.journal.some(l => l.action === 'acompte_recu');
+    const soldeRecu = r.journal.some(l => l.action === 'solde_recu');
+    const annulation = r.journal.find(l => l.action === 'annulee');
+    const date = el('input', { id: 'date-estimation-annulation', type: 'date',
+      value: dateParis(annulation ? new Date(annulation.created_at) : new Date()) });
+    const reloue = el('input', { type: 'checkbox' });
+    const estimation = el('p', { role: 'status' });
+    const calculer = () => {
+      if (!estDateValide(date.value)) { estimation.textContent = 'Indiquez la date réelle de l’annulation.'; return; }
+      const e = estimerAnnulation(p, d.date_arrivee, date.value, { acompteRecu: recu, soldeRecu, integralementReloue: reloue.checked });
+      estimation.textContent = e.statut === 'a_verifier'
+        ? 'Solde déjà payé : le montant à rembourser doit être vérifié manuellement.'
+        : `Estimation à vérifier : ${euros(e.montant_cents)}${e.pourcentage !== undefined ? ` (${e.pourcentage} % de l’acompte)` : ''}.`;
+    };
+    date.addEventListener('change', calculer); reloue.addEventListener('change', calculer);
+    calculer();
+    zone.append(el('section', { class: 'fiche-bloc' }, [
+      el('h2', {}, ['Estimer un remboursement']),
+      el('label', { class: 'champ', for: date.id }, ['Date réelle de l’annulation', date]),
+      el('label', { class: 'champ' }, [reloue, 'Séjour intégralement reloué (à vérifier)']),
+      estimation, el('p', {}, ['Cette estimation ne lance aucun remboursement.']),
+    ]));
+  }
+  if (d.statut === 'confirmee' && (d.devis.echeancier || d.plan_paiement)) {
+    const solde = soldeARecevoir(d.statut, d.acompte_cents, d.devis, d.plan_paiement);
+    const recu = r.journal.find(l => l.action === 'solde_recu');
+    const demande = r.journal.find(l => l.action === 'solde_demande');
+    const suivi = el('section', { class: 'fiche-bloc' }, [el('h2', {}, ['Suivi manuel du solde'])]);
+    if (!solde) suivi.append(el('p', {}, ['Montant indisponible : vérifiez le total définitif et l’acompte reçu.']));
+    else {
+      suivi.append(el('p', {}, [`${euros(solde.montant)} · échéance ${dateComplete(solde.jour)}`]));
+      if (recu) suivi.append(el('p', {}, [`Noté reçu le ${dateHeure(recu.created_at)}.`]));
+      else if (demande) suivi.append(el('p', {}, [`Demande notée envoyée le ${dateHeure(demande.created_at)}.`]));
+      if (solde.montant > 0 && !recu) {
+        const infos = el('p', { role: 'status' });
+        suivi.append(el('p', {}, ['Ces boutons notent une action déjà faite. Ils n’envoient aucun message et ne prélèvent rien.']));
+        for (const [action, label] of [['solde_demande', 'Noter la demande déjà envoyée'], ['solde_recu', 'Noter le solde déjà reçu']] as const) {
+          if (action === 'solde_demande' && (demande || solde.jour > dateParis(new Date()))) continue;
+          const bouton = el('button', { type: 'button', class: 'bouton-secondaire' }, [label]);
+          bouton.addEventListener('click', async () => {
+            bouton.disabled = true;
+            try { await ctx.api('POST', `demandes/${id}/solde`, { action }); await monter(zone, ctx, params); }
+            catch { infos.textContent = 'Le suivi n’a pas pu être enregistré. Rechargez la fiche avant de réessayer.'; bouton.disabled = false; }
+          });
+          suivi.append(bouton);
+        }
+        suivi.append(infos);
+      }
+    }
+    zone.append(suivi);
+  }
+
   // — Actions —
   const actions = actionsPossibles(d.statut);
   const zoneAction = el('div', { class: 'action-zone' });
@@ -93,6 +158,19 @@ export const monter: Montage = async (zone, ctx, params) => {
     const message = el('textarea', { id: 'action-message', rows: 4, maxlength: 1000, 'aria-describedby': 'action-message-aide' });
     const acompte = el('input', { id: 'action-acompte', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-describedby': 'action-acompte-aide' });
     if (action === 'accepter' && d.devis.acompte_cents !== null) acompte.value = String(d.devis.acompte_cents / 100).replace('.', ',');
+    const nouveauRegime = d.devis.echeancier?.pourcentage_acompte === 25;
+    const total = el('input', { id: 'action-total-final', type: 'text', inputmode: 'decimal', autocomplete: 'off' });
+    if (d.devis.complet && !d.devis.provisoire) total.value = String(d.devis.total_cents / 100).replace('.', ',');
+    const percu = el('input', { id: 'action-acompte-recu', type: 'text', inputmode: 'decimal', autocomplete: 'off' });
+    const calcul = el('p', { role: 'status' });
+    const calculer = () => {
+      const centimes = eurosEnCentimes(total.value);
+      const plan = typeof centimes === 'number' ? planPaiement(centimes, d.date_arrivee, 25, 30) : null;
+      calcul.textContent = plan ? `Acompte : ${euros(plan.acompte_cents)} · solde : ${euros(plan.solde_cents)} au ${dateComplete(plan.jour_j30)}.`
+        : 'Saisissez le total final validé, taxe et options comprises. Le serveur fixe l’acompte à 25 %.';
+    };
+    total.addEventListener('input', calculer);
+    calculer();
     const heures = el('select', { id: 'action-heures' }, Object.entries(t.extendOptions as Record<string, string>).map(([v, libelle]) => el('option', { value: v }, [libelle])));
     const erreur = el('p', { class: 'erreur', role: 'alert', hidden: true });
     const envoyer = el('button', { type: 'submit', class: 'bouton' }, [t.confirm]);
@@ -101,7 +179,9 @@ export const monter: Montage = async (zone, ctx, params) => {
       el('h3', { id: idTitre }, [t.action[action]]),
       el('p', {}, [t.actionHelp[action]]),
       ...(action !== 'prolonger' ? [el('div', { class: 'champ' }, [el('label', { for: 'action-message' }, [t.messageLabel]), message, el('p', { class: 'aide', id: 'action-message-aide' }, [t.messageHint])])] : []),
-      ...(action === 'accepter' ? [el('div', { class: 'champ' }, [el('label', { for: 'action-acompte' }, [t.depositLabel]), acompte, el('p', { class: 'aide pending', id: 'action-acompte-aide' }, [t.depositHint])])] : []),
+      ...(action === 'accepter' && nouveauRegime ? [el('label', { class: 'champ', for: total.id }, ['Total définitif convenu (€)', total]), calcul] : []),
+      ...(action === 'confirmer' && d.plan_paiement ? [el('label', { class: 'champ', for: percu.id }, ['Acompte déjà reçu (€)', percu])] : []),
+      ...(action === 'accepter' && !nouveauRegime ? [el('div', { class: 'champ' }, [el('label', { for: 'action-acompte' }, [t.depositLabel]), acompte, el('p', { class: 'aide pending', id: 'action-acompte-aide' }, [t.depositHint])])] : []),
       ...(action === 'prolonger' ? [el('div', { class: 'champ' }, [el('label', { for: 'action-heures' }, [t.extendLabel]), heures])] : []),
       erreur, el('div', { class: 'action-boutons' }, [envoyer, annuler]),
     ]);
@@ -115,7 +195,17 @@ export const monter: Montage = async (zone, ctx, params) => {
       const corps: Record<string, unknown> = { action };
       if (action !== 'prolonger' && message.value.trim()) corps.message = message.value.trim();
       if (action === 'prolonger') corps.heures = Number(heures.value);
-      if (action === 'accepter') {
+      if (action === 'accepter' && nouveauRegime) {
+        const c = eurosEnCentimes(total.value);
+        if (typeof c !== 'number' || c < 4) { erreur.textContent = 'Saisissez le total définitif.'; erreur.hidden = false; total.focus(); return; }
+        corps.total_final_cents = c;
+      }
+      if (action === 'confirmer' && d.plan_paiement) {
+        const c = eurosEnCentimes(percu.value);
+        if (c !== d.plan_paiement.acompte_cents) { erreur.textContent = 'Vérifiez le montant exact reçu.'; erreur.hidden = false; percu.focus(); return; }
+        corps.acompte_recu_cents = c;
+      }
+      if (action === 'accepter' && !nouveauRegime) {
         const c = eurosEnCentimes(acompte.value);
         if (c === 'invalide') { erreur.textContent = t.depositInvalid; erreur.hidden = false; acompte.focus(); return; }
         if (c !== null) corps.acompte_cents = c;

@@ -91,7 +91,7 @@ const reserver = defineCollection({
       stateAvailable: z.string(), stateClosed: z.string(), stateUnknown: z.string(), stateArrival: z.string(), stateDeparture: z.string(), stateInStay: z.string(),
       stateDeparturePossible: z.string(), stateDepartureImpossible: z.string(), selectedArrival: z.string(), selectedStay: z.string(),
     }),
-    group: z.object({ legend: z.string(), adults: z.string(), children: z.string(), childrenHint: z.string().startsWith('TODO(amaelle)'), horses: z.string(), horsesHint: z.string().startsWith('TODO(amaelle)') }),
+    group: z.object({ legend: z.string(), adults: z.string(), children: z.string(), childrenHint: z.string().startsWith('TODO(amaelle)'), horses: z.string(), horsesHint: z.string() }),
     lodging: z.object({
       legend: z.string(), intro: z.string(),
       rooms: z.object({ chambre_privee: z.string(), chambre_2: z.string(), chambre_3: z.string() }),

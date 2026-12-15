@@ -1,0 +1,45 @@
+import { mkdir, readFile, readdir, writeFile, cp } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { load } from 'cheerio';
+import { build } from 'vite';
+
+const out = '.audit/reservation-demo';
+const base = '.audit/reservation-base';
+const here = new URL('./', import.meta.url);
+const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+execFileSync('npm', ['run', 'config:generer'], { stdio: 'inherit' });
+execFileSync('npm', ['run', 'build', '--', '--outDir', base], { stdio: 'inherit', env: { ...process.env, PUBLIC_TURNSTILE_SITE_KEY: '', ASTRO_TELEMETRY_DISABLED: '1' } });
+const $ = load(await readFile(base + '/reserver/index.html', 'utf8'));
+if ($('#formulaire').length !== 1 || $('#reserver-donnees').length !== 1) throw Error('Formulaire source introuvable');
+$('header.site-header, footer.site-footer, script[src^="https:"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], meta[name="robots"], meta[name^="twitter:"]').remove();
+$('title').text('Chambalade · Démo réservation');
+$('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
+$('h1#reserver-titre').before(await readFile(new URL('bandeau.html', here), 'utf8'));
+$('.opening').text('Disponibilités fictives du 1er avril au 31 mai 2027.');
+$('#confirmation-titre').text('Demande simulée');
+$('#confirmation > p').slice(1).remove();
+$('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
+$('#envoyer').text('Simuler la demande');
+$('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
+$('#bloc-contact legend').text('Coordonnées fictives');
+$('#bloc-contact a[href]').removeAttr('href');
+$('#bloc-contact legend').after('<p>N’utilisez aucune donnée personnelle : des coordonnées fictives sont préremplies.</p>');
+$('noscript .pending').remove();
+const app = $('script[type="module"][src]').last();
+if (!app.length) throw Error('Module du formulaire introuvable');
+app.before('<script src="/demo.js"></script>');
+await mkdir(out + '/vue-gestion', { recursive: true });
+await mkdir(out + '/_astro', { recursive: true });
+await writeFile(out + '/index.html', $.html());
+for (const rel of ['equestre','hebergements','hebergements.css','favicon.svg']) await cp(base + '/' + rel, out + '/' + rel, { recursive: true, force: true });
+for (const name of await readdir(base + '/_astro')) {
+  if (/\.(css|js|woff2?)$/.test(name)) await cp(base + '/_astro/' + name, out + '/_astro/' + name);
+}
+for (const name of ['index.html','gestion.css']) await cp(new URL(name, here), out + '/vue-gestion/' + name);
+await cp(new URL('demo.css', here), out + '/demo.css');
+const bundles = await build({ configFile: false, publicDir: false, build: { write: false, minify: true, lib: { entry: 'scripts/demo-reservation/modele.ts', formats: ['iife'], name: 'ChambaladeDemo' } } });
+const js = (Array.isArray(bundles) ? bundles : [bundles])[0].output.find(x => x.type === 'chunk');
+if (!js) throw Error('Adaptateur de simulation absent');
+await writeFile(out + '/demo.js', js.code);
+await writeFile(out + '/_headers', '/*\n  Content-Security-Policy: ' + csp + '\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n');
+console.log('Démo statique : ' + out);

@@ -1,4 +1,6 @@
 import emailsJson from '../../generated/emails.json';
+import { libelleCatalogue } from '../reservation/catalogue';
+import type { PlanPaiement } from '../reservation/paiement';
 import { nuits } from '../reservation/dates';
 import { remplir } from '../reserver/formats';
 import { dateDansLangue, echapperHtml, echeance, eurosDansLangue, nettoyerEnTete, type Langue } from './formats';
@@ -21,11 +23,12 @@ export interface DemandeEmail {
   date_arrivee: string; date_depart: string; nb_adultes: number; nb_enfants: number; nb_chevaux: number;
   choix: { chambres?: string[]; litsDortoir?: number };
   devis: {
-    lignes: Array<{ id: string; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: string }>;
+    lignes: Array<{ id: string; date?: string; repas?: { date: string; personnes: number }[]; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: string }>;
     total_cents: number; complet: boolean; provisoire: boolean;
   };
   expire_at: string | null;
   acompte_cents: number | null;
+  plan_paiement?: PlanPaiement | null;
 }
 
 export interface OptionsEmail {
@@ -76,8 +79,7 @@ function rendreHtml(blocs: Bloc[], langue: Langue): string {
   return `<!doctype html><html lang="${langue}"><body style="margin:0;padding:24px;background:#f4ede1;color:#34392f;font:16px/1.6 Georgia,serif"><div style="max-width:560px;margin:0 auto">${corps}</div></body></html>`;
 }
 
-function recapitulatif(d: DemandeEmail, t: TextesLangue, complet: boolean): Bloc[] {
-  const l = d.langue;
+function recapitulatif(d: DemandeEmail, t: TextesLangue, complet: boolean, l: Langue): Bloc[] {
   const r = t.recap;
   const nombreDeNuits = nuits(d.date_arrivee, d.date_depart).length;
   const lignes: Array<[string, string]> = [
@@ -95,7 +97,7 @@ function recapitulatif(d: DemandeEmail, t: TextesLangue, complet: boolean): Bloc
   if (heberg.length > 0) lignes.push([r.hebergement, heberg.join(', ')]);
   blocs.push({ t: 'lignes', lignes });
   const devis: Array<[string, string]> = d.devis.lignes.map(x => [
-    t.lignes[x.id] ?? x.id,
+    [t.lignes[x.id] ?? libelleCatalogue(x.id, l) ?? x.id, x.date ? `${dateDansLangue(x.date, l)} × ${x.quantite}` : '', ...(x.repas ?? []).map(r => `${dateDansLangue(r.date, l)} × ${r.personnes}`)].filter(Boolean).join(' · '),
     x.statut === 'incluse' ? r.compris : x.total_cents === null || x.statut === 'a_confirmer' ? r.aConfirmer : eurosDansLangue(x.total_cents, l),
   ]);
   devis.push([r.total, d.devis.total_cents === 0 && !d.devis.complet ? r.aConfirmer : eurosDansLangue(d.devis.total_cents, l)]);
@@ -131,6 +133,15 @@ export function construireEmail(modele: Modele, d: DemandeEmail, o: OptionsEmail
     else blocs.push({ t: 'p', texte: m.virementInconnu as string });
     blocs.push({ t: 'p', texte: m.liberation as string });
   }
+  if (d.plan_paiement && (modele === 'acceptee' || modele === 'confirmee')) {
+    const p = d.plan_paiement;
+    const final = eurosDansLangue(p.total_cents, langue);
+    const solde = eurosDansLangue(p.solde_cents, langue);
+    const date = dateDansLangue(p.jour_j30, langue);
+    blocs.push({ t: 'p', texte: langue === 'fr'
+      ? `Total définitif : ${final}. Solde : ${solde}, demandé manuellement le ${date} (J−30).`
+      : `Final total: ${final}. We will send a manual request for the remaining ${solde} on ${date} (30 days before arrival).` });
+  }
   if (modele === 'nouvelle') {
     const contact: Array<[string, string]> = [[`${d.prenom} ${d.nom}`, ''], [m.email as string, d.email]];
     if (d.telephone) contact.push([m.telephone as string, d.telephone]);
@@ -140,7 +151,7 @@ export function construireEmail(modele: Modele, d: DemandeEmail, o: OptionsEmail
   if (!pourAmaelle && o.messageAdmin) blocs.push({ t: 'titre', texte: t.messageAmaelle }, { t: 'cite', texte: o.messageAdmin });
 
   const completes: Modele[] = ['recue', 'acceptee', 'confirmee', 'nouvelle'];
-  blocs.push(...recapitulatif(d, t, completes.includes(modele)));
+  blocs.push(...recapitulatif(d, t, completes.includes(modele), langue));
   if (pourAmaelle && o.lien) blocs.push({ t: 'lien', libelle: m.traiter as string, url: o.lien });
   if (!pourAmaelle) blocs.push({ t: 'p', texte: `${t.cloture}\n${t.signature}` }, { t: 'note', texte: t.pied });
 

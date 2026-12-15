@@ -1,7 +1,7 @@
 import { z } from 'astro/zod';
 
 export const priceIds = ['dortoir', 'draps_dortoir', 'chambre_partagee', 'chambre_privee', 'petit_dejeuner', 'dejeuner', 'diner', 'cheval', 'forfait_cavalier', 'taxe_sejour'] as const;
-export const priceUnits = ['person_night', 'person_day', 'person_evening', 'horse_night', 'adult_night', 'included'] as const;
+export const priceUnits = ['person_night', 'room_night', 'person_day', 'person_evening', 'horse_night', 'adult_night', 'included'] as const;
 
 export const priceSchema = z.object({
   amount_cents: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable(),

@@ -12,9 +12,10 @@ it('valide la configuration réelle sans inventer les valeurs inconnues', () => 
   expect(config.units.paddocks.capacity_horses).toBeNull();
   expect(config.units.dortoir.privatisable).toBeNull();
   expect(config.stay.first_night).toBeNull();
-  expect(config.quote.room_pricing).toBeNull();
+  expect(config.quote.room_pricing).toBe('per_room_night');
   expect(config.quote.sheets_pricing).toBeNull();
-  expect(config.quote.deposit_percent).toBeNull();
+  expect(config.quote.deposit_percent).toBe(25);
+  expect(config.quote.balance_days_before).toBe(30);
   expect(config.quote.rider_package_enabled).toBe(false);
   expect(config.prices.taxe_sejour.amount_cents).toBeNull();
 });

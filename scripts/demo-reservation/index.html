@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Chambalade · Vue gestion</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/vue-gestion/gestion.css">
+</head>
+<body>
+<header><div class="wrap"><strong>Chambalade</strong><a href="/">Retour au parcours voyageur</a></div></header>
+<main class="wrap">
+<p class="notice"><strong>APERÇU DE GESTION</strong> · Exemple fictif : aucune réservation, aucun envoi et aucun paiement réel.</p>
+<h1>Vue gestion</h1>
+<p>Voici ce qu’Amaëlle verrait après l’envoi d’une demande.</p>
+<section class="card" aria-labelledby="demandes">
+<h2 id="demandes">Demandes de réservation</h2>
+<details open>
+<summary><span><strong>DEMO-CHB-0001</strong><br>9 au 11 avril 2027 · Chambre 1</span><span class="pill">À examiner</span></summary>
+<div class="body">
+<h3>Séjour</h3>
+<dl><div><dt>Arrivée</dt><dd>Vendredi 9 avril 2027</dd></div><div><dt>Départ</dt><dd>Dimanche 11 avril 2027</dd></div><div><dt>Hébergement</dt><dd>Chambre 1, 2 adultes, 2 nuits</dd></div><div><dt>Repas</dt><dd>1 dîner le 9 avril, 2 pique-niques le 10 avril. Petits-déjeuners compris.</dd></div><div><dt>Options et activités</dt><dd>Aucune dans cet exemple</dd></div></dl>
+<h3>Coordonnées du voyageur</h3>
+<p>Camille Exemple · camille@example.invalid</p>
+<h3>Devis indicatif</h3>
+<dl class="total"><div><dt>Chambre 1 · 2 nuits × 75 €</dt><dd>150 €</dd></div><div><dt>Dîner · 1 × 20 €</dt><dd>20 €</dd></div><div><dt>Pique-niques · 2 × 15 €</dt><dd>30 €</dd></div><div><dt><strong>Total hors taxe de séjour</strong></dt><dd><strong>200 €</strong></dd></div></dl>
+<details class="paiement">
+<summary>Voir le suivi des paiements</summary>
+<div class="body">
+<p>Amaëlle vérifie d’abord la demande et fixe le total définitif. Les montants ci-dessous illustrent un total confirmé de 200 €.</p>
+<dl><div><dt>Acompte de 25 %</dt><dd>50 € à recevoir</dd></div><div><dt>Solde de 75 %</dt><dd>150 € à demander manuellement le 10 mars 2027 (J−30)</dd></div></dl>
+<p>La réservation est confirmée après réception de l’acompte. Aucun prélèvement automatique du solde.</p>
+</div></details>
+</div></details>
+</section>
+</main></body></html>

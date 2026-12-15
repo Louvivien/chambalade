@@ -1,6 +1,7 @@
-import type { ReservationConfig, UnitId } from './config';
+import { chevalSurDemande, type ReservationConfig, type UnitId } from './config';
 import { ajouterJours, ajouterMois, dateLongue, estDateValide, joursEntre, nuits } from './dates';
 import { bloqueLesDates } from './statuts';
+import { extras, activites, type ExtraId } from './catalogue';
 import type { DemandeSejour, ErreurReservation, Instantane } from './types';
 
 export interface Disponibilite {
@@ -77,18 +78,48 @@ export function validerSejour(config: ReservationConfig, demande: DemandeSejour,
   }
   const totalPersonnes = demande.adultes + demande.enfants;
   const verifierRepas = (repas: DemandeSejour['diners'], nom: string, dernierJour: string) => {
+    const vues = new Set<string>();
     for (const r of repas ?? []) {
       const dansLeSejour = estDateValide(r.date) && r.date >= demande.arrivee && r.date <= dernierJour;
-      if (!dansLeSejour || !Number.isInteger(r.personnes) || r.personnes < 1 || r.personnes > totalPersonnes) {
+      if (vues.has(r.date) || !dansLeSejour || !Number.isInteger(r.personnes) || r.personnes < 1 || r.personnes > totalPersonnes) {
         erreurs.push(erreur('repas_invalide', `Un ${nom} demandé n’est pas valide (date hors séjour ou nombre de personnes incorrect).`));
         return;
       }
+      vues.add(r.date);
     }
   };
-  verifierRepas(demande.diners, 'dîner', ajouterJours(demande.depart, -1));
+  verifierRepas(demande.diners, 'dîner', demande.depart);
   verifierRepas(demande.dejeuners, 'déjeuner', demande.depart);
+  verifierRepas(demande.piqueniques, 'pique-nique', demande.depart);
+  for (const p of demande.piqueniques ?? []) {
+    const dejeuner = demande.dejeuners?.find(r => r.date === p.date);
+    if (p.personnes + (dejeuner?.personnes ?? 0) > totalPersonnes) {
+      erreurs.push(erreur('repas_invalide', 'Le total des déjeuners et pique-niques d’un même jour ne peut pas dépasser le nombre de voyageurs.'));
+      break;
+    }
+  }
   if (demande.forfaitsCavalier !== undefined && (!Number.isInteger(demande.forfaitsCavalier) || demande.forfaitsCavalier < 0 || demande.forfaitsCavalier > demande.adultes)) {
     erreurs.push(erreur('forfait_invalide', 'Le nombre de forfaits cavalier n’est pas valide.'));
+  }
+  for (const [id, q] of Object.entries(demande.options ?? {})) {
+    const item = extras[id as ExtraId];
+    if (!item || q < 0 || q > item.max || !Number.isInteger(q)
+      || (id === 'chiens' && q > demande.chambres.length * 2)
+      || (id === 'aliment_cheval' && q > 0 && demande.chevaux < 1)) {
+      erreurs.push(erreur('option_invalide', 'Vérifiez les options : deux chiens au maximum par chambre, aucun en dortoir et aliment réservé aux séjours avec cheval.'));
+      break;
+    }
+  }
+  const souhaits = new Set<string>();
+  for (const a of demande.activites ?? []) {
+    const item = activites[a.id];
+    const cle = `${a.id}:${a.date}`;
+    if (!item || !estDateValide(a.date) || a.date < demande.arrivee || a.date > demande.depart
+      || !Number.isInteger(a.personnes) || a.personnes < 1 || a.personnes > Math.min(totalPersonnes, item.max ?? totalPersonnes) || souhaits.has(cle)) {
+      erreurs.push(erreur('activite_invalide', 'Vérifiez la date et le nombre de participants à l’activité.'));
+      break;
+    }
+    souhaits.add(cle);
   }
   if (demande.chevaux > 0 && demande.adultes < 1) erreurs.push(erreur('cheval_sans_personne', 'Un cheval suppose au moins une personne hébergée.'));
   return erreurs;
@@ -102,7 +133,7 @@ export function verifierDisponibilites(config: ReservationConfig, instantane: In
   const besoins: Array<[UnitId, number]> = [
     ...demande.chambres.map((c): [UnitId, number] => [c, 1]),
     ...(demande.litsDortoir > 0 ? [['dortoir', demande.litsDortoir] as [UnitId, number]] : []),
-    ...(demande.chevaux > 0 ? [['paddocks', demande.chevaux] as [UnitId, number]] : []),
+    ...(demande.chevaux > 0 && !chevalSurDemande(config) ? [['paddocks', demande.chevaux] as [UnitId, number]] : []),
   ];
   const erreurs: ErreurReservation[] = [];
   const nuitsDuSejour = nuits(demande.arrivee, demande.depart);

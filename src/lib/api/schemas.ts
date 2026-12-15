@@ -1,5 +1,6 @@
 import { z } from 'astro/zod';
 import type { DemandeSejour } from '../reservation/types';
+import { activites, extras, type ActiviteId, type ExtraId } from '../reservation/catalogue';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const nombre = (max: number) => z.number().int().min(0).max(max);
@@ -18,7 +19,10 @@ export const sejourSchema = z.object({
   personnesParChambre: z.object({ chambre_privee: nombre(30), chambre_2: nombre(30), chambre_3: nombre(30) }).partial().optional(),
   diners: repas.optional(),
   dejeuners: repas.optional(),
+  piqueniques: repas.optional(),
   forfaitsCavalier: nombre(30).optional(),
+  options: z.partialRecord(z.enum(Object.keys(extras) as ExtraId[]), nombre(60)).optional(),
+  activites: z.array(z.object({ id: z.enum(Object.keys(activites) as ActiviteId[]), date, personnes: z.number().int().min(1).max(12) })).max(14).optional(),
 });
 
 export const contactSchema = z.object({
@@ -42,7 +46,7 @@ export const sejourDe = (donnees: z.infer<typeof sejourSchema>): DemandeSejour =
 const LIBELLES: Record<string, string> = {
   arrivee: 'la date d’arrivée', depart: 'la date de départ', adultes: 'le nombre d’adultes', enfants: 'le nombre d’enfants',
   chevaux: 'le nombre de chevaux', chambres: 'les chambres', litsDortoir: 'les lits en dortoir', personnesParChambre: 'les personnes par chambre',
-  diners: 'les dîners', dejeuners: 'les déjeuners', forfaitsCavalier: 'les forfaits cavalier', nom: 'le nom', prenom: 'le prénom',
+  diners: 'les dîners', dejeuners: 'les déjeuners', piqueniques: 'les pique-niques', forfaitsCavalier: 'les forfaits cavalier', nom: 'le nom', prenom: 'le prénom',
   email: 'l’adresse e-mail', telephone: 'le téléphone', message: 'le message', langue: 'la langue', consentement: 'le consentement',
   turnstile_token: 'la vérification anti-robot', sejour: 'le séjour', contact: 'les coordonnées',
 };

@@ -1,4 +1,5 @@
 import type { UnitId } from './config';
+import type { ExtraId, SouhaitActivite } from './catalogue';
 
 export type Statut = 'en_attente' | 'acceptee' | 'confirmee' | 'refusee' | 'annulee' | 'expiree';
 
@@ -22,11 +23,14 @@ export interface DemandeSejour {
   litsDortoir: number;
   /** Personnes par chambre : nécessaire seulement si le prix de la chambre est par personne. */
   personnesParChambre?: Partial<Record<Chambre, number>>;
-  /** Dîners (soir de la nuit concernée) et déjeuners ou pique-niques (jour concerné). */
+  /** Repas distincts à la date choisie, du jour d’arrivée au jour de départ inclus. */
   diners?: RepasJour[];
   dejeuners?: RepasJour[];
+  piqueniques?: RepasJour[];
   /** Nombre de personnes prenant le forfait cavalier ; sans effet tant qu’il est désactivé. */
   forfaitsCavalier?: number;
+  options?: Partial<Record<ExtraId, number>>;
+  activites?: SouhaitActivite[];
 }
 
 export interface ErreurReservation { code: string; message: string; unite?: UnitId; nuit?: string }

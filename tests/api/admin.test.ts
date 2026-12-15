@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { viderCacheAccess } from '../../src/lib/api/access';
 import { gererAdmin } from '../../src/lib/api/admin';
 import { gererDisponibilites } from '../../src/lib/api/disponibilites';
+import configJson from '../../src/generated/reservation.json';
+import { parseReservationConfig } from '../../src/lib/reservation/config';
 import { ENV_ACCESS } from './acces';
 import { creerDeps, inserer, MAINTENANT } from './aide';
 
@@ -25,7 +27,7 @@ const ID = (n: number) => `demandes/${n}`;
 
 describe('protection : toute route d’administration exige l’authentification', () => {
   const routes: Array<[string, string]> = [
-    ['GET', 'demandes'], ['GET', 'demandes/1'], ['POST', 'demandes/1/actions'], ['GET', 'calendrier?mois=2027-05'],
+    ['GET', 'demandes'], ['GET', 'demandes/1'], ['POST', 'demandes/1/actions'], ['POST', 'demandes/1/solde'], ['GET', 'calendrier?mois=2027-05'],
     ['GET', 'blocages'], ['POST', 'blocages'], ['DELETE', 'blocages/1'], ['GET', 'inconnue'], ['GET', ''],
   ];
   it.each(routes)('%s /api/admin/%s sans jeton : 401, et rien n’est lu ni écrit', async (methode, chemin) => {
@@ -283,5 +285,61 @@ describe('routes', () => {
     expect((await appeler('PUT', 'demandes')).status).toBe(405);
     expect((await appeler('DELETE', 'calendrier')).status).toBe(405);
     expect(MAINTENANT.getFullYear()).toBe(2027);
+  });
+});
+
+describe('suivi manuel du solde J−30', () => {
+  it('refuse une relance prématurée ou un total partiel, puis journalise une seule fois sans envoi', async () => {
+    const { db, appeler, tous } = monter();
+    const id = inserer(db, { arrivee: '2027-03-31', depart: '2027-04-02', unites: [['chambre_2', 1]] });
+    const donnerDevis = (complet: boolean, jour: string) => {
+      db.sqlite.prepare('UPDATE demandes SET devis = ?, acompte_cents = 5000 WHERE id = ?').run(
+        JSON.stringify({ complet, provisoire: false, total_cents: 20000, echeancier: { demande_manuelle_le: jour } }), id);
+    };
+    const noter = (action: string) => appeler('POST', `demandes/${id}/solde`, { action }, { Origin: 'https://localhost' });
+    donnerDevis(false, '2027-03-01');
+    expect((await noter('solde_demande')).status).toBe(409);
+    donnerDevis(true, '2027-03-02');
+    expect((await noter('solde_demande')).status).toBe(409);
+    donnerDevis(true, '2027-03-01');
+    expect(await (await noter('solde_demande')).json()).toMatchObject({ ok: true, deja_note: false });
+    expect(await (await noter('solde_demande')).json()).toMatchObject({ ok: true, deja_note: true });
+    expect(await (await noter('solde_recu')).json()).toMatchObject({ ok: true, deja_note: false });
+    expect(await (await noter('solde_recu')).json()).toMatchObject({ ok: true, deja_note: true });
+    expect(tous('journal').map(e => [e.action, e.detail])).toEqual([['solde_demande', '15000'], ['solde_recu', '15000']]);
+  });
+});
+
+describe('échéancier à l’acceptation du tarif définitif', () => {
+  const configPaiement = parseReservationConfig(configJson);
+  it('un total synthétique de 200 € donne 50 € reçus avant confirmation puis 150 € à J−30', async () => {
+    const { db, appeler, un } = monter({ config: configPaiement });
+    const id = inserer(db, { statut: 'en_attente', arrivee: '2027-04-09', depart: '2027-04-11', unites: [['chambre_2', 1]] });
+    db.sqlite.prepare('UPDATE demandes SET devis = ? WHERE id = ?').run(JSON.stringify({ complet: false, provisoire: true, total_cents: 18000 }), id);
+    const action = (corps: object) => appeler('POST', `demandes/${id}/actions`, corps);
+    expect((await action({ action: 'accepter', acompte_cents: 1 })).status).toBe(409);
+    const acceptation = await (await action({ action: 'accepter', total_final_cents: 20000, acompte_cents: 1 })).json();
+    expect(acceptation).toMatchObject({ statut: 'acceptee', acompte_cents: 5000, plan_paiement: { total_cents: 20000, solde_cents: 15000, jour_j30: '2027-03-10' } });
+    expect(JSON.parse(String(un('demandes').devis)).total_cents).toBe(18000);
+    expect((await action({ action: 'confirmer' })).status).toBe(409);
+    expect((await action({ action: 'confirmer', acompte_recu_cents: 4999 })).status).toBe(409);
+    expect(await (await action({ action: 'confirmer', acompte_recu_cents: 5000 })).json()).toMatchObject({ statut: 'confirmee' });
+    const { demande } = await (await appeler('GET', `demandes/${id}`)).json();
+    expect(demande.plan_paiement.solde_cents).toBe(15000);
+    expect((await appeler('POST', `demandes/${id}/solde`, { action: 'solde_demande' })).status).toBe(409);
+  });
+  it('laisse les réservations à J−30 ou plus tard en revue manuelle', async () => {
+    const { db, appeler, un } = monter({ config: configPaiement, now: new Date('2027-03-10T00:01:00Z') });
+    const id = inserer(db, { statut: 'en_attente', arrivee: '2027-04-09', depart: '2027-04-11', unites: [['chambre_2', 1]] });
+    const r = await appeler('POST', `demandes/${id}/actions`, { action: 'accepter', total_final_cents: 20000 });
+    expect(r.status).toBe(409);
+    expect((await r.json()).erreur.code).toBe('echeance_a_convenir');
+    expect(un('demandes')).toMatchObject({ statut: 'en_attente', plan_paiement: null });
+  });
+  it('distingue la veille de J−30 en heure de Paris et borne la période de blocage', async () => {
+    const { db, appeler } = monter({ config: configPaiement, now: new Date('2027-03-09T22:30:00Z') });
+    const id = inserer(db, { statut: 'en_attente', arrivee: '2027-04-09', depart: '2027-04-11', unites: [['chambre_2', 1]] });
+    const r = await appeler('POST', `demandes/${id}/actions`, { action: 'accepter', total_final_cents: 20000 });
+    expect(await r.json()).toMatchObject({ statut: 'acceptee', expire_at: '2027-03-09T23:00:00.000Z' });
   });
 });

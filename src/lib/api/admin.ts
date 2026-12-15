@@ -1,5 +1,7 @@
 import { z } from 'astro/zod';
 import { unitIds } from '../reservation/config';
+import { planPaiement, type PlanPaiement } from '../reservation/paiement';
+import { soldeARecevoir } from '../reservation/solde';
 import { TRANSITIONS } from '../reservation/transitions';
 import { dateParis, estDateValide, joursEntre } from '../reservation/dates';
 import { capaciteUnite } from '../reservation/disponibilites';
@@ -15,8 +17,10 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const actionSchema = z.object({
   action: z.enum(['accepter', 'refuser', 'confirmer', 'annuler', 'prolonger']),
   message: z.string().trim().max(1000).optional(),
-  /** Acompte demandé, en centimes : saisi par Amaëlle à l’acceptation (le pourcentage n’est pas encore fixé). */
+  /** Anciennes règles seulement. Avec un plan, l’acompte est calculé par le serveur. */
   acompte_cents: z.number().int().min(0).max(1_000_000).optional(),
+  total_final_cents: z.number().int().min(4).max(1_000_000).optional(),
+  acompte_recu_cents: z.number().int().min(1).max(1_000_000).optional(),
   heures: z.number().int().min(1).max(720).optional(),
 });
 const blocageSchema = z.object({
@@ -75,7 +79,7 @@ export async function gererAdmin(request: Request, deps: ApiDeps, chemin: string
       const d = await db.prepare('SELECT * FROM demandes WHERE id = ?').bind(n).first<Record<string, unknown>>();
       if (!d) return erreur(404, 'introuvable', 'Demande introuvable.');
       const journal = await db.prepare('SELECT action, auteur, detail, created_at FROM journal WHERE demande_id = ? ORDER BY id').bind(n).all();
-      return json({ ok: true, demande: { ...d, choix: JSON.parse(String(d.choix)), devis: JSON.parse(String(d.devis)) }, journal: journal.results });
+      return json({ ok: true, demande: { ...d, choix: JSON.parse(String(d.choix)), devis: JSON.parse(String(d.devis)), plan_paiement: d.plan_paiement ? JSON.parse(String(d.plan_paiement)) : null }, journal: journal.results });
     }
 
     if (ressource === 'demandes' && id && sous === 'actions' && methode === 'POST') {
@@ -86,6 +90,28 @@ export async function gererAdmin(request: Request, deps: ApiDeps, chemin: string
       const a = actionSchema.safeParse(lecture.donnees);
       if (!a.success) return erreur(400, 'donnees_invalides', 'Cette action n’est pas valide.');
       return await appliquerAction(deps, n, a.data, auteur, origine);
+    }
+
+    if (ressource === 'demandes' && id && sous === 'solde' && methode === 'POST') {
+      const n = entier(id);
+      if (n === null) return erreur(404, 'introuvable', 'Demande introuvable.');
+      const lecture = await lireJson(request);
+      if (!lecture.ok) return lecture.reponse;
+      const a = z.object({ action: z.enum(['solde_demande', 'solde_recu']) }).safeParse(lecture.donnees);
+      if (!a.success) return erreur(400, 'donnees_invalides', 'Action de suivi du solde non valide.');
+      const d = await db.prepare('SELECT statut, acompte_cents, devis, plan_paiement FROM demandes WHERE id = ?').bind(n).first<{ statut: string; acompte_cents: number | null; devis: string; plan_paiement: string | null }>();
+      if (!d) return erreur(404, 'introuvable', 'Demande introuvable.');
+      const solde = soldeARecevoir(d.statut, d.acompte_cents, JSON.parse(d.devis), d.plan_paiement ? JSON.parse(d.plan_paiement) : null);
+      if (!solde || solde.montant === 0) return erreur(409, 'solde_indisponible', 'Aucun solde fiable à suivre pour cette demande.');
+      if (a.data.action === 'solde_demande' && solde.jour > dateParis(maintenant)) {
+        return erreur(409, 'solde_pas_encore_du', 'L’échéance J−30 n’est pas encore atteinte.');
+      }
+      // Un seul enregistrement de chaque état et aucune demande à créer après réception du solde.
+      const res = await db.prepare(`INSERT INTO journal (demande_id, action, auteur, detail, created_at)
+        SELECT ?1, ?2, ?3, ?4, ?5 WHERE EXISTS(SELECT 1 FROM demandes WHERE id = ?1 AND statut = 'confirmee')
+        AND NOT EXISTS(SELECT 1 FROM journal WHERE demande_id = ?1 AND (action = ?2 OR action = 'solde_recu'))`)
+        .bind(n, a.data.action, auteur, String(solde.montant), maintenant.toISOString()).run();
+      return json({ ok: true, deja_note: res.meta.changes === 0 });
     }
 
     // — Calendrier —
@@ -152,7 +178,7 @@ async function appliquerAction(deps: ApiDeps, id: number, a: z.infer<typeof acti
   const db = deps.env.DB;
   const maintenant = deps.now();
   const t = maintenant.toISOString();
-  const actuelle = await db.prepare('SELECT statut, expire_at, devis FROM demandes WHERE id = ?').bind(id).first<{ statut: string; expire_at: string | null; devis: string }>();
+  const actuelle = await db.prepare('SELECT statut, expire_at, devis, date_arrivee, plan_paiement FROM demandes WHERE id = ?').bind(id).first<{ statut: string; expire_at: string | null; devis: string; date_arrivee: string; plan_paiement: string | null }>();
   if (!actuelle) return erreur(404, 'introuvable', 'Demande introuvable.');
   const regle = TRANSITIONS[a.action];
   if (!(regle.de as readonly string[]).includes(actuelle.statut)) {
@@ -169,14 +195,37 @@ async function appliquerAction(deps: ApiDeps, id: number, a: z.infer<typeof acti
     nouvelleFin = new Date(Math.min(base + a.heures! * 3_600_000, plafond)).toISOString();
   } else nouvelleFin = null;
 
-  // Acompte : celui qu’Amaëlle saisit, à défaut celui du devis (si le pourcentage est connu), sinon aucun.
-  const acompteDuDevis = (() => { try { return (JSON.parse(actuelle.devis) as { acompte_cents?: number | null }).acompte_cents ?? null; } catch { return null; } })();
-  const acompte = a.action === 'accepter' ? a.acompte_cents ?? acompteDuDevis : null;
+  const configPaiement = deps.config.quote;
+  const nouveauRegime = configPaiement.deposit_percent === 25 && configPaiement.balance_days_before === 30;
+  let plan: PlanPaiement | null = null;
+  const planActuel = actuelle.plan_paiement ? JSON.parse(actuelle.plan_paiement) as PlanPaiement : null;
+  const devis = JSON.parse(actuelle.devis) as { acompte_cents?: number | null; total_cents?: number; complet?: boolean; provisoire?: boolean };
+  if (a.action === 'accepter' && nouveauRegime) {
+    // Sans prix définitif et échéance fiable, ne pas promouvoir un devis indicatif en demande d'acompte.
+    const montant = a.total_final_cents ?? (devis.complet && devis.provisoire === false ? devis.total_cents : undefined);
+    plan = montant === undefined ? null : planPaiement(montant, actuelle.date_arrivee, 25, 30);
+    if (!plan) return erreur(409, 'total_definitif_requis', 'Validez d’abord le total définitif, taxe et options comprises.');
+    if (dateParis(maintenant) >= plan.jour_j30) return erreur(409, 'echeance_a_convenir', 'À J−30 ou plus tard, l’échéance doit être convenue avant de demander l’acompte.');
+  }
+  const echeance = (plan ?? planActuel)?.jour_j30;
+  if (nouvelleFin && echeance) {
+    // Le blocage pour l'acompte doit finir au plus tard au début du jour J−30, en heure de Paris.
+    let limite = Date.parse(`${echeance}T00:00:00Z`);
+    while (dateParis(new Date(limite - 3_600_000)) === echeance) limite -= 3_600_000;
+    if (limite <= maintenant.getTime()) return erreur(409, 'echeance_a_convenir', 'L’échéance J−30 est déjà atteinte.');
+    if (Date.parse(nouvelleFin) > limite) nouvelleFin = new Date(limite).toISOString();
+  }
+  if (a.action === 'confirmer' && planActuel) {
+    if (a.acompte_recu_cents !== planActuel.acompte_cents) {
+      return erreur(409, 'acompte_non_confirme', 'Confirmez le montant exact de l’acompte déjà reçu.');
+    }
+  }
+  const acompte = a.action === 'accepter' ? plan?.acompte_cents ?? a.acompte_cents ?? devis.acompte_cents ?? null : null;
 
   // Mise à jour gardée : elle ne s’applique que si le statut n’a pas changé et que le délai court encore.
   const resultats = await db.batch([
-    db.prepare(`UPDATE demandes SET statut = ?, expire_at = ?, updated_at = ?, acompte_cents = COALESCE(?, acompte_cents) WHERE id = ? AND statut = ? AND (expire_at IS NULL OR expire_at > ?)`)
-      .bind(nouveauStatut, nouvelleFin, t, acompte, id, actuelle.statut, t),
+    db.prepare(`UPDATE demandes SET statut = ?, expire_at = ?, updated_at = ?, acompte_cents = COALESCE(?, acompte_cents), plan_paiement = COALESCE(?, plan_paiement) WHERE id = ? AND statut = ? AND (expire_at IS NULL OR expire_at > ?)`)
+      .bind(nouveauStatut, nouvelleFin, t, acompte, plan ? JSON.stringify(plan) : null, id, actuelle.statut, t),
     db.prepare("INSERT INTO journal (demande_id, action, auteur, detail, created_at) SELECT ?, ?, ?, ?, ? WHERE changes() > 0")
       .bind(id, JOURNAL[a.action], auteur, a.message ?? null, t),
   ]);
@@ -184,6 +233,6 @@ async function appliquerAction(deps: ApiDeps, id: number, a: z.infer<typeof acti
   // E-mail à la cliente selon l’action (la prolongation n’en envoie pas). Son échec ne défait pas l’action.
   const modele = a.action in MODELE_EMAIL ? MODELE_EMAIL[a.action as keyof typeof MODELE_EMAIL] : null;
   const email = modele ? (await notifier(deps, modele, id, { origine, messageAdmin: a.message })).statut : null;
-  return json({ ok: true, statut: nouveauStatut, expire_at: nouvelleFin, acompte_cents: acompte, email });
+  return json({ ok: true, statut: nouveauStatut, expire_at: nouvelleFin, acompte_cents: acompte, ...(plan ? { plan_paiement: plan } : {}), email });
 }
 

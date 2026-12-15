@@ -1,0 +1,88 @@
+import donnees from '../../src/generated/reservation.json';
+import { parseReservationConfig } from '../../src/lib/reservation/config';
+import { calculerDevis } from '../../src/lib/reservation/devis';
+import { validerSejour } from '../../src/lib/reservation/disponibilites';
+import { ajouterJours } from '../../src/lib/reservation/dates';
+import type { DemandeSejour } from '../../src/lib/reservation/types';
+
+const config = parseReservationConfig(donnees);
+// Démo isolée : ces réponses n'atteignent jamais un serveur.
+const premiere = '2027-04-01', fin = '2027-06-01', reference = 'DEMO-CHB-0001';
+let fournirJeton: ((jeton: string) => void) | undefined;
+window.turnstile = {
+  render: (_cible, options) => {
+    const callback = options.callback;
+    fournirJeton = typeof callback === 'function' ? jeton => callback(jeton) : undefined;
+    queueMicrotask(() => fournirJeton?.('chambalade-demo'));
+    return 'chambalade-demo';
+  },
+  reset: () => queueMicrotask(() => fournirJeton?.('chambalade-demo')),
+};
+window.fetch = async (entree, init) => {
+  const url = new URL(typeof entree === 'string' || entree instanceof URL ? entree : entree.url, location.href);
+  if (url.origin !== location.origin) return Response.json({}, { status: 404 });
+  if (url.pathname === '/api/disponibilites') {
+    const du = url.searchParams.get('du') ?? '', au = url.searchParams.get('au') ?? '';
+    const nuits = [];
+    for (let jour = du; /^\d{4}-\d{2}-\d{2}$/.test(jour) && jour < au && nuits.length < 62; jour = ajouterJours(jour, 1)) {
+      const n = jour >= premiere && jour < fin ? 1 : 0;
+      nuits.push({ nuit: jour, libres: { chambre_privee: n, chambre_2: n, chambre_3: n, dortoir: 6 * n, paddocks: null } });
+    }
+    return Response.json({ nuits });
+  }
+  if (url.pathname !== '/api/devis' && url.pathname !== '/api/demandes') return Response.json({}, { status: 404 });
+  const soumission = url.pathname.endsWith('/demandes');
+  const body = JSON.parse(String(init?.body));
+  const sejour: DemandeSejour = soumission ? body.sejour : body;
+  const erreurs = validerSejour(config, sejour, '2026-12-14');
+  if (sejour.arrivee < premiere || sejour.depart > fin) erreurs.push({ code: 'trop_tard', message: 'Dates hors de la période fictive.' });
+  if (erreurs.length) return Response.json({ erreurs }, { status: 422 });
+  const devis = calculerDevis(config, sejour);
+  return Response.json({ ok: true, devis, ...(soumission ? { reference } : {}) }, { status: soumission ? 201 : 200 });
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const el = (id: string) => document.getElementById(id)!;
+  const input = (id: string) => el(id) as HTMLInputElement;
+  const change = (target: HTMLInputElement, valeur: string) => {
+    target.value = valeur; target.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  input('nom').value = 'Exemple';
+  input('prenom').value = 'Camille';
+  input('email').value = 'camille@example.invalid';
+  input('consentement').checked = true;
+  async function attendre(selecteur: string) {
+    for (let i = 0; i < 80; i++) {
+      const node = document.querySelector<HTMLElement>(selecteur);
+      if (node) return node;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    throw new Error('Contrôle indisponible');
+  }
+  async function exemple(solo: boolean) {
+    try {
+      if (!(await attendre('.cal-jour[data-date="2027-04-09"]'))) return;
+      (el('effacer-dates') as HTMLButtonElement).click();
+      change(input('adultes'), solo ? '1' : '2');
+      change(input('enfants'), '0');
+      change(input('chevaux'), '0');
+      change(input('lits'), solo ? '1' : '0');
+      for (const option of document.querySelectorAll<HTMLInputElement>('[data-option]')) change(option, '0');
+      for (const c of document.querySelectorAll<HTMLInputElement>('input[name="chambres"]')) {
+        c.checked = !solo && c.value === 'chambre_3';
+        c.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      el('activites').querySelectorAll<HTMLButtonElement>('[data-enlever-activite]').forEach(x => x.click());
+      (await attendre('.cal-jour[data-date="2027-04-09"]')).click();
+      await attendre('#effacer-dates:not([hidden])');
+      (await attendre(solo ? '.cal-jour[data-date="2027-04-10"]' : '.cal-jour[data-date="2027-04-11"]')).click();
+      if (!solo) {
+        change(await attendre('[data-repas="diners"][data-date="2027-04-09"]') as HTMLInputElement,'1');
+        change(await attendre('[data-repas="piqueniques"][data-date="2027-04-10"]') as HTMLInputElement,'2');
+      }
+      el('demo-statut').textContent = solo ? 'Exemple solo chargé : 1 adulte, 1 lit, 35 € hors taxe de séjour.' : 'Exemple chargé : 200 € hors taxe de séjour.';
+    } catch { el('demo-statut').textContent = 'Rechargez la démo avant de réessayer cet exemple.'; }
+  }
+  el('exemple').addEventListener('click', () => void exemple(false));
+  el('exemple-solo').addEventListener('click', () => void exemple(true));
+});

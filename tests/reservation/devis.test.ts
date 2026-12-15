@@ -82,15 +82,15 @@ describe('devis avec une configuration complète', () => {
 describe('devis avec la configuration réelle, dont plusieurs valeurs restent inconnues', () => {
   const devis = calculerDevis(reel, sejour({ chevaux: 1, diners: [{ date: '2027-05-10', personnes: 2 }] }));
 
-  it('marque « à confirmer » la chambre et la taxe plutôt que d’inventer un montant', () => {
-    expect(ligne(devis, 'chambre_partagee')).toMatchObject({ statut: 'a_confirmer', raison: 'regle_inconnue', total_cents: null });
+  it('calcule la chambre et laisse la taxe à confirmer', () => {
+    expect(ligne(devis, 'chambre_partagee')).toMatchObject({ statut: 'calculee', total_cents: 22500 });
     expect(ligne(devis, 'taxe_sejour')).toMatchObject({ statut: 'a_confirmer', raison: 'montant_inconnu', prix_unitaire_cents: null, total_cents: null });
   });
 
   it('calcule les lignes connues, déclare le devis incomplet et provisoire, sans acompte', () => {
-    expect(ligne(devis, 'cheval')?.total_cents).toBe(3000);
+    expect(ligne(devis, 'cheval')).toMatchObject({ statut: 'a_confirmer', prix_unitaire_cents: 1000, total_cents: null });
     expect(ligne(devis, 'diner')?.total_cents).toBe(4000);
-    expect(devis.total_cents).toBe(7000);
+    expect(devis.total_cents).toBe(26500);
     expect(devis.complet).toBe(false);
     expect(devis.provisoire).toBe(true);
     expect(devis.acompte_cents).toBeNull();
@@ -100,9 +100,9 @@ describe('devis avec la configuration réelle, dont plusieurs valeurs restent in
     expect(devis.lignes.filter(l => l.statut === 'a_confirmer').every(l => l.total_cents === null)).toBe(true);
   });
 
-  it('draps : règle inconnue, ligne à confirmer ; forfait cavalier exclu', () => {
+  it('draps inclus ; forfait cavalier exclu', () => {
     const d = calculerDevis(reel, sejour({ chambres: [], litsDortoir: 1, forfaitsCavalier: 1 }));
-    expect(ligne(d, 'draps_dortoir')).toMatchObject({ statut: 'a_confirmer', raison: 'regle_inconnue', quantite: 1 });
+    expect(ligne(d, 'draps_dortoir')).toMatchObject({ statut: 'incluse', total_cents: 0, quantite: 1 });
     expect(ligne(d, 'dortoir')?.total_cents).toBe(3500 * 3);
     expect(ligne(d, 'forfait_cavalier')).toBeUndefined();
   });

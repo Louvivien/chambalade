@@ -1,4 +1,4 @@
-import type { ReservationConfig, UnitId } from './config';
+import { chevalSurDemande, type ReservationConfig, type UnitId } from './config';
 import { dateParis, nuits } from './dates';
 import { calculerDevis, figerDevis, type DevisFige } from './devis';
 import { validerSejour, verifierDisponibilites } from './disponibilites';
@@ -8,11 +8,11 @@ import type { DemandeSejour, ErreurReservation, Instantane, Occupation, Statut }
 export type OccupationAPrevoir = Omit<Occupation, 'demandeId'>;
 
 /** Les occupations qu’une demande prendra : une ligne par unité et par nuit. */
-export function occupationsDe(demande: DemandeSejour): OccupationAPrevoir[] {
+export function occupationsDe(demande: DemandeSejour, config?: ReservationConfig): OccupationAPrevoir[] {
   const unites: Array<[UnitId, number]> = [
     ...demande.chambres.map((c): [UnitId, number] => [c, 1]),
     ...(demande.litsDortoir > 0 ? [['dortoir', demande.litsDortoir] as [UnitId, number]] : []),
-    ...(demande.chevaux > 0 ? [['paddocks', demande.chevaux] as [UnitId, number]] : []),
+    ...(demande.chevaux > 0 && !(config && chevalSurDemande(config)) ? [['paddocks', demande.chevaux] as [UnitId, number]] : []),
   ];
   return nuits(demande.arrivee, demande.depart).flatMap(nuit => unites.map(([unite, quantite]) => ({ unite, nuit, quantite })));
 }
@@ -35,7 +35,7 @@ export function preparerDemande(config: ReservationConfig, instantane: Instantan
   if (indisponibilites.length > 0) return { ok: false, erreurs: indisponibilites };
   return {
     ok: true,
-    occupations: occupationsDe(demande),
+    occupations: occupationsDe(demande, config),
     devis: figerDevis(calculerDevis(config, demande), maintenant),
     statut: 'en_attente',
     expire_at: finDeBlocage('en_attente', maintenant, config)!,

@@ -37,7 +37,7 @@ export async function enregistrerDemande(
   const maintenant = deps.now();
   const t = maintenant.toISOString();
   const annee = dateParis(maintenant).slice(0, 4);
-  const occupations = occupationsDe(p.sejour);
+  const occupations = occupationsDe(p.sejour, config);
 
   for (let essai = 0; essai < 3; essai++) {
     const dernier = await env.DB.prepare("SELECT MAX(CAST(substr(reference, 10) AS INTEGER)) AS n FROM demandes WHERE reference LIKE ?").bind(`CHB-${annee}-%`).first<{ n: number | null }>();

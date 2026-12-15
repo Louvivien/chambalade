@@ -29,10 +29,11 @@ horse:
   future: Rides with Sylvie, a qualified riding guide, will come at a later stage.
 rates:
   title: The rates offered
-  introduction: These amounts come from the draft rates and are still to be validated by Amaëlle. Pending details are shown under each item.
+  introduction: Breakfast and bed linen are included. Visitor tax is charged separately.
   included: Included
   unknown: To be confirmed
   units:
+    room_night: per room per night
     person_night: per person, per night
     person_day: per person, per chosen day
     person_evening: per person, per chosen evening
@@ -42,31 +43,22 @@ rates:
   items:
     dortoir:
       label: Dormitory bed
-      pending: 'TODO(amaelle): validate the rate, breakfast included.'
     draps_dortoir:
       label: Dormitory bed linen
-      pending: 'TODO(amaelle): validate the rate and specify whether it applies per bed per stay, or per night.'
     chambre_partagee:
       label: Double room, shared facilities
-      pending: 'TODO(amaelle): validate the rate per night, breakfast included. Specify per room or per person, and the price for one person.'
     chambre_privee:
       label: Double room, private bathroom
-      pending: 'TODO(amaelle): validate the rate per night, breakfast included. Specify per room or per person, and the price for one person.'
     petit_dejeuner:
       label: Breakfast
-      pending: 'TODO(amaelle): confirm that it is included in all accommodation.'
     dejeuner:
       label: Lunch or picnic
-      pending: 'TODO(amaelle): validate the meal rate.'
     diner:
       label: Dinner
-      pending: 'TODO(amaelle): validate the meal rate.'
     cheval:
       label: Horse in a paddock, hay included
-      pending: 'TODO(amaelle): validate the rate for the horse’s accommodation, separate from the rider’s bed.'
     forfait_cavalier:
       label: Rider package
-      pending: 'TODO(amaelle): validate the rate and define what is included. This package will not be offered for booking until its content is defined.'
     taxe_sejour:
       label: Tourist tax
       pending: 'TODO(amaelle): provide the applicable amount. It is not yet included in the rates shown.'
@@ -74,7 +66,7 @@ shared:
   title: Simply spending time together
   text: A dining room, a TV lounge and a kitchen are available for shared moments. Outside, the pool awaits for a break after your day.
   mealsTitle: Home-cooked meals, on request
-  mealsText: You can book a lunch, a picnic or a dinner. Breakfast is planned as part of the accommodation, subject to validation of the rates above.
+  mealsText: Choose dinners and picnic lunches by date. Breakfast is included.
 practical:
   title: Preparing your arrival
   photo:
@@ -87,13 +79,13 @@ practical:
     - title: Arriving by car, van or lorry
       pending: 'TODO(amaelle): provide directions and arrival arrangements for a vehicle carrying a horse.'
     - title: Linen
-      pending: 'TODO(amaelle): specify the linen provided in the rooms and the arrangements for the dormitory.'
+      pending: Bed linen is included. Towels are provided in room 3 and can be hired elsewhere.
     - title: Pets
-      pending: 'TODO(amaelle): specify the conditions for bringing pets.'
+      pending: Up to two dogs per private room. Dogs are not allowed in the dormitory.
     - title: Horse documents
       pending: 'TODO(amaelle): specify the documents to show as proof of up-to-date vaccinations.'
     - title: Deposit and cancellation
-      pending: 'TODO(amaelle): confirm the deposit amount, its payment deadline and the cancellation conditions. The deposit is paid by bank transfer.'
+      pending: A 25% deposit, followed by a manual balance request 30 days before arrival. Online payment is not available in this prototype.
 stay:
   title: Want to visit in spring 2027?
   text: Choose your dates, build your stay with your horse and receive an indicative quote. Amaëlle then replies to you.

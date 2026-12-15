@@ -1,0 +1,48 @@
+.fiches-hebergement {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .85rem;
+  padding: 0;
+  margin: .75rem 0 1rem;
+  list-style: none;
+}
+.fiche-hebergement {
+  min-width: 0;
+  border: 1px solid #827e67;
+  border-radius: .55rem;
+  overflow: hidden;
+  background: #fffdf6;
+}
+.fiche-hebergement:has(input[type="checkbox"]:checked) {
+  border-color: var(--foret, #263d2d);
+  box-shadow: inset 0 0 0 1px var(--foret, #263d2d);
+}
+.fiche-visuel { margin: 0; position: relative; }
+.fiche-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.fiche-visuel figcaption {
+  position: absolute;
+  bottom: .45rem;
+  left: .45rem;
+  padding: .2rem .55rem;
+  border-radius: .2rem;
+  background: #fffdf6;
+  color: #242a21;
+  font-size: .84rem;
+  line-height: 1.3;
+}
+.fiche-corps { padding: .8rem 1rem 1rem; }
+.fiche-corps > strong, .fiche-choix strong { font-size: 1.1rem; }
+.fiche-choix { display: flex; align-items: center; gap: .65rem; min-height: 44px; cursor: pointer; }
+.fiche-choix input { flex: none; width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--foret, #263d2d); }
+.fiche-info, .fiche-prix { margin: .3rem 0 0; font-size: .95rem; }
+.fiche-lits { margin-top: .65rem; }
+.fiche-lits input { max-width: 6rem; }
+#bloc-activites { min-width: 0; min-inline-size: 0; }
+.equestre-nav { display: flex; flex-wrap: wrap; gap: .6rem; }
+.equestre-cartes { list-style: none; padding: 0 0 .65rem; margin: .75rem 0; display: flex; gap: .8rem; overflow-x: auto; scroll-snap-type: x mandatory; }
+.equestre-carte { flex: 0 0 min(82%, 19rem); min-width: 0; scroll-snap-align: start; border: 1px solid #827e67; border-radius: .55rem; overflow: hidden; background: #fffdf6; }
+.equestre-carte img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; }
+.equestre-carte div { padding: .65rem .85rem; }
+.equestre-carte h3 { font-size: 1.05rem; line-height: 1.35; }
+.equestre-carte button:disabled { opacity: .6; cursor: not-allowed; }
+@media (min-width: 50rem) { .repas-jour { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem!important; } }

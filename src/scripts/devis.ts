@@ -1,5 +1,6 @@
 import { nomCourt, lignesVue, messagesDisponibilite, type DevisApi, type TextesDevis } from '../lib/reserver/devis';
-import { deuxPoints, euros } from '../lib/reserver/formats';
+import { dateParis } from '../lib/reservation/dates';
+import { dateComplete, deuxPoints, euros, langue } from '../lib/reserver/formats';
 import type { ErreurApi } from '../lib/reserver/messages';
 import type { DemandeSejour } from '../lib/reservation/types';
 import { el, vider } from './dom';
@@ -23,6 +24,16 @@ export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevis
   zone.append(el('p', { class: 'devis-total' }, [el('span', {}, [t.total]), el('span', {}, [devis.total_cents === 0 && !devis.complet ? t.pending : euros(devis.total_cents)])]));
   const acompte = devis.acompte_cents !== null ? `${t.deposit}${deuxPoints()}${euros(devis.acompte_cents)}` : t.depositUnknown;
   if (acompte) zone.append(el('p', { class: 'aide' }, [acompte]));
+  if (devis.echeancier) {
+    const { pourcentage_acompte: pct, solde_cents: solde, demande_manuelle_le: date } = devis.echeancier;
+    const fr = langue() === 'fr';
+    const texte = fr ? `${pct} % à la réservation. Solde demandé manuellement à J−30 (${dateComplete(date)}).`
+      : `${pct}% deposit. Balance requested manually 30 days before arrival (${dateComplete(date)}).`;
+    const tardif = date < dateParis(new Date());
+    zone.append(el('p', { class: 'aide' }, [tardif
+      ? (fr ? 'Séjour dans moins de 30 jours : échéance de paiement à confirmer.' : 'Stay starts in less than 30 days: payment deadline to be confirmed.')
+      : texte, ...(solde === null ? [] : [` ${euros(solde)}`])]));
+  }
   if (devis.provisoire) zone.append(el('p', { class: 'aide alerte' }, [t.provisional]));
   if (!devis.complet) zone.append(el('p', { class: 'aide alerte' }, [t.incomplete]));
   if (avertissements.length > 0) {

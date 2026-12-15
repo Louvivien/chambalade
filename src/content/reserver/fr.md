@@ -42,27 +42,27 @@ dates:
   tooEarly: Cette date n’est pas encore ouverte aux séjours.
   weekdays: [lun., mar., mer., jeu., ven., sam., dim.]
 group:
-  legend: Votre groupe
+  legend: Qui séjourne ?
   adults: Adultes
   children: Enfants
   childrenHint: 'TODO(amaelle): préciser si les enfants sont accueillis et à quel tarif.'
   horses: Chevaux
-  horsesHint: 'TODO(amaelle): préciser le nombre de chevaux accueillis en même temps. Tant qu’il est inconnu, les demandes avec un cheval ne peuvent pas être envoyées.'
+  horsesHint: "{tarif} par cheval et par nuit, foin compris. Chambalade confirme la place. Si votre cheval est un mâle non castré, contactez Chambalade avant de réserver."
 lodging:
   legend: Votre hébergement
   intro: Choisissez une ou plusieurs chambres, des lits en dortoir, ou les deux.
   rooms:
-    chambre_privee: Chambre avec salle de bain privée, un lit double
+    chambre_privee: Chambre 3, lit double, salle de bain et WC privatifs
     chambre_2: Chambre 2, un lit double, sanitaires partagés
-    chambre_3: Chambre 3, un lit double, sanitaires partagés
+    chambre_3: Chambre 1, un lit double, sanitaires partagés
   dormitory: Lits en dortoir (6 lits simples, sanitaires partagés)
   dormitoryCount: Nombre de lits
-  breakfast: Le petit-déjeuner est compris dans l’hébergement.
+  breakfast: Le petit-déjeuner et le linge de lit sont compris.
 meals:
   legend: Vos repas
-  intro: Les repas se prennent sur demande, pour toutes les personnes du séjour.
+  intro: Indiquez le nombre de portions pour chaque repas, à la date souhaitée. Signalez vos allergies dans le message.
   dinner: Dîner du {date}
-  lunch: Déjeuner ou pique-nique du {date}
+  lunch: Déjeuner sur place du {date}
   noDates: Choisissez d’abord vos dates pour sélectionner vos repas.
 contact:
   legend: Vos coordonnées

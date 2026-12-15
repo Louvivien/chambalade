@@ -27,12 +27,12 @@
       "incomplet": "Certaines lignes restent à confirmer par Chambalade ; le total ne les compte pas encore."
     },
     "chambres": {
-      "chambre_privee": "Chambre avec salle de bain privée",
+      "chambre_privee": "Chambre 3 avec salle de bain privée",
       "chambre_2": "Chambre 2",
-      "chambre_3": "Chambre 3"
+      "chambre_3": "Chambre 1"
     },
     "lignes": {
-      "chambre_privee": "Chambre avec salle de bain privée",
+      "chambre_privee": "Chambre 3 avec salle de bain privée",
       "chambre_partagee": "Chambre, sanitaires partagés",
       "dortoir": "Lits en dortoir",
       "draps_dortoir": "Draps (dortoir)",
@@ -132,12 +132,12 @@
       "incomplet": "Some lines are still to be confirmed by Chambalade; the total does not include them yet."
     },
     "chambres": {
-      "chambre_privee": "Room with private bathroom",
+      "chambre_privee": "Room 3 with private bathroom",
       "chambre_2": "Room 2",
-      "chambre_3": "Room 3"
+      "chambre_3": "Room 1"
     },
     "lignes": {
-      "chambre_privee": "Room with private bathroom",
+      "chambre_privee": "Room 3 with private bathroom",
       "chambre_partagee": "Room, shared bathroom",
       "dortoir": "Dormitory beds",
       "draps_dortoir": "Bed linen (dormitory)",

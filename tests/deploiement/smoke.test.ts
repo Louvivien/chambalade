@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error module .mjs sans déclaration de types
 import { PAGES, verifierSite } from '../../scripts/deploiement/smoke.mjs';
 
 type Reponse = { status?: number; body?: string; headers?: Record<string, string> };

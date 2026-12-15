@@ -7,8 +7,10 @@ import { parse } from 'yaml';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Texte from '../components/Texte.astro';
 import rawReservation from '../data/reservation.yaml?raw';
-import { parseReservationConfig } from '../lib/reservation/config';
+import { chevalSurDemande, parseReservationConfig } from '../lib/reservation/config';
 import { site } from '../lib/interface';
+import { extras, activites } from '../lib/reservation/catalogue';
+import { formatEuros } from '../lib/tarifs';
 
 const config = parseReservationConfig(parse(rawReservation));
 const entry = await getEntry('reserver', locale);
@@ -23,6 +25,7 @@ const donnees = {
   locale,
   text: { ...text, hero: { ...text.hero, text: garnir(text.hero.text) }, confirmation: { ...text.confirmation, next: garnir(text.confirmation.next) } },
   regles: {
+    chevalSurDemande: chevalSurDemande(config),
     premiereNuit: config.stay.first_night, nuitsMin: config.stay.min_nights, nuitsMax: config.stay.max_nights,
     veillesMin: config.stay.last_booking_days_before, moisMax: config.stay.max_advance_months,
     fenetreMax: config.api.availability_max_days, litsDortoir: config.units.dortoir.capacity_beds,
@@ -31,10 +34,41 @@ const donnees = {
   siteKey,
 };
 const json = JSON.stringify(donnees).replace(/</g, '\\u003c');
-const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
+const chambres = ['chambre_3', 'chambre_2', 'chambre_privee'] as const;
+const fr = locale === 'fr';
+const par = {
+  piece: fr ? '/ serviette de bain' : '/ bath towel', night: fr ? '/ chien / nuit' : '/ dog / night',
+  portion: fr ? '/ repas' : '/ feed', service: fr ? '/ livraison' : '/ delivery',
+  rider_hour: fr ? '/ cavalier / heure' : '/ rider / hour', rider_half_day: fr ? '/ cavalier / demi-journée' : '/ rider / half-day',
+  rider_stay: fr ? '/ cavalier / séjour' : '/ rider / stay', person: fr ? '/ personne' : '/ person',
+  package: fr ? ' · forfait' : ' · package', unknown: '',
+};
+const horsTaxe = fr ? '/ nuit, hors taxe de séjour' : '/ night, excluding visitor tax';
+// Rendus de projet publiés sur les quatre fiches HotelRunner de Chambalade (14/12/2026).
+const rendus = {
+  chambre_3: '/hebergements/chambre-1.webp',
+  chambre_2: '/hebergements/chambre-2.webp',
+  chambre_privee: '/hebergements/chambre-3.webp',
+  dortoir: '/hebergements/dortoir.webp',
+};
+const mentionRendu = fr ? 'Vue 3D du projet' : '3D design rendering';
+const descriptions = {
+  chambre_3: fr ? 'Un lit double pour deux personnes, avec sanitaires partagés.' : 'One double bed for two guests, with shared bathroom facilities.',
+  chambre_2: fr ? 'Un lit double pour deux personnes, avec sanitaires partagés.' : 'One double bed for two guests, with shared bathroom facilities.',
+  chambre_privee: fr ? 'Un lit double pour deux personnes. Salle de bain et WC privatifs, serviettes fournies.' : 'One double bed for two guests. Private bathroom and toilet, with towels provided.',
+  dortoir: fr ? 'Six lits simples dans un dortoir partagé, chacun avec un rideau occultant individuel. Réservation au lit, sanitaires partagés.' : 'Six single beds in a shared dormitory, each with its own blackout curtain. Book by the bed. Shared bathroom facilities.',
+};
+const photosActivites = {
+  carriere: 'carriere', ptv: 'ptv', forfait_resident: 'carriere',
+  initiation_carriere: 'carriere', initiation_balade: 'amaelle-instinct',
+  balade: 'amaelle-instinct', rando_journee: 'amaelle-instinct',
+  trec_weekend: 'ptv', trec_journee: 'ptv',
+} as const;
+const prixChambre = (id: typeof chambres[number]) => config.prices[config.units[id].price].amount_cents;
 ---
 <BaseLayout {locale} title={text.title} description={text.description} currentPage="reserver">
   <Fragment slot="head">
+    <link rel="stylesheet" href="/hebergements.css" />
     <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   </Fragment>
 
@@ -81,7 +115,9 @@ const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
         <ul class="legende" aria-hidden="true">
           <li><span class="pastille libre"></span>{text.dates.keyAvailable}</li>
           <li><span class="pastille complet"></span>{text.dates.keyFull}</li>
-          <li><span class="pastille choisi"></span>{text.dates.keyChosen}</li>
+          <li><span class="pastille choisi"></span>{fr ? 'Arrivée / départ choisis' : 'Selected arrival / departure'}</li>
+          <li><span class="pastille dedans"></span>{fr ? 'Jours entre les deux' : 'Days in between'}</li>
+          <li><span class="pastille ferme"></span>{fr ? 'Dates non sélectionnables' : 'Dates you cannot select'}</li>
         </ul>
         <dl class="dates-choisies" aria-live="polite">
           <div><dt>{text.dates.arrival}</dt><dd id="date-arrivee">{text.dates.none}</dd></div>
@@ -94,25 +130,53 @@ const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
 
       <fieldset class="bloc" id="bloc-groupe">
         <legend>{text.group.legend}</legend>
+        <p class="aide">{fr ? 'Vous voyagez seul ? Laissez 1 adulte, puis choisissez une chambre ou 1 lit en dortoir.' : 'Travelling alone? Leave 1 adult and select one room or one dorm bed.'}</p>
         <div class="nombres">
           <div class="champ"><label for="adultes">{text.group.adults}</label><input id="adultes" name="adultes" type="number" inputmode="numeric" min="1" max="30" value="1" required /></div>
           <div class="champ"><label for="enfants">{text.group.children}</label><input id="enfants" name="enfants" type="number" inputmode="numeric" min="0" max="30" value="0" aria-describedby="enfants-aide" /></div>
           <div class="champ"><label for="chevaux">{text.group.horses}</label><input id="chevaux" name="chevaux" type="number" inputmode="numeric" min="0" max="30" value="0" aria-describedby="chevaux-aide" /></div>
         </div>
         <p class="aide pending" id="enfants-aide">{text.group.childrenHint}</p>
-        <p class="aide pending" id="chevaux-aide">{text.group.horsesHint}</p>
+        <p class="aide pending" id="chevaux-aide">{text.group.horsesHint.replace('{tarif}', formatEuros(config.prices.cheval.amount_cents!, locale))}</p>
       </fieldset>
 
       <fieldset class="bloc" id="bloc-hebergement">
         <legend>{text.lodging.legend}</legend>
         <p class="aide">{text.lodging.intro}</p>
-        <ul class="cases">
-          {chambres.map(id => <li><label class="case"><input type="checkbox" name="chambres" value={id} /><span>{text.lodging.rooms[id]}</span></label></li>)}
+        <ul class="fiches-hebergement">
+          {chambres.map((id, i) => {
+            const tarif = prixChambre(id);
+            return <li class="fiche-hebergement">
+              <figure class="fiche-visuel">
+                <img class="fiche-photo" src={rendus[id]} width="840" height="630" alt={fr ? `Aménagement prévu de la chambre ${i + 1}` : `Planned layout for room ${i + 1}`} loading="lazy" decoding="async" />
+                <figcaption>{mentionRendu}</figcaption>
+              </figure>
+              <div class="fiche-corps">
+                <label class="fiche-choix">
+                  <input type="checkbox" name="chambres" value={id} aria-describedby={`fiche-${id}-info fiche-${id}-prix`} />
+                  <strong>{fr ? `Chambre ${i + 1}` : `Room ${i + 1}`}</strong>
+                </label>
+                <p class="fiche-info" id={`fiche-${id}-info`}>{descriptions[id]}</p>
+                {tarif !== null && <p class="fiche-prix" id={`fiche-${id}-prix`}><strong>{formatEuros(tarif, locale)}</strong> {horsTaxe}</p>}
+              </div>
+            </li>;
+          })}
+          <li class="fiche-hebergement">
+            <figure class="fiche-visuel">
+              <img class="fiche-photo" src={rendus.dortoir} width="840" height="630" alt={fr ? 'Aménagement prévu du dortoir' : 'Planned dormitory layout'} loading="lazy" decoding="async" />
+              <figcaption>{mentionRendu}</figcaption>
+            </figure>
+            <div class="fiche-corps">
+              <strong>{fr ? 'Dortoir' : 'Dormitory'}</strong>
+              <p class="fiche-info" id="fiche-dortoir-info">{descriptions.dortoir}</p>
+              <p class="fiche-prix" id="fiche-dortoir-prix"><strong>{formatEuros(config.prices.dortoir.amount_cents!, locale)}</strong> {fr ? '/ lit / nuit, hors taxe de séjour' : '/ bed / night, excluding visitor tax'}</p>
+              <div class="champ fiche-lits">
+                <label for="lits">{text.lodging.dormitoryCount}</label>
+                <input id="lits" name="lits" type="number" inputmode="numeric" min="0" max={config.units.dortoir.capacity_beds} value="0" aria-label={`${text.lodging.dormitoryCount}${locale === 'fr' ? '\u00a0: ' : ': '}${text.lodging.dormitory}`} aria-describedby="fiche-dortoir-info fiche-dortoir-prix" />
+              </div>
+            </div>
+          </li>
         </ul>
-        <div class="champ dortoir">
-          <label for="lits">{text.lodging.dormitory}</label>
-          <input id="lits" name="lits" type="number" inputmode="numeric" min="0" max={config.units.dortoir.capacity_beds} value="0" aria-label={`${text.lodging.dormitoryCount}${locale === 'fr' ? '\u00a0: ' : ': '}${text.lodging.dormitory}`} />
-        </div>
         <p class="aide">{text.lodging.breakfast}</p>
         <p class="erreur" id="erreur-hebergement" hidden></p>
       </fieldset>
@@ -121,6 +185,58 @@ const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
         <legend>{text.meals.legend}</legend>
         <p class="aide">{text.meals.intro}</p>
         <div id="repas" class="repas"><p class="aide">{text.meals.noDates}</p></div>
+      </fieldset>
+
+      <fieldset class="bloc" id="bloc-options">
+        <legend>{fr ? 'Options du séjour' : 'Stay extras'}</legend>
+        <div class="extra-grid">
+          {Object.entries(extras).map(([id, option]) => {
+            const aide = id === 'chiens' ? (fr ? 'Chambres uniquement : deux chiens maximum par chambre. Aucun chien en dortoir.' : 'Private rooms only: up to two dogs per room. No dogs in the dormitory.')
+              : id === 'serviettes' ? (fr ? 'Serviettes de bain déjà comprises en chambre 3.' : 'Bath towels are already included in room 3.')
+              : id === 'courses_roybon' ? (fr ? 'Livraison gratuite au gîte. Les achats restent à votre charge.' : 'Free delivery to the gîte. You still pay for your groceries.')
+              : null;
+            return <div class="champ">
+              <label for={`option-${id}`}>{option[locale]} · {option.cents === 0 ? (fr ? 'livraison gratuite' : 'free delivery') : `${formatEuros(option.cents, locale)} ${par[option.unit]}`}</label>
+              {aide && <small class="aide" id={`option-${id}-aide`}>{aide}</small>}
+              <input id={`option-${id}`} type="number" inputmode="numeric" min="0" max={option.max} value="0" data-option={id} aria-describedby={aide ? `option-${id}-aide` : undefined} />
+            </div>;
+          })}
+        </div>
+      </fieldset>
+      <fieldset class="bloc" id="bloc-activites">
+        <legend>{fr ? 'Activités équestres' : 'Equestrian activities'}</legend>
+        <p class="aide">{fr ? 'Balades, initiations, carrière ou TREC : faites défiler les photos pour découvrir les activités.' : 'Trail rides, introductory sessions, arena and TREC: scroll through to explore the activities.'}</p>
+        <p class="aide" id="activites-aide">{fr ? 'Choisissez les dates du séjour, puis une activité, une date souhaitée et le nombre de participants. La demande est transmise avec le séjour ; Chambalade confirme le créneau et le prix séparément.' : 'Choose your stay dates, then the activity, preferred day and number of participants. The request travels with your booking; Chambalade confirms the time and price separately.'}</p>
+        <div class="equestre-nav">
+          <button type="button" class="button secondary" data-equestre-defile="-1" aria-controls="equestre-cartes">{fr ? 'Précédent' : 'Previous'}</button>
+          <button type="button" class="button secondary" data-equestre-defile="1" aria-controls="equestre-cartes">{fr ? 'Suivant' : 'Next'}</button>
+        </div>
+        <ul class="equestre-cartes" id="equestre-cartes" tabindex="0" aria-label={fr ? 'Catalogue des activités équestres' : 'Equestrian activity catalogue'}>
+          {Object.entries(photosActivites).map(([id, photo]) => {
+            const a = activites[id as keyof typeof photosActivites];
+            return <li class="equestre-carte">
+              <img src={`/equestre/${photo}.webp`} width="720" height="432" alt="" loading="lazy" decoding="async" />
+              <div><h3>{a[locale]}</h3>
+                <p>{a.cents !== null ? `${formatEuros(a.cents, locale)} ${par[a.unit]}` : (fr ? 'Tarif sur demande' : 'Price on request')}</p>
+                <button type="button" class="lien" data-choisir-activite={id} aria-describedby="activites-aide">{fr ? 'Demander cette activité' : 'Request this activity'}</button>
+              </div>
+            </li>;
+          })}
+        </ul>
+        <div id="activites"></div>
+        <button type="button" class="button secondary" id="ajouter-activite" disabled>{fr ? 'Ajouter une activité ou un transfert de bagages' : 'Add an activity or luggage transfer'}</button>
+        <template id="modele-activite">
+          <div class="extra-grid activite">
+            <label class="champ"><span>{fr ? 'Activité ou service' : 'Activity or service'}</span>
+              <select data-activite-id>
+                {Object.entries(activites).map(([id, activite]) => <option value={id}>{activite[locale]} {activite.cents !== null && `· ${formatEuros(activite.cents, locale)} ${par[activite.unit]}`}</option>)}
+              </select>
+            </label>
+            <label class="champ"><span>{fr ? 'Date souhaitée' : 'Preferred date'}</span><input type="date" data-activite-date /></label>
+            <label class="champ"><span>{fr ? 'Participants' : 'Participants'}</span><input type="number" min="1" value="1" data-activite-personnes /></label>
+            <button type="button" class="lien" data-enlever-activite>{fr ? 'Retirer cette demande' : 'Remove this request'}</button>
+          </div>
+        </template>
       </fieldset>
 
       <aside class="devis" id="devis" aria-labelledby="devis-titre">
@@ -165,7 +281,7 @@ const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
   .reserver .notice { border: 1px solid var(--chene); padding: var(--espace-6); }
   .reserver .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .formulaire { display: grid; gap: var(--espace-8); }
+  .formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-8); }
   .bloc { border: 0; border-top: 1px solid var(--chene); margin: 0; padding: var(--espace-6) 0 0; min-width: 0; display: grid; gap: var(--espace-4); align-content: start; }
   .bloc > legend { font-family: var(--font-titres); font-weight: 600; font-size: var(--titre-3); padding: 0 var(--espace-3) 0 0; }
   .aide { font-size: var(--texte-petit); }
@@ -176,10 +292,11 @@ const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
   .champ input[aria-invalid="true"], .champ textarea[aria-invalid="true"] { border-width: 2px; border-color: var(--erreur); }
   .nombres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espace-4); }
   .nombres input { text-align: center; }
-  .cases { list-style: none; padding: 0; display: grid; gap: var(--espace-2); }
-  .case { display: flex; gap: var(--espace-3); align-items: flex-start; min-height: 44px; padding-block: var(--espace-2); cursor: pointer; }
-  .case input { flex: none; width: 1.4rem; height: 1.4rem; margin: 0.15rem 0 0; accent-color: var(--kaki-fonce); }
-  .dortoir { max-width: 22rem; }
+  .extra-grid { display:grid; gap:0.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%, 14rem),1fr)); margin-block:0.5rem; }
+  .extra-grid > *, #activites { min-width: 0; }
+  .extra-grid select { min-height: 48px; width: 100%; min-width: 0; }
+  #ajouter-activite { justify-self: start; max-width: 100%; }
+  .repas-jour input { max-width:6rem; }
   .erreur { color: var(--erreur); font-weight: 700; font-size: var(--texte-petit); border-left: 4px solid var(--erreur); padding-left: var(--espace-3); }
   .resume-erreurs { border: 2px solid var(--erreur); padding: var(--espace-4) var(--espace-6); }
   .resume-erreurs h2 { font-size: var(--titre-3); }
@@ -197,8 +314,11 @@ const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
   .legende { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espace-2) var(--espace-6); font-size: var(--texte-petit); }
   .legende li { display: inline-flex; align-items: center; gap: var(--espace-2); }
   .pastille { width: 1rem; height: 1rem; border: 1px solid var(--foret); display: inline-block; }
-  .pastille.complet { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--foret) 3px 4px); }
+  .pastille.complet { background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--foret) 55%, transparent) 4px 5px), var(--creme); }
   .pastille.choisi { background: var(--kaki-fonce); }
+  .pastille.dedans { background: var(--horizon); }
+  .pastille.ferme { border-style: dashed; background: transparent; }
+  .pastille.libre { background: color-mix(in srgb, var(--creme) 55%, white); border-color: color-mix(in srgb, var(--foret) 45%, transparent); }
 
   /* Calendrier */
   .calendrier { max-width: 28rem; min-height: 26rem; }
@@ -212,7 +332,8 @@ const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
   .cal-grille td { padding: 0; }
   .cal-jour { width: 100%; min-height: 44px; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 3px; background: color-mix(in srgb, var(--creme) 55%, white); color: var(--foret); font-weight: 700; cursor: pointer; }
   .cal-jour.libre, .cal-jour.depart-possible { border-color: color-mix(in srgb, var(--foret) 45%, transparent); }
-  .cal-jour:hover:not([aria-disabled="true"]) { border-color: var(--foret); background: var(--horizon); }
+  /* Sur iPhone, :hover peut rester actif après le choix du départ. Le survol ne change jamais le fond. */
+  .cal-jour:hover:not([aria-disabled="true"]) { border-color: var(--foret); }
   .cal-erreur { border: 2px solid var(--erreur); padding: var(--espace-4); margin-bottom: var(--espace-4); display: grid; gap: var(--espace-2); justify-items: start; font-weight: 700; }
   .cal-jour:focus-visible { outline: 3px solid var(--foret); outline-offset: 2px; z-index: 1; position: relative; }
   .cal-jour[aria-disabled="true"] { cursor: not-allowed; color: color-mix(in srgb, var(--foret) 65%, var(--creme)); font-weight: 400; }
@@ -220,7 +341,7 @@ const chambres = ['chambre_privee', 'chambre_2', 'chambre_3'] as const;
   .cal-jour.ferme, .cal-jour.inconnu { background: transparent; border-color: color-mix(in srgb, var(--foret) 25%, transparent); border-style: dashed; }
   .cal-jour.impossible { background: transparent; border-style: dashed; border-color: color-mix(in srgb, var(--foret) 25%, transparent); }
   .cal-jour.dedans { background: var(--horizon); }
-  .cal-jour.arrivee, .cal-jour.depart { background: var(--kaki-fonce); color: var(--creme); border-color: var(--kaki-fonce); text-decoration: none; font-weight: 700; }
+  .cal-jour.arrivee, .cal-jour.depart { background: var(--kaki-fonce); color: var(--creme); border: 1px solid var(--kaki-fonce); text-decoration: none; font-weight: 700; }
   .calendrier-statut { min-height: 1.5em; margin-top: var(--espace-3); font-size: var(--texte-petit); }
 
   .repas { display: grid; gap: var(--espace-1); }

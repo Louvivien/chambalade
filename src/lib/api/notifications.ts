@@ -25,6 +25,7 @@ export async function notifier(deps: ApiDeps, modele: Modele, demandeId: number,
       date_arrivee: String(d.date_arrivee), date_depart: String(d.date_depart),
       nb_adultes: Number(d.nb_adultes), nb_enfants: Number(d.nb_enfants), nb_chevaux: Number(d.nb_chevaux),
       choix: JSON.parse(String(d.choix)), devis: JSON.parse(String(d.devis)),
+      plan_paiement: d.plan_paiement ? JSON.parse(String(d.plan_paiement)) : null,
       expire_at: (d.expire_at as string | null) ?? null, acompte_cents: d.acompte_cents === null || d.acompte_cents === undefined ? null : Number(d.acompte_cents),
     };
     const email = construireEmail(modele, demande, {

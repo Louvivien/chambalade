@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error module .mjs sans déclaration de types
 import { CLES_TURNSTILE_TEST, ZERO_ID, controlerMigrations, controlerOuverture, controlerSecrets, controlerSite, controlerSuivis, controlerWrangler, resume } from '../../scripts/deploiement/controles.mjs';
 
 const toml = (id: string, extra = '') => `name = "chambalade"\npages_build_output_dir = "dist"\n[[d1_databases]]\nbinding = "DB"\ndatabase_id = "${id}"\n${extra}`;

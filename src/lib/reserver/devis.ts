@@ -1,9 +1,10 @@
-import { euros } from './formats';
+import { dateCourte, euros, langue } from './formats';
+import { libelleCatalogue } from '../reservation/catalogue';
 import type { ErreurApi } from './messages';
 
 /** Forme du devis renvoyé par l’API (voir src/lib/reservation/devis.ts). */
-export interface LigneApi { id: string; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: 'calculee' | 'incluse' | 'a_confirmer' }
-export interface DevisApi { nuits: number; lignes: LigneApi[]; total_cents: number; complet: boolean; provisoire: boolean; acompte_cents: number | null }
+export interface LigneApi { id: string; date?: string; repas?: { date: string; personnes: number }[]; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: 'calculee' | 'incluse' | 'a_confirmer' }
+export interface DevisApi { nuits: number; lignes: LigneApi[]; total_cents: number; complet: boolean; provisoire: boolean; acompte_cents: number | null; echeancier?: { pourcentage_acompte: number; solde_cents: number | null; demande_manuelle_le: string } }
 
 export interface TextesDevis { pending: string; included: string; lines: Record<string, string> }
 export interface LigneVue { cle: string; libelle: string; detail: string | null; montant: string; aConfirmer: boolean }
@@ -11,10 +12,10 @@ export interface LigneVue { cle: string; libelle: string; detail: string | null;
 /** Les lignes à afficher : libellé tiré du contenu, jamais un prix décidé ici. */
 export function lignesVue(devis: DevisApi, textes: TextesDevis, nomsUnites: Record<string, string>): LigneVue[] {
   return devis.lignes.map((l, i) => {
-    const libelle = textes.lines[l.id] ?? l.id;
+    const libelle = textes.lines[l.id] ?? libelleCatalogue(l.id, langue()) ?? l.id;
     // Le nom de la chambre n'est utile que s'il apporte quelque chose au libellé de la ligne.
     const nom = l.unite && nomsUnites[l.unite] !== libelle ? nomsUnites[l.unite] : null;
-    const detail = [nom, l.statut === 'calculee' && l.prix_unitaire_cents !== null ? `${l.quantite} × ${euros(l.prix_unitaire_cents)}` : null].filter(Boolean).join(' · ') || null;
+    const detail = [nom, l.date ? `${dateCourte(l.date)} · ×${l.quantite}` : null, ...(l.repas ?? []).map(r => `${dateCourte(r.date)} · ×${r.personnes}`), l.statut === 'calculee' && l.prix_unitaire_cents !== null ? `${l.quantite} × ${euros(l.prix_unitaire_cents)}` : null].filter(Boolean).join(' · ') || null;
     return {
       cle: `${l.id}-${l.unite ?? i}`,
       libelle,

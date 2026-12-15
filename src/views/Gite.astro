@@ -12,7 +12,8 @@ const reservation = reservationPresentationSchema.parse(parse(rawReservation));
 const entry = await getEntry('gite', locale);
 if (!entry) throw new Error(`Contenu gite/${locale} absent`);
 const text = entry.data;
-for (const id of priceIds) {
+const tarifsVisibles = priceIds.filter(id => id !== 'forfait_cavalier');
+for (const id of tarifsVisibles) {
   if (!reservation.prices[id].validated && !text.rates.items[id].pending) {
     throw new Error(`Mention de validation manquante pour le tarif ${id}`);
   }
@@ -60,7 +61,7 @@ for (const id of priceIds) {
   <section class="container section rates" id="tarifs" aria-labelledby="tarifs-titre">
     <div class="rates-heading"><h2 id="tarifs-titre">{text.rates.title}</h2><p>{text.rates.introduction}</p></div>
     <dl class="price-list">
-      {priceIds.map(id => {
+      {tarifsVisibles.map(id => {
         const price = reservation.prices[id];
         const copy = text.rates.items[id];
         return <div class="price-row" data-price-id={id}>
