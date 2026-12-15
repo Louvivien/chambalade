@@ -16,3 +16,5 @@ Cloudflare Pages. Les instructions pour l'agent de développement sont dans `AGE
 - `docs/reservation.md` : cahier des charges du module de réservation.
 - `docs/etapes.md` : ordre de construction.
 - `docs/todo-contenus.md` : informations attendues d'Amaëlle (créé pendant la construction).
+
+Test d’accès depuis Dot
