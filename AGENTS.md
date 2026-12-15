@@ -1,5 +1,13 @@
 # AGENTS.md — Site chambalade.fr
 
+## Les demandes d’Amaëlle se traitent dans ChatGPT
+
+- Accepter une demande en langage naturel, même en vrac, par exemple « mets le gîte avant les balades et rends Réserver plus visible sur iPhone », ou accompagnée d’une capture. Ne pas lui demander de choisir un dépôt, une branche, Git, Cloudflare, un type d’aperçu ou une méthode de mise en ligne. En fonctionnement normal, elle n’ouvre ni GitHub ni un éditeur.
+- Partir de la dernière version validée, repérer soi-même les parties concernées et choisir la méthode. Regrouper les retouches liées dans une seule proposition. Pour un retour sur cette proposition, repartir de sa version actuelle et conserver ce qu’Amaëlle n’a pas demandé de changer. Réutiliser le même lien de proposition quand le support le permet.
+- Pour une retouche compatible, générer le brouillon instantané. Pour une refonte, une nouvelle photo ou un changement interactif, préparer soi-même un aperçu séparé et vérifier le rendu sur mobile. Pour les règles ou tarifs de réservation, tester le devis fictif avant de rendre le lien. Si une demande couvre vitrine et réservation, rendre un seul point d’entrée pour le parcours complet.
+- Demander des précisions seulement si un choix de contenu, de rendu ou une règle métier change vraiment le résultat et ne peut pas se déduire du contexte. Dans ce cas, proposer des options concrètes et compréhensibles, pas des options techniques.
+- Rendre le lien vérifié, expliquer en une phrase ce qui a changé, puis demander s’il faut appliquer à l’aperçu commun, retoucher ou laisser de côté. Aucun changement de l’aperçu commun sans validation explicite, et jamais de publication sur le site officiel par ce circuit.
+
 ## Valider une proposition avant de mettre à jour l’aperçu commun
 
 Pour chaque lien temporaire, préciser qu’il s’agit d’une proposition et demander dans le même échange : « Tu veux que j’applique cette version à l’aperçu commun, que je la retouche, ou que je la laisse de côté ? » Si le chat le permet, proposer ces trois choix. L’ouverture du lien et l’absence de réponse ne valent pas validation. Sans accord explicite, ne pas modifier l’aperçu commun.
