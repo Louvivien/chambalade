@@ -1,5 +1,9 @@
 # AGENTS.md — Site chambalade.fr
 
+## Valider une proposition avant de mettre à jour l’aperçu commun
+
+Pour chaque lien temporaire, préciser qu’il s’agit d’une proposition et demander dans le même échange : « Tu veux que j’applique cette version à l’aperçu commun, que je la retouche, ou que je la laisse de côté ? » Si le chat le permet, proposer ces trois choix. L’ouverture du lien et l’absence de réponse ne valent pas validation. Sans accord explicite, ne pas modifier l’aperçu commun.
+
 Instructions permanentes pour l'agent de développement (Codex). À lire avant toute tâche.
 
 ## Aperçu partagé avec Amaëlle
