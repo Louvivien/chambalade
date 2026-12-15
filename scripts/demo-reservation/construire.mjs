@@ -12,6 +12,10 @@ execFileSync('npm', ['run', 'build', '--', '--outDir', base], { stdio: 'inherit'
 const $ = load(await readFile(base + '/reserver/index.html', 'utf8'));
 if ($('#formulaire').length !== 1 || $('#reserver-donnees').length !== 1) throw Error('Formulaire source introuvable');
 $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], meta[name="robots"], meta[name^="twitter:"]').remove();
+const settings = JSON.parse($('#reserver-donnees').text());
+settings.siteKey = 'demonstration-locale';
+$('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
+$('.anti-robot').attr('hidden', '');
 $('title').text('Chambalade · Démo réservation');
 $('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
 $('h1#reserver-titre').before(await readFile(new URL('bandeau.html', here), 'utf8'));
