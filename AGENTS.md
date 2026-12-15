@@ -2,6 +2,11 @@
 
 Instructions permanentes pour l'agent de développement (Codex). À lire avant toute tâche.
 
+## Aperçu partagé avec Amaëlle
+
+Pour une demande sur la démo ou son lien Cloudflare, suivre [le mode opératoire de l’aperçu](docs/apercu-reservation.md).
+Cet aperçu ne publie rien sur le site officiel et ne prend aucune vraie réservation.
+
 ## Le projet en bref
 
 Chambalade est une structure équestre à Roybon (Isère), au cœur de la forêt des Chambarans,

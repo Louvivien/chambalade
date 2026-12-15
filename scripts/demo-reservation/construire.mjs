@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, writeFile, cp } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile, cp, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { load } from 'cheerio';
 import { build } from 'vite';
@@ -7,8 +7,10 @@ const out = '.audit/reservation-demo';
 const base = '.audit/reservation-base';
 const here = new URL('./', import.meta.url);
 const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+await rm(base, { recursive: true, force: true });
+await rm(out, { recursive: true, force: true });
 execFileSync('npm', ['run', 'config:generer'], { stdio: 'inherit' });
-execFileSync('npm', ['run', 'build', '--', '--outDir', base], { stdio: 'inherit', env: { ...process.env, PUBLIC_TURNSTILE_SITE_KEY: '', ASTRO_TELEMETRY_DISABLED: '1' } });
+execFileSync('npm', ['run', 'build', '--', '--config', 'scripts/demo-reservation/astro.config.mjs', '--outDir', base], { stdio: 'inherit', env: { ...process.env, PUBLIC_TURNSTILE_SITE_KEY: '', ASTRO_TELEMETRY_DISABLED: '1' } });
 const $ = load(await readFile(base + '/reserver/index.html', 'utf8'));
 if ($('#formulaire').length !== 1 || $('#reserver-donnees').length !== 1) throw Error('Formulaire source introuvable');
 $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], meta[name="robots"], meta[name^="twitter:"]').remove();

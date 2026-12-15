@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
         change(await attendre('[data-repas="diners"][data-date="2027-04-09"]') as HTMLInputElement,'1');
         change(await attendre('[data-repas="piqueniques"][data-date="2027-04-10"]') as HTMLInputElement,'2');
       }
-      el('demo-statut').textContent = solo ? 'Exemple solo chargé : 1 adulte, 1 lit, 35 € hors taxe de séjour.' : 'Exemple chargé : 200 € hors taxe de séjour.';
+      el('demo-statut').textContent = solo ? 'Exemple solo chargé : 1 adulte, 1 lit.' : 'Exemple chargé : 2 personnes, 1 dîner et 2 pique-niques.';
     } catch { el('demo-statut').textContent = 'Rechargez la démo avant de réessayer cet exemple.'; }
   }
   el('exemple').addEventListener('click', () => void exemple(false));
