@@ -52,4 +52,9 @@ const js = (Array.isArray(bundles) ? bundles : [bundles])[0].output.find(x => x.
 if (!js) throw Error('Adaptateur de simulation absent');
 await writeFile(out + '/demo.js', js.code);
 await writeFile(out + '/_headers', '/*\n  Content-Security-Policy: ' + csp + '\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n');
+const revision = process.env.CF_PAGES_COMMIT_SHA;
+if (/^[a-f0-9]{40}$/.test(revision ?? '')) {
+  await writeFile(out + '/revision.json', JSON.stringify({ revision }) + '\n');
+  await writeFile(out + '/_headers', '/revision.json\n  Cache-Control: no-store\n', { flag: 'a' });
+}
 console.log('Démo statique : ' + out);
