@@ -22,6 +22,7 @@ Object.assign(settings.text.quote.lines, {
   courses_roybon: 'Livraison de courses ou de repas (Commerces de Roybon)',
   courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',
   bagages: 'Transfert de bagages',
+  forfait_resident: 'Forfait gîte : location carrière et PTV',
 });
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
@@ -76,6 +77,12 @@ $('label[for="option-courses_superu"]').text('Transfert de bagages');
 $('label[for="option-courses_superu"]').after('<small class="aide" id="option-bagages-aide">5 € de prise en charge + frais kilométriques. Précisez les lieux de transfert en commentaire (aller et retour, si besoin).</small>');
 $('#option-courses_superu').attr('aria-describedby', 'option-bagages-aide');
 $('select[data-activite-id] option[value="bagages"]').remove();
+const forfaitGite = 'Forfait gîte : location carrière et PTV';
+const carteForfait = $('[data-choisir-activite="forfait_resident"]').closest('.equestre-carte').find('h3');
+const optionForfait = $('select[data-activite-id] option[value="forfait_resident"]');
+if (carteForfait.length !== 1 || optionForfait.length !== 1 || !optionForfait.text().includes('Forfait résident · carrière et PTV')) throw Error('Forfait gîte introuvable');
+carteForfait.text(forfaitGite);
+optionForfait.text(optionForfait.text().replace('Forfait résident · carrière et PTV', forfaitGite));
 $('#ajouter-activite').text('Ajouter une activité');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
