@@ -49,7 +49,7 @@ window.fetch = async (entree, init) => {
     ...sejour,
     options: { ...autresOptions, courses_roybon, courses_intermarche },
     activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
-  });
+  }, { chiffrerChevauxSurDemande: true });
   if (avecBagages) {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;

@@ -24,6 +24,7 @@ Object.assign(settings.text.quote.lines, {
   courses_roybon: 'Livraison de courses ou de repas (Commerces de Roybon)',
   courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',
   bagages: 'Transfert de bagages',
+  cheval: 'Cheval en paddock, foin compris',
   forfait_resident: 'Forfait gîte : location carrière et PTV',
 });
 settings.regles.premiereNuit = '2027-05-01';
@@ -31,6 +32,7 @@ settings.regles.sansLimiteAvenir = true;
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
 settings.text.quote.luggageUnits = { one: 'transfert', many: 'transferts' };
 settings.text.quote.giteEstimate = true;
+settings.text.quote.horseNightUnits = { horse: 'cheval', horses: 'chevaux', night: 'nuit', nights: 'nuits' };
 settings.text.quote.dogNightUnits = { dog: 'chien', dogs: 'chiens', night: 'nuit', nights: 'nuits' };
 settings.text.quote.groupLabels = { stay: 'Séjour', activities: 'Activités équestres' };
 settings.text.quote.balanceDue = 'Solde demandé à J−30';
@@ -55,7 +57,7 @@ introRepas.text('Réservez vos repas au gîte. Indiquez le nombre de personnes p
 const serviettes = $('label[for="option-serviettes"]');
 const alimentCheval = $('label[for="option-aliment_cheval"]');
 if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
-serviettes.text(serviettes.text().replace('Location de serviettes de bain', 'Location de serviettes de toilette et de bain').replace('/ serviette de bain', '/ serviette'));
+serviettes.html('Location de serviettes · 2 € par serviette<br><small class="aide">Serviettes de toilette et/ou de bain.<br>Sélectionner le nombre de serviettes demandées :</small>');
 $('#option-serviettes-aide').remove();
 $('#option-serviettes').removeAttr('aria-describedby');
 const chambre3 = $('#fiche-chambre_privee-info');

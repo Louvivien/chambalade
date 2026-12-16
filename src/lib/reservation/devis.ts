@@ -46,7 +46,7 @@ export interface Devis {
 /** Un devis enregistré avec la demande : copie profonde et gelée, que les prix futurs ne changent plus. */
 export interface DevisFige extends Devis { calcule_le: string }
 
-export function calculerDevis(config: ReservationConfig, demande: DemandeSejour): Devis {
+export function calculerDevis(config: ReservationConfig, demande: DemandeSejour, options: { chiffrerChevauxSurDemande?: boolean } = {}): Devis {
   const n = nuits(demande.arrivee, demande.depart).length;
   const lignes: LigneDevis[] = [];
 
@@ -102,7 +102,7 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour)
 
   if (demande.chevaux > 0) {
     ajouter('cheval', demande.chevaux * n);
-    if (chevalSurDemande(config)) Object.assign(lignes.at(-1)!, { total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer' });
+    if (chevalSurDemande(config) && !options.chiffrerChevauxSurDemande) Object.assign(lignes.at(-1)!, { total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer' });
   }
 
   // Forfait cavalier : exclu du devis tant qu’il n’est pas défini (cahier des charges, section 4).
