@@ -6,7 +6,7 @@ import type { ErreurApi } from './messages';
 export interface LigneApi { id: string; date?: string; repas?: { date: string; personnes: number }[]; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: 'calculee' | 'incluse' | 'a_confirmer' }
 export interface DevisApi { nuits: number; lignes: LigneApi[]; total_cents: number; complet: boolean; provisoire: boolean; acompte_cents: number | null; echeancier?: { pourcentage_acompte: number; solde_cents: number | null; demande_manuelle_le: string } }
 
-export interface TextesDevis { pending: string; included: string; lines: Record<string, string>; roomNightUnits?: { one: string; many: string } }
+export interface TextesDevis { pending: string; included: string; lines: Record<string, string>; roomNightUnits?: { one: string; many: string }; luggageUnits?: { one: string; many: string } }
 export interface LigneVue { cle: string; libelle: string; detail: string | null; montant: string; aConfirmer: boolean }
 
 /** Les lignes à afficher : libellé tiré du contenu, jamais un prix décidé ici. */
@@ -17,7 +17,8 @@ export function lignesVue(devis: DevisApi, textes: TextesDevis, nomsUnites: Reco
     const nom = l.unite && nomsUnites[l.unite] !== libelle ? nomsUnites[l.unite] : null;
     const nuitsChambre = l.unite && l.quantite === devis.nuits ? textes.roomNightUnits : undefined;
     const quantite = nuitsChambre ? `${l.quantite} ${l.quantite === 1 ? nuitsChambre.one : nuitsChambre.many}` : String(l.quantite);
-    const detail = [nom, l.date ? `${dateCourte(l.date)} · ×${l.quantite}` : null, ...(l.repas ?? []).map(r => `${dateCourte(r.date)} · ×${r.personnes}`), l.statut === 'calculee' && l.prix_unitaire_cents !== null ? `${quantite} × ${euros(l.prix_unitaire_cents)}` : null].filter(Boolean).join(' · ') || null;
+    const transfert = l.id === 'bagages' && textes.luggageUnits ? `${l.quantite} ${l.quantite === 1 ? textes.luggageUnits.one : textes.luggageUnits.many}` : null;
+    const detail = [nom, transfert, l.date ? `${dateCourte(l.date)} · ×${l.quantite}` : null, ...(l.repas ?? []).map(r => `${dateCourte(r.date)} · ×${r.personnes}`), l.statut === 'calculee' && l.prix_unitaire_cents !== null ? `${quantite} × ${euros(l.prix_unitaire_cents)}` : null].filter(Boolean).join(' · ') || null;
     return {
       cle: `${l.id}-${l.unite ?? i}`,
       libelle,

@@ -17,7 +17,7 @@ $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="cano
 const settings = JSON.parse($('#reserver-donnees').text());
 settings.siteKey = 'demonstration-locale';
 settings.sansDejeunerSurPlace = true;
-settings.plafondsOptionsDemo = { courses_roybon: 30, courses_intermarche: 30, courses_superu: 1 };
+settings.plafondsOptionsDemo = { courses_roybon: 30, courses_intermarche: 30, courses_superu: 2 };
 Object.assign(settings.text.quote.lines, {
   courses_roybon: 'Livraison de courses ou de repas (Commerce de Roybon)',
   courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',
@@ -26,6 +26,7 @@ Object.assign(settings.text.quote.lines, {
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
+settings.text.quote.luggageUnits = { one: 'transfert', many: 'transferts' };
 settings.text.quote.balanceDue = 'Solde demandé à J−30';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
@@ -41,7 +42,7 @@ $('#chevaux-aide').remove();
 $('#chevaux').removeAttr('aria-describedby');
 const petitDejeuner = $('#bloc-hebergement > p').filter((_, p) => $(p).text().trim() === settings.text.lodging.breakfast);
 if (petitDejeuner.length !== 1) throw Error('Mention du petit-déjeuner introuvable');
-petitDejeuner.append('<br>Les serviettes de toilette et de bain ne sont pas comprises, sauf en chambre 3.');
+petitDejeuner.append('<br>Les serviettes de toilette et de bain ne sont pas comprises.');
 const introRepas = $('#bloc-repas > p.aide').first();
 if (!introRepas.text().includes('nombre de portions')) throw Error('Introduction des repas introuvable');
 introRepas.text('Indiquez le nombre de personnes pour chaque repas, à la date souhaitée. Signalez vos allergies en commentaire.');
@@ -49,14 +50,18 @@ const serviettes = $('label[for="option-serviettes"]');
 const alimentCheval = $('label[for="option-aliment_cheval"]');
 if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
 serviettes.text(serviettes.text().replace('Location de serviettes de bain', 'Location de serviettes de toilette et de bain').replace('/ serviette de bain', '/ serviette'));
-$('#option-serviettes-aide').text('Serviettes de toilette et de bain déjà comprises en chambre 3.');
+$('#option-serviettes-aide').remove();
+$('#option-serviettes').removeAttr('aria-describedby');
+const chambre3 = $('#fiche-chambre_privee-info');
+if (!chambre3.text().includes(', serviettes fournies.')) throw Error('Descriptif de chambre 3 introuvable');
+chambre3.text(chambre3.text().replace(', serviettes fournies.', '.'));
 alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet ou Extra Light de chez CGP Horsefeed.</small>');
 $('#option-aliment_cheval').attr('aria-describedby', 'option-aliment_cheval-aide');
 $('#option-chiens-aide').text('Deux chiens maximum par chambre, aucun chien en dortoir.');
 $('label[for="option-courses_roybon"]').text('Livraison de courses ou de repas (Commerce de Roybon) · gratuite');
 $('label[for="option-courses_intermarche"]').text('Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux) · 10 € / livraison');
 $('label[for="option-courses_superu"]').text('Transfert de bagages');
-$('label[for="option-courses_superu"]').after('<small class="aide" id="option-bagages-aide">5 € de prise en charge + frais kilométriques. Précisez les lieux de transfert en commentaire.</small>');
+$('label[for="option-courses_superu"]').after('<small class="aide" id="option-bagages-aide">5 € de prise en charge + frais kilométriques. Précisez les lieux de transfert en commentaire (aller et retour, si besoin).</small>');
 $('#option-courses_superu').attr('aria-describedby', 'option-bagages-aide');
 $('select[data-activite-id] option[value="bagages"]').remove();
 $('#ajouter-activite').text('Ajouter une activité');
