@@ -32,6 +32,9 @@ if (libelleEnfants.length !== 1 || $('#chevaux-aide').length !== 1) throw Error(
 libelleEnfants.html('Enfants <small class="demo-age">(mineurs de moins de 18 ans)</small>');
 $('#chevaux-aide').remove();
 $('#chevaux').removeAttr('aria-describedby');
+const petitDejeuner = $('#bloc-hebergement > p').filter((_, p) => $(p).text().trim() === settings.text.lodging.breakfast);
+if (petitDejeuner.length !== 1) throw Error('Mention du petit-déjeuner introuvable');
+petitDejeuner.after('<p class="aide">Les serviettes de toilette et de bain ne sont pas comprises, sauf en chambre 3.</p>');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
 $('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
