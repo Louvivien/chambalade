@@ -57,13 +57,13 @@ introRepas.text('Réservez vos repas au gîte. Indiquez le nombre de personnes p
 const serviettes = $('label[for="option-serviettes"]');
 const alimentCheval = $('label[for="option-aliment_cheval"]');
 if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
-serviettes.html('Location de serviettes · 2 € par serviette<br><small class="aide">Serviettes de toilette et/ou de bain.<br>Sélectionner le nombre de serviettes demandées :</small>');
+serviettes.html('Location de serviettes · 2 € par serviette<br><small class="aide demo-option-consigne">Serviettes de toilette et/ou de bain.<br>Sélectionnez le nombre de serviettes demandées :</small>');
 $('#option-serviettes-aide').remove();
 $('#option-serviettes').removeAttr('aria-describedby');
 const chambre3 = $('#fiche-chambre_privee-info');
 if (!chambre3.text().includes(', serviettes fournies.')) throw Error('Descriptif de chambre 3 introuvable');
 chambre3.text(chambre3.text().replace(', serviettes fournies.', '.'));
-alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet ou Extra Light de chez CGP Horsefeed.</small>');
+alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet ou Extra Light de chez CGP Horsefeed.<br>Nombre de repas demandés :</small>');
 $('#option-aliment_cheval').attr('aria-describedby', 'option-aliment_cheval-aide');
 const chien = $('#option-chiens');
 const champChien = chien.closest('.champ');
