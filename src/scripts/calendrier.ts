@@ -33,7 +33,7 @@ export function creerCalendrier(o: OptionsCalendrier) {
   const { racine, textes: t, regles, aujourdhui } = o;
   const bornes = bornesArrivee(regles, aujourdhui);
   const premierMois = moisDe(bornes.premiere);
-  const dernierMois = moisDe(ajouterJours(bornes.derniere, regles.nuitsMax));
+  const dernierMois = bornes.derniere ? moisDe(ajouterJours(bornes.derniere, regles.nuitsMax)) : null;
   const donnees: LibresParNuit = {};
   const mois = new Set<string>(); // mois déjà demandés à l’API
   let affiche = { ...premierMois };
@@ -50,7 +50,7 @@ export function creerCalendrier(o: OptionsCalendrier) {
     const fin = moisDe(ajouterJours(au, -1));
     while (ordre(annee, m) <= ordre(fin.annee, fin.mois)) {
       const cle = cleMois(annee, m);
-      if (!mois.has(cle) && ordre(annee, m) >= ordre(premierMois.annee, premierMois.mois) && ordre(annee, m) <= ordre(dernierMois.annee, dernierMois.mois)) {
+      if (!mois.has(cle) && ordre(annee, m) >= ordre(premierMois.annee, premierMois.mois) && (!dernierMois || ordre(annee, m) <= ordre(dernierMois.annee, dernierMois.mois))) {
         mois.add(cle);
         chargement++;
         const f = fenetreDuMois(annee, m, regles.fenetreMax);
@@ -115,7 +115,7 @@ export function creerCalendrier(o: OptionsCalendrier) {
   function dessiner(redonnerFocus = false) {
     titre.textContent = moisAnnee(affiche.annee, affiche.mois);
     precedent.disabled = ordre(affiche.annee, affiche.mois) <= ordre(premierMois.annee, premierMois.mois);
-    suivant.disabled = ordre(affiche.annee, affiche.mois) >= ordre(dernierMois.annee, dernierMois.mois);
+    suivant.disabled = dernierMois !== null && ordre(affiche.annee, affiche.mois) >= ordre(dernierMois.annee, dernierMois.mois);
     const cle = cleMois(affiche.annee, affiche.mois);
     if (cle !== moisConstruit) {
       moisConstruit = cle;
@@ -187,7 +187,7 @@ export function creerCalendrier(o: OptionsCalendrier) {
     if (cible === null) return; // Entrée et Espace déclenchent le clic natif du bouton.
     ev.preventDefault();
     const m = moisDe(cible);
-    if (ordre(m.annee, m.mois) < ordre(premierMois.annee, premierMois.mois) || ordre(m.annee, m.mois) > ordre(dernierMois.annee, dernierMois.mois)) return;
+    if (ordre(m.annee, m.mois) < ordre(premierMois.annee, premierMois.mois) || (dernierMois && ordre(m.annee, m.mois) > ordre(dernierMois.annee, dernierMois.mois))) return;
     focus = cible;
     if (m.annee !== affiche.annee || m.mois !== affiche.mois) void afficherMois(m.annee, m.mois, true);
     else { dessiner(true); }

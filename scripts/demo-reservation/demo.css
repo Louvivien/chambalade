@@ -1,1 +1,68 @@
 .hero{grid-template-columns:minmax(0,1fr)!important;gap:1.35rem!important;padding-block:2rem!important}.demo{border-left:4px solid #536449;background:#e6eadf;padding:.85rem 1.15rem;max-width:44rem}.demo strong{font-size:.875rem;letter-spacing:.05em}.demo p{margin:.5rem 0}.demo button{min-height:44px}.hero h1{max-width:none}.hero .opening{margin-top:.6rem}
+.demo-age{font-size:.8em;font-weight:400}
+#bloc-groupe .nombres > .champ{grid-template-rows:minmax(min-content,1fr) auto;min-width:0}
+#bloc-groupe .nombres input{box-sizing:border-box;min-width:0;min-height:48px;height:48px;width:100%}
+#bloc-groupe .demo-age{display:block;line-height:1.2}
+#bloc-options .extra-grid > .champ{grid-template-rows:auto 1fr auto;min-width:0}
+#bloc-options .extra-grid > .champ input[data-option]{grid-row:3;box-sizing:border-box;min-width:0;min-height:48px;height:48px;width:100%}
+
+#bloc-groupe .nombres{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:37rem){#bloc-groupe .nombres{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.devis-groupe h3{font-size:1rem;line-height:1.35;margin:0 0 .6rem;font-weight:700}
+.devis-groupe+.devis-groupe{border-top:1px solid #536449;padding-top:.9rem;margin-top:1rem}
+
+#bloc-groupe .demo-tarif-chien{display:block;font-size:.8em;font-weight:400;line-height:1.2}
+
+#bloc-options .demo-option-consigne,#bloc-options #option-aliment_cheval-aide{font-weight:400}
+
+#bloc-options .demo-autres-options{min-width:0;margin:1.3rem 0 0;padding:0;border:0}
+#bloc-options .demo-autres-options legend{font-size:1.1rem;margin:0 0 .35rem;padding:0}
+#bloc-options .demo-autres-options .case{display:flex;align-items:flex-start;gap:.65rem;min-height:44px;padding:.4rem 0;font-weight:400}
+#bloc-options .demo-autres-options input[type=checkbox]{flex:0 0 auto;width:1.15rem;height:1.15rem;margin:.1rem 0 0}
+
+/* Les intitulés des repas restent lisibles et les commandes s'empilent sur les petits écrans. */
+#bloc-repas #repas{container-name:repas-demo;container-type:inline-size}
+#bloc-repas .repas-jour>.champ{grid-template-rows:minmax(min-content,1fr) auto;min-width:0}
+#bloc-repas .repas-jour>.champ>span{font-size:.9rem;font-weight:500;line-height:1.35}
+#bloc-repas .repas-jour>.champ>input{box-sizing:border-box}
+@media(min-width:48rem){
+  @container repas-demo (min-width:27rem){
+    #bloc-repas .repas-jour{grid-template-columns:minmax(16.5rem,1.25fr) minmax(0,1fr);column-gap:1.25rem}
+    #bloc-repas .repas-jour>.champ:first-child>span{white-space:nowrap}
+  }
+}
+
+#bloc-options .demo-autres-options .case{font-size:.9rem;line-height:1.4}
+#bloc-options .demo-autres-options legend{font-size:1rem}
+#bloc-groupe .nombres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--espace-4)}
+#bloc-activites .demo-trottinette-visuel{display:grid;place-items:center;aspect-ratio:5/3;background:#e6eadf;color:#536449}
+#bloc-activites .demo-trottinette-visuel svg{max-width:85%;height:auto}
+
+.devis-sejour>h3{font-size:1.08rem;line-height:1.35;margin:0 0 .85rem;font-weight:700}
+.devis-sejour .devis-groupe h4{font-size:.95rem;line-height:1.35;margin:0 0 .45rem;font-weight:700}
+
+#bloc-options .demo-options-champs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bloc-options .demo-options-champs>label,#bloc-options .demo-options-champs .champ>label{font-weight:700}
+#bloc-options .demo-options-champs .champ>small{font-weight:400}
+@media(max-width:39rem){#bloc-options .demo-options-champs{grid-template-columns:minmax(0,1fr)}}
+
+#bloc-options .demo-options-champs .champ:has(.demo-quantite){grid-template-rows:auto 1fr auto auto}
+#bloc-options .demo-options-champs .champ>.demo-quantite{font-weight:400}
+#bloc-options .demo-options-champs .champ:has(.demo-quantite)>input{grid-row:4}
+
+#bloc-contact #message::placeholder{opacity:1;color:color-mix(in srgb,var(--foret) 78%,white)}
+
+#devis{--demo-devis-texte:.9375rem;--demo-devis-detail:.875rem;font-family:var(--font-texte,system-ui);font-size:var(--demo-devis-texte);line-height:1.42}
+#devis h2,#devis h3,#devis h4{font-family:inherit;line-height:1.3;letter-spacing:normal}
+#devis h2,#devis .devis-total{font-size:1rem;font-weight:700}
+#devis .devis-sejour>h3,#devis .devis-groupe h4{font-size:var(--demo-devis-texte);font-weight:700}
+#devis .devis-lignes li,#devis .devis-lignes .montant{font-size:var(--demo-devis-texte)}
+#devis .detail,#devis .aide,#devis .mention{font-size:var(--demo-devis-detail);line-height:1.42}
+
+/* Démo : même hiérarchie typographique d'un bloc à l'autre. */
+.hero #reserver-titre{font-size:clamp(2rem,4vw,3rem);line-height:1.12}
+.reserver .formulaire>.bloc>legend{font-size:clamp(1.22rem,1.8vw,1.5rem);line-height:1.25}
+.reserver .formulaire .champ>label,.reserver .formulaire>.bloc input,.reserver .formulaire>.bloc textarea,.reserver .formulaire>.bloc select{font-size:1rem}
+.reserver .formulaire .champ>label.aide,.reserver .formulaire .champ label>.aide{font-size:.875rem}
+.reserver #bloc-activites .equestre-carte h3{font-size:1rem;line-height:1.3}

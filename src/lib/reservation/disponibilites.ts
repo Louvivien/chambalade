@@ -40,7 +40,7 @@ const plur = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusi
 const reste = (n: number, un: string, plusieurs: string, aucun: string) => (n === 0 ? aucun : `plus que ${plur(n, un, plusieurs)}`);
 
 /** Contraintes du séjour lui-même (dates, durée, délais), indépendantes des disponibilités. */
-export function validerSejour(config: ReservationConfig, demande: DemandeSejour, aujourdhui: string): ErreurReservation[] {
+export function validerSejour(config: ReservationConfig, demande: DemandeSejour, aujourdhui: string, options: { activitesDemo?: Record<string, { max: number | null }> } = {}): ErreurReservation[] {
   const { stay, quote } = config;
   const erreurs: ErreurReservation[] = [];
   if (!estDateValide(demande.arrivee) || !estDateValide(demande.depart)) {
@@ -112,7 +112,7 @@ export function validerSejour(config: ReservationConfig, demande: DemandeSejour,
   }
   const souhaits = new Set<string>();
   for (const a of demande.activites ?? []) {
-    const item = activites[a.id];
+    const item = options.activitesDemo && Object.hasOwn(options.activitesDemo, a.id) ? options.activitesDemo[a.id] : activites[a.id];
     const cle = `${a.id}:${a.date}`;
     if (!item || !estDateValide(a.date) || a.date < demande.arrivee || a.date > demande.depart
       || !Number.isInteger(a.personnes) || a.personnes < 1 || a.personnes > Math.min(totalPersonnes, item.max ?? totalPersonnes) || souhaits.has(cle)) {

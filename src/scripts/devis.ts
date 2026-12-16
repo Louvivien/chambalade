@@ -1,4 +1,5 @@
 import { nomCourt, lignesVue, messagesDisponibilite, type DevisApi, type TextesDevis } from '../lib/reserver/devis';
+import { activites } from '../lib/reservation/catalogue';
 import { dateParis } from '../lib/reservation/dates';
 import { dateComplete, deuxPoints, euros, langue } from '../lib/reserver/formats';
 import type { ErreurApi } from '../lib/reserver/messages';
@@ -7,27 +8,56 @@ import { el, vider } from './dom';
 
 export interface TextesDevisDom extends TextesDevis {
   total: string; deposit: string; depositUnknown: string; provisional: string; incomplete: string; empty: string;
-  availabilityWarning: string; updating: string; error: string;
+  groupLabels?: { stay: string; lodging: string; meals: string; options: string; activities: string; activityIds?: readonly string[] };
+  availabilityWarning: string; updating: string; error: string; balanceDue?: string;
 }
 
 /** Dessine un devis (celui de l’API, jamais un calcul local) dans une zone. */
 export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevisDom, nomsUnites: Record<string, string>, avertissements: string[] = []) {
   vider(zone);
-  const liste = el('ul', { class: 'devis-lignes' });
-  for (const l of lignesVue(devis, t, nomsUnites)) {
-    liste.append(el('li', {}, [
-      el('span', {}, [l.libelle, ...(l.detail ? [el('span', { class: 'detail' }, [l.detail])] : [])]),
-      el('span', { class: 'montant' }, [l.montant]),
-    ]));
-  }
-  zone.append(liste);
+  const lignes = lignesVue(devis, t, nomsUnites);
+  const listeLignes = (groupe: typeof lignes) => {
+    const liste = el('ul', { class: 'devis-lignes' });
+    for (const l of groupe) {
+      liste.append(el('li', {}, [
+        el('span', {}, [l.libelle, ...(l.detail ? [el('span', { class: 'detail' }, [l.detail])] : [])]),
+        el('span', { class: 'montant' }, [l.montant]),
+      ]));
+    }
+    return liste;
+  };
+  if (t.groupLabels) {
+    const g = t.groupLabels;
+    const ordreRepas = ['petit_dejeuner', 'pique_nique', 'dejeuner', 'diner'];
+    const hebergement = ['dortoir', 'draps_dortoir', 'taxe_sejour'];
+    const groupes: Record<'lodging' | 'meals' | 'options' | 'activities', Array<{ ordre: number; ligne: typeof lignes[number] }>> = {
+      lodging: [], meals: [], options: [], activities: [],
+    };
+    for (const [i, ligne] of lignes.entries()) {
+      const { id, unite } = devis.lignes[i];
+      const estActivite = id !== 'bagages' && (Object.hasOwn(activites, id) || g.activityIds?.includes(id) === true);
+      const ordre = ordreRepas.indexOf(id);
+      if (ordre >= 0) groupes.meals.push({ ordre, ligne });
+      else if (unite || hebergement.includes(id)) groupes.lodging.push({ ordre: i, ligne });
+      else if (estActivite) groupes.activities.push({ ordre: i, ligne });
+      else groupes.options.push({ ordre: i, ligne });
+    }
+    const sejour = el('section', { class: 'devis-sejour' }, [el('h3', {}, [g.stay])]);
+    for (const cle of ['lodging', 'meals', 'options', 'activities'] as const) {
+      const groupe = groupes[cle];
+      if (groupe.length) sejour.append(el('section', { class: 'devis-groupe' }, [
+        el('h4', {}, [g[cle]]), listeLignes(groupe.sort((a, b) => a.ordre - b.ordre).map(x => x.ligne)),
+      ]));
+    }
+    if (lignes.length) zone.append(sejour);
+  } else zone.append(listeLignes(lignes));
   zone.append(el('p', { class: 'devis-total' }, [el('span', {}, [t.total]), el('span', {}, [devis.total_cents === 0 && !devis.complet ? t.pending : euros(devis.total_cents)])]));
   const acompte = devis.acompte_cents !== null ? `${t.deposit}${deuxPoints()}${euros(devis.acompte_cents)}` : t.depositUnknown;
   if (acompte) zone.append(el('p', { class: 'aide' }, [acompte]));
   if (devis.echeancier) {
     const { pourcentage_acompte: pct, solde_cents: solde, demande_manuelle_le: date } = devis.echeancier;
     const fr = langue() === 'fr';
-    const texte = fr ? `${pct} % à la réservation. Solde demandé manuellement à J−30 (${dateComplete(date)}).`
+    const texte = fr ? `${pct} % à la réservation. ${t.balanceDue ?? 'Solde demandé manuellement à J−30'} (${dateComplete(date)}).`
       : `${pct}% deposit. Balance requested manually 30 days before arrival (${dateComplete(date)}).`;
     const tardif = date < dateParis(new Date());
     zone.append(el('p', { class: 'aide' }, [tardif

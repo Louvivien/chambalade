@@ -46,7 +46,7 @@ export interface Devis {
 /** Un devis enregistré avec la demande : copie profonde et gelée, que les prix futurs ne changent plus. */
 export interface DevisFige extends Devis { calcule_le: string }
 
-export function calculerDevis(config: ReservationConfig, demande: DemandeSejour): Devis {
+export function calculerDevis(config: ReservationConfig, demande: DemandeSejour, options: { chiffrerChevauxSurDemande?: boolean; optionsSurDemande?: readonly ExtraId[]; activitesDemo?: Record<string, { cents: number }>; taxeSejourDemo?: { totalCents: number; prixUnitaireCents: number | null } } = {}): Devis {
   const n = nuits(demande.arrivee, demande.depart).length;
   const lignes: LigneDevis[] = [];
 
@@ -102,7 +102,7 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour)
 
   if (demande.chevaux > 0) {
     ajouter('cheval', demande.chevaux * n);
-    if (chevalSurDemande(config)) Object.assign(lignes.at(-1)!, { total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer' });
+    if (chevalSurDemande(config) && !options.chiffrerChevauxSurDemande) Object.assign(lignes.at(-1)!, { total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer' });
   }
 
   // Forfait cavalier : exclu du devis tant qu’il n’est pas défini (cahier des charges, section 4).
@@ -114,16 +114,23 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour)
     if (q < 1) continue;
     const tarif = extras[id];
     const quantite = tarif.unit === 'night' ? q * n : q;
+    if (options.optionsSurDemande?.includes(id)) {
+      lignes.push({ id, quantite, prix_unitaire_cents: tarif.cents, total_cents: null, statut: 'a_confirmer', raison: 'regle_inconnue', prix_valide: true });
+      continue;
+    }
     lignes.push({ id, quantite, prix_unitaire_cents: tarif.cents, total_cents: tarif.cents * quantite,
       statut: tarif.cents === 0 ? 'incluse' : 'calculee', prix_valide: true });
   }
   for (const a of demande.activites ?? []) {
-    lignes.push({ id: a.id, date: a.date, quantite: a.personnes, prix_unitaire_cents: activites[a.id].cents,
+    lignes.push({ id: a.id, date: a.date, quantite: a.personnes, prix_unitaire_cents: options.activitesDemo && Object.hasOwn(options.activitesDemo, a.id) ? options.activitesDemo[a.id].cents : activites[a.id].cents,
       total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer', prix_valide: true });
   }
 
   // Taxe de séjour : par adulte et par nuit ; un montant inconnu n’est jamais pris pour zéro.
-  ajouter('taxe_sejour', demande.adultes * n);
+  const nuiteesAdultes = demande.adultes * n;
+  if (!options.taxeSejourDemo) ajouter('taxe_sejour', nuiteesAdultes);
+  else lignes.push({ id: 'taxe_sejour', quantite: nuiteesAdultes, prix_unitaire_cents: options.taxeSejourDemo.prixUnitaireCents,
+    total_cents: options.taxeSejourDemo.totalCents, statut: 'calculee', prix_valide: false });
 
   const total = lignes.reduce((somme, l) => somme + (l.total_cents ?? 0), 0);
   const complet = lignes.every(l => l.statut !== 'a_confirmer');

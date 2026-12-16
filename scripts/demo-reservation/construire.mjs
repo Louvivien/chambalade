@@ -6,6 +6,8 @@ import { build } from 'vite';
 const out = '.audit/reservation-demo';
 const base = '.audit/reservation-base';
 const here = new URL('./', import.meta.url);
+const { forfaitGiteCents, activitesDemo } = JSON.parse(await readFile(new URL('tarifs-demo.json', here), 'utf8'));
+const prixForfaitGite = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(forfaitGiteCents / 100);
 const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 await rm(base, { recursive: true, force: true });
 await rm(out, { recursive: true, force: true });
@@ -16,22 +18,148 @@ if ($('#formulaire').length !== 1 || $('#reserver-donnees').length !== 1) throw 
 $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], meta[name="robots"], meta[name^="twitter:"]').remove();
 const settings = JSON.parse($('#reserver-donnees').text());
 settings.siteKey = 'demonstration-locale';
-settings.regles.premiereNuit = '2027-04-01';
+settings.sansDejeunerSurPlace = true;
+settings.plafondsOptionsDemo = { chiens: 6, courses_roybon: 1, courses_intermarche: 1, courses_superu: 1 };
+Object.assign(settings.text.quote.lines, {
+  courses_roybon: 'Livraison de courses ou de repas (Commerces de Roybon)',
+  courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',
+  bagages: 'Transfert de bagages',
+  cheval: 'Cheval en paddock, foin compris',
+  serviettes: 'Location de serviettes',
+  taxe_sejour: 'Taxe de séjour estimée (mineurs exonérés)',
+  forfait_resident: 'Forfait gîte : location carrière et PTV',
+});
+settings.regles.premiereNuit = '2027-05-01';
+settings.regles.sansLimiteAvenir = true;
+settings.text.quote.dormNightUnits = { bed: 'lit', beds: 'lits', night: 'nuit', nights: 'nuits' };
+settings.text.quote.extraQuantityUnits = { serviettes: { one: 'serviette', many: 'serviettes' }, aliment_cheval: { one: 'repas', many: 'repas' } };
+settings.text.quote.taxNightUnits = { adult: 'adulte', adults: 'adultes', night: 'nuit', nights: 'nuits' };
+settings.text.quote.taxPendingDetail = 'À confirmer selon les dates et, si nécessaire, la répartition par chambre ou dortoir.';
+settings.text.quote.taxMixedDetail = 'Montant selon le prix et le nombre d’occupants de chaque hébergement.';
+settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
+settings.text.quote.deliveryPendingUnit = 'par livraison';
+settings.text.quote.luggagePendingDetail = '5 € par trajet + 1,60 € par kilomètre. Prix au trajet, pas au bagage.';
+settings.text.quote.giteEstimate = true;
+settings.text.quote.horseNightUnits = { horse: 'cheval', horses: 'chevaux', night: 'nuit', nights: 'nuits' };
+settings.text.quote.dogNightUnits = { dog: 'chien', dogs: 'chiens', night: 'nuit', nights: 'nuits' };
+settings.activitesDemo = activitesDemo;
+settings.activitesSansDate = ['forfait_resident'];
+settings.text.quote.groupLabels = { stay: 'Séjour', lodging: 'Hébergement', meals: 'Repas', options: 'Options du séjour', activities: 'Activités proposées', activityIds: Object.keys(activitesDemo) };
+settings.text.quote.lines.pique_nique = 'Pique-nique';
+settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
+for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
+settings.text.quote.balanceDue = 'Solde demandé à J−30';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
 $('title').text('Chambalade · Démo réservation');
 $('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
 $('h1#reserver-titre').before(await readFile(new URL('bandeau.html', here), 'utf8'));
 $('#reserver-titre').text('Composer mon séjour');
-$('#reserver-titre + div > p').first().text('Choisissez vos dates, votre chambre ou vos lits, puis vos repas et vos options. Le devis se met à jour à chaque choix.');
+$('#reserver-titre + div > p').first().text('Choisissez vos dates, votre chambre ou vos lits, puis vos repas, vos options et vos activités. Le devis se met à jour à chaque choix.');
+const libelleEnfants = $('label[for="enfants"]');
+if (libelleEnfants.length !== 1 || $('#chevaux-aide').length !== 1) throw Error('Libellés voyageurs introuvables');
+libelleEnfants.html('Enfants <small class="demo-age">(mineurs de moins de 18 ans)</small>');
+$('#chevaux-aide').remove();
+$('#chevaux').removeAttr('aria-describedby');
+const petitDejeuner = $('#bloc-hebergement > p').filter((_, p) => $(p).text().trim() === settings.text.lodging.breakfast);
+if (petitDejeuner.length !== 1) throw Error('Mention du petit-déjeuner introuvable');
+petitDejeuner.append('<br>Les serviettes de toilette et de bain ne sont pas comprises.<br>Les chambres sont équipées chacune d’un ventilateur de plafond. Le dortoir est climatisé.');
+const introRepas = $('#bloc-repas > p.aide').first();
+if (!introRepas.text().includes('nombre de portions')) throw Error('Introduction des repas introuvable');
+introRepas.text('Réservez vos repas au gîte. Indiquez le nombre de personnes pour chaque repas à la date souhaitée. Signalez vos allergies en commentaire.');
+const serviettes = $('label[for="option-serviettes"]');
+const alimentCheval = $('label[for="option-aliment_cheval"]');
+if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
+serviettes.html('Location de serviettes<br><small class="aide demo-option-consigne">2 € par serviette.<br>Serviettes de toilette et/ou de bain.<br>Sélectionnez le nombre de serviettes demandées :</small>');
+$('#option-serviettes-aide').remove();
+$('#option-serviettes').removeAttr('aria-describedby');
+const chambre3 = $('#fiche-chambre_privee-info');
+if (!chambre3.text().includes(', serviettes fournies.')) throw Error('Descriptif de chambre 3 introuvable');
+chambre3.text(chambre3.text().replace(', serviettes fournies.', '.'));
+alimentCheval.text('Aliments complémentaires pour cheval');
+alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">5 € par repas.<br>Wafer complet ou Extra Light de chez CGP Horsefeed.<br>Nombre de repas demandés :</small>');
+$('#option-aliment_cheval').attr('aria-describedby', 'option-aliment_cheval-aide');
+const chien = $('#option-chiens');
+const champChien = chien.closest('.champ');
+const grilleVoyageurs = $('#bloc-groupe .nombres');
+const noteChien = $('#option-chiens-aide');
+const libelleChien = champChien.find('label');
+if (chien.length !== 1 || champChien.length !== 1 || grilleVoyageurs.length !== 1 || noteChien.length !== 1 || libelleChien.length !== 1) throw Error('Champ chiens introuvable');
+const tarifChien = libelleChien.text().split('·').at(-1)?.trim();
+if (!tarifChien?.includes('€')) throw Error('Tarif chiens introuvable');
+libelleChien.text('Chiens');
+noteChien.text(tarifChien.replace(/\s*\/\s*chien\s*\/\s*nuit/i, ' par chien et par nuit') + '. Deux chiens maximum par chambre, aucun chien en dortoir. Attention, des poules sont en liberté sur le site et nous avons des chiens.');
+grilleVoyageurs.append(champChien);
+const autresOptions = $('<fieldset class="demo-autres-options" aria-describedby="demo-autres-options-aide"><legend>Autres options</legend><p class="aide" id="demo-autres-options-aide">Sélectionnez les options demandées et précisez votre demande en commentaire.</p></fieldset>');
+const demandesOptions = {
+  courses_roybon: 'Livraison de courses ou de repas depuis les commerces de Roybon (gratuit)',
+  courses_intermarche: 'Livraison de courses ou de repas depuis les commerces de Saint-Étienne-de-Saint-Geoirs et Saint-Siméon-de-Bressieux (10 € par livraison)',
+  courses_superu: 'Transfert de bagages (5 € par trajet + 1,60 € par kilomètre. Prix au trajet, pas au bagage)',
+};
+for (const [id, libelle] of Object.entries(demandesOptions)) {
+  const input = $('#option-' + id);
+  if (input.length !== 1) throw Error('Option de livraison ou transfert introuvable : ' + id);
+  input.closest('.champ').remove();
+  input.attr({ type: 'checkbox', value: '1' }).removeAttr('min max inputmode aria-describedby');
+  autresOptions.append($('<label class="case">').append(input, $('<span>').text(libelle)));
+}
+$('#bloc-options > .extra-grid').after(autresOptions);
+$('select[data-activite-id] option[value="bagages"]').remove();
+for (const id of ['trec_weekend', 'trec_journee']) {
+  $('[data-choisir-activite="' + id + '"]').closest('.equestre-carte').remove();
+  $('select[data-activite-id] option[value="' + id + '"]').remove();
+}
+const forfaitGite = 'Forfait gîte : location carrière et PTV';
+const carteForfait = $('[data-choisir-activite="forfait_resident"]').closest('.equestre-carte').find('h3');
+const optionForfait = $('select[data-activite-id] option[value="forfait_resident"]');
+if (carteForfait.length !== 1 || optionForfait.length !== 1 || !optionForfait.text().includes('Forfait résident · carrière et PTV')) throw Error('Forfait gîte introuvable');
+carteForfait.text(forfaitGite);
+optionForfait.text(`${forfaitGite} · ${prixForfaitGite} / cavalier / séjour`);
+carteForfait.next('p').text(`${prixForfaitGite} / cavalier / séjour`);
+const introActivites = $('#bloc-activites > p.aide').first();
+if (!introActivites.text().includes('faites défiler les photos')) throw Error('Introduction des activités introuvable');
+introActivites.text('Faites défiler les photos pour découvrir les activités proposées.');
+$('#bloc-activites > legend').text('Activités proposées');
+$('#equestre-cartes').attr('aria-label', 'Catalogue des activités proposées');
+$('#activites-aide').text('Choisissez vos dates de séjour, puis une activité et le nombre de participants. Indiquez une date pour les activités qui en nécessitent une.');
+$('#bloc-activites .equestre-carte').first().before(carteForfait.closest('.equestre-carte'));
+$('select[data-activite-id]').prepend(optionForfait);
+const illustrationTrottinette = '<svg viewBox="0 0 160 96" width="160" height="96" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="39" cy="74" r="11"/><circle cx="119" cy="74" r="11"/><path d="M39 74h70l-8-53h13m-13 0h-9M57 66h46"/><path d="m68 29-9 13h10l-6 12 16-17H68l5-8"/></svg>';
+for (const [id, item] of Object.entries(activitesDemo)) {
+  const prix = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(item.cents / 100);
+  const fiche = $('<li class="equestre-carte demo-trottinette">').append(
+    $('<div class="demo-trottinette-visuel" aria-hidden="true">').html(illustrationTrottinette),
+    $('<div>').append($('<h3>').text(item.label), $('<p>').text(prix + ' / personne'),
+      $('<button type="button" class="lien" aria-describedby="activites-aide">').attr('data-choisir-activite', id).text('Demander cette activité')));
+  $('#equestre-cartes').append(fiche);
+  $('select[data-activite-id]').append($('<option>').attr('value', id).text(item.label + ' · ' + prix + ' / personne'));
+}
+$('#ajouter-activite').text('Ajouter une activité');
+$('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
-$('.opening').text('Disponibilités fictives du 1er avril au 31 mai 2027.');
+const champChevaux = $('#chevaux').closest('.champ');
+const optionGrille = $('#bloc-options > .extra-grid');
+const champAliment = alimentCheval.closest('.champ');
+const champServiettes = serviettes.closest('.champ');
+if ([champChevaux, champChien, champAliment, champServiettes, optionGrille].some(c => c.length !== 1)) throw Error('Cartes options introuvables');
+$('#chevaux').attr('aria-describedby', 'chevaux-aide');
+champChevaux.find('label').after('<small class="aide" id="chevaux-aide">10 € par cheval et par nuit, paddock et foin compris.<br>Si vous venez avec un cheval entier, précisez-le en commentaire.</small>');
+champChien.find('label').after(noteChien);
+optionGrille.addClass('demo-options-champs').append(champChevaux, champChien, champAliment, champServiettes);
+$('#chevaux-aide').after('<label class="aide demo-quantite" for="chevaux">Nombre de chevaux :</label>');
+$('#option-chiens-aide').after('<label class="aide demo-quantite" for="option-chiens">Nombre de chiens :</label>');
+if ($('#bloc-options #option-chiens-aide').length !== 1 || $('#bloc-options #chevaux-aide').length !== 1) throw Error('Notes animaux absentes des options');
+$('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
 $('#confirmation-titre').text('Demande simulée');
 $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
+$('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée pour 2027 : 2 % du prix de la nuitée hors taxes par occupant, plus la part départementale et dans la limite du plafond local. Les prix affichés sont utilisés comme base HT dans cette démo. Les mineurs ne paient pas la taxe.</p>');
 $('#envoyer').text('Simuler la demande');
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
-$('#bloc-contact legend').text('Coordonnées fictives');
+$('#bloc-contact legend').text('Vos coordonnées');
+$('#bloc-contact label[for="message"]').text('Commentaire');
+$('#bloc-contact #message').attr('placeholder', 'Par exemple : votre cheval, vos habitudes, vos allergies, vos questions à Chambalade.').removeAttr('aria-describedby');
+$('#bloc-contact #message-aide').remove();
 $('#bloc-contact a[href]').removeAttr('href');
 $('#bloc-contact legend').after('<p>N’utilisez aucune donnée personnelle : des coordonnées fictives sont préremplies.</p>');
 $('noscript .pending').remove();

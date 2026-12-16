@@ -1,13 +1,50 @@
+import tarifsDemo from './tarifs-demo.json';
 import donnees from '../../src/generated/reservation.json';
 import { parseReservationConfig } from '../../src/lib/reservation/config';
 import { calculerDevis } from '../../src/lib/reservation/devis';
 import { validerSejour } from '../../src/lib/reservation/disponibilites';
-import { ajouterJours } from '../../src/lib/reservation/dates';
+import { ajouterJours, nuits as nuitsDuSejour } from '../../src/lib/reservation/dates';
 import type { DemandeSejour } from '../../src/lib/reservation/types';
 
 const config = parseReservationConfig(donnees);
 // Démo isolée : ces réponses n'atteignent jamais un serveur.
-const premiere = '2027-04-01', fin = '2027-06-01', reference = 'DEMO-CHB-0001';
+const premiere = '2027-05-01', reference = 'DEMO-CHB-0001';
+const taxe = tarifsDemo.taxeSejourRoybon;
+function estimerTaxeRoybon(d: DemandeSejour) {
+  if (d.arrivee < taxe.du || d.depart > taxe.au || config.quote.room_pricing !== 'per_room_night') return undefined;
+  const nbNuits = nuitsDuSejour(d.arrivee, d.depart).length;
+  if (!nbNuits) return undefined;
+  const taxeOccupant = (prixCents: number, places: number) => {
+    if (prixCents < taxe.seuilNuiteeCents * places) return 0;
+    const part = Math.min(taxe.plafondCents, Math.round(prixCents * taxe.tauxPct / (100 * places)));
+    return part + Math.round(part * taxe.departementPct / 100);
+  };
+  const chambres = d.chambres.map(id => ({ capacite: config.units[id].capacity_people, prix: config.prices[config.units[id].price].amount_cents }));
+  const prixLit = config.prices.dortoir.amount_cents;
+  if (chambres.some(x => x.prix === null) || (d.litsDortoir && prixLit === null)) return undefined;
+  // Sans répartition adulte/mineur par chambre, ne chiffrer que si toute répartition possible donne le même total.
+  const montants = new Set<number>();
+  const repartir = (i: number, adultes: number, enfants: number, montant: number) => {
+    if (montants.size > 1) return;
+    if (i === chambres.length) {
+      if (adultes + enfants <= d.litsDortoir) montants.add(montant + adultes * (prixLit === null ? 0 : taxeOccupant(prixLit, 1)));
+      return;
+    }
+    const { capacite, prix } = chambres[i];
+    for (let a = 0; a <= Math.min(adultes, capacite); a++) {
+      for (let e = 0; e <= Math.min(enfants, capacite-a); e++) {
+        if (a+e < 1) continue;
+        repartir(i+1, adultes-a, enfants-e, montant + a * taxeOccupant(prix!, a+e));
+      }
+    }
+  };
+  repartir(0, d.adultes, d.enfants, 0);
+  if (montants.size !== 1) return undefined;
+  const parNuit = [...montants][0];
+  // Un tarif par adulte affiché n'est défendable que pour une chambre ou le dortoir seul.
+  const uniforme = chambres.length + Number(d.litsDortoir > 0) === 1;
+  return { totalCents: parNuit * nbNuits, prixUnitaireCents: uniforme && d.adultes > 0 ? parNuit / d.adultes : null };
+}
 let fournirJeton: ((jeton: string) => void) | undefined;
 window.turnstile = {
   render: (_cible, options) => {
@@ -25,7 +62,7 @@ window.fetch = async (entree, init) => {
     const du = url.searchParams.get('du') ?? '', au = url.searchParams.get('au') ?? '';
     const nuits = [];
     for (let jour = du; /^\d{4}-\d{2}-\d{2}$/.test(jour) && jour < au && nuits.length < 62; jour = ajouterJours(jour, 1)) {
-      const n = jour >= premiere && jour < fin ? 1 : 0;
+      const n = jour >= premiere ? 1 : 0;
       nuits.push({ nuit: jour, libres: { chambre_privee: n, chambre_2: n, chambre_3: n, dortoir: 6 * n, paddocks: null } });
     }
     return Response.json({ nuits });
@@ -33,11 +70,36 @@ window.fetch = async (entree, init) => {
   if (url.pathname !== '/api/devis' && url.pathname !== '/api/demandes') return Response.json({}, { status: 404 });
   const soumission = url.pathname.endsWith('/demandes');
   const body = JSON.parse(String(init?.body));
-  const sejour: DemandeSejour = soumission ? body.sejour : body;
-  const erreurs = validerSejour(config, sejour, '2026-12-14');
-  if (sejour.arrivee < premiere || sejour.depart > fin) erreurs.push({ code: 'trop_tard', message: 'Dates hors de la période fictive.' });
+  const demande: DemandeSejour = soumission ? body.sejour : body;
+  // La démo réutilise les trois champs existants ; le troisième représente une demande de bagages, jamais une livraison à 10 €.
+  const { courses_roybon = 0, courses_intermarche = 0, courses_superu = 0, ...autresOptions } = demande.options ?? {};
+  const avecBagages = courses_superu > 0;
+  const sejour: DemandeSejour = { ...demande, options: autresOptions, activites: demande.activites?.map(a => a.id === 'forfait_resident' ? { ...a, date: demande.arrivee } : a) };
+  const erreurs = validerSejour(config, sejour, '2026-12-14', { activitesDemo: tarifsDemo.activitesDemo }).filter(e => e.code !== 'trop_tot');
+  if ([[courses_roybon, 1], [courses_intermarche, 1], [courses_superu, 1]].some(([nombre, maximum]) => !Number.isInteger(nombre) || nombre < 0 || nombre > maximum)) {
+    erreurs.push({ code: 'option_invalide', message: 'Vérifiez le nombre de livraisons ou la demande de transfert.' });
+  }
+  if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
   if (erreurs.length) return Response.json({ erreurs }, { status: 422 });
-  const devis = calculerDevis(config, sejour);
+  const taxeSejourDemo = estimerTaxeRoybon(sejour);
+  const devis = calculerDevis(config, {
+    ...sejour,
+    options: { ...autresOptions, courses_roybon, courses_intermarche },
+    activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
+  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_roybon', 'courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo, taxeSejourDemo });
+  if (avecBagages) {
+    const ligne = devis.lignes.find(l => l.id === 'bagages');
+    if (ligne) delete ligne.date;
+  }
+  // Tarif indicatif de la démo, sans confirmer automatiquement l’activité.
+  for (const ligne of devis.lignes) {
+    if (ligne.id === 'forfait_resident') {
+      ligne.prix_unitaire_cents = tarifsDemo.forfaitGiteCents;
+      delete ligne.date;
+    }
+  }
+  // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
+  devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
   return Response.json({ ok: true, devis, ...(soumission ? { reference } : {}) }, { status: soumission ? 201 : 200 });
 };
 
@@ -61,24 +123,29 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function exemple(solo: boolean) {
     try {
-      if (!(await attendre('.cal-jour[data-date="2027-04-09"]'))) return;
+      if (!(await attendre('.cal-jour[data-date="2027-05-09"]'))) return;
       (el('effacer-dates') as HTMLButtonElement).click();
       change(input('adultes'), solo ? '1' : '2');
       change(input('enfants'), '0');
       change(input('chevaux'), '0');
       change(input('lits'), solo ? '1' : '0');
-      for (const option of document.querySelectorAll<HTMLInputElement>('[data-option]')) change(option, '0');
+      for (const option of document.querySelectorAll<HTMLInputElement>('[data-option]')) {
+        if (option.type === 'checkbox') {
+          option.checked = false;
+          option.dispatchEvent(new Event('change', { bubbles: true }));
+        } else change(option, '0');
+      }
       for (const c of document.querySelectorAll<HTMLInputElement>('input[name="chambres"]')) {
         c.checked = !solo && c.value === 'chambre_3';
         c.dispatchEvent(new Event('change', { bubbles: true }));
       }
       el('activites').querySelectorAll<HTMLButtonElement>('[data-enlever-activite]').forEach(x => x.click());
-      (await attendre('.cal-jour[data-date="2027-04-09"]')).click();
+      (await attendre('.cal-jour[data-date="2027-05-09"]')).click();
       await attendre('#effacer-dates:not([hidden])');
-      (await attendre(solo ? '.cal-jour[data-date="2027-04-10"]' : '.cal-jour[data-date="2027-04-11"]')).click();
+      (await attendre(solo ? '.cal-jour[data-date="2027-05-10"]' : '.cal-jour[data-date="2027-05-11"]')).click();
       if (!solo) {
-        change(await attendre('[data-repas="diners"][data-date="2027-04-09"]') as HTMLInputElement,'1');
-        change(await attendre('[data-repas="piqueniques"][data-date="2027-04-10"]') as HTMLInputElement,'2');
+        change(await attendre('[data-repas="diners"][data-date="2027-05-09"]') as HTMLInputElement,'1');
+        change(await attendre('[data-repas="piqueniques"][data-date="2027-05-10"]') as HTMLInputElement,'2');
       }
       el('demo-statut').textContent = solo ? 'Exemple solo chargé : 1 adulte, 1 lit.' : 'Exemple chargé : 2 personnes, 1 dîner et 2 pique-niques.';
     } catch { el('demo-statut').textContent = 'Rechargez la démo avant de réessayer cet exemple.'; }

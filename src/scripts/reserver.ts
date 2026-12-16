@@ -10,7 +10,7 @@ import { brancherEnvoi } from './envoi';
 import { el, trouver, vider } from './dom';
 
 // Données publiques posées dans la page à la construction : textes du contenu, règles de séjour, clé Turnstile.
-interface Donnees { locale: Langue; text: Record<string, any>; regles: Regles; siteKey: string }
+interface Donnees { locale: Langue; text: Record<string, any>; regles: Regles; siteKey: string; sansDejeunerSurPlace?: boolean; plafondsOptionsDemo?: Partial<Record<ExtraId, number>>; activitesDemo?: Record<string, { max: number | null }>; activitesSansDate?: string[] }
 const donnees: Donnees = JSON.parse(trouver('reserver-donnees').textContent ?? '{}');
 const { text, regles } = donnees;
 fixerLangue(donnees.locale);
@@ -41,8 +41,16 @@ function lireOptions() {
   etat.options = {};
   for (const input of formulaire.querySelectorAll<HTMLInputElement>('[data-option]')) {
     const id = input.dataset.option as ExtraId;
-    const max = id === 'chiens' ? etat.chambres.length * 2 : id === 'aliment_cheval' && etat.chevaux === 0 ? 0 : extras[id].max;
-    input.max = String(max); input.disabled = max === 0;
+    const plafondDemo = donnees.plafondsOptionsDemo?.[id];
+    // Dans la démo, les chiens se saisissent avant de choisir les chambres ; le devis contrôle ensuite la capacité.
+    const max = id === 'chiens' ? (plafondDemo ?? etat.chambres.length * 2)
+      : id === 'aliment_cheval' && etat.chevaux === 0 ? 0 : (plafondDemo ?? extras[id].max);
+    input.disabled = max === 0;
+    if (input.type === 'checkbox') {
+      etat.options[id] = !input.disabled && input.checked ? 1 : 0;
+      continue;
+    }
+    input.max = String(max);
     const quantite = entierBorne(input.value, max);
     if (input.value !== '' && Number(input.value) !== quantite) input.value = String(quantite);
     etat.options[id] = quantite;
@@ -61,10 +69,15 @@ function lireActivites() {
     const id = ligne.querySelector<HTMLSelectElement>('[data-activite-id]')!.value as ActiviteId;
     const date = ligne.querySelector<HTMLInputElement>('[data-activite-date]')!;
     const nombre = ligne.querySelector<HTMLInputElement>('[data-activite-personnes]')!;
+    const sansDate = donnees.activitesSansDate?.includes(id) ?? false;
+    const item = donnees.activitesDemo?.[id] ?? activites[id];
+    if (!item) continue;
+    date.closest('label')!.hidden = sansDate;
+    date.disabled = sansDate;
     date.min = etat.arrivee; date.max = etat.depart;
-    if (!date.value || date.value < date.min || date.value > date.max) date.value = date.min;
+    if (sansDate || !date.value || date.value < date.min || date.value > date.max) date.value = date.min;
     const voyageurs = etat.adultes + etat.enfants;
-    nombre.max = String(Math.min(voyageurs, activites[id].max ?? voyageurs));
+    nombre.max = String(Math.min(voyageurs, item.max ?? voyageurs));
     const personnes = entierBorne(nombre.value, Number(nombre.max), 1);
     nombre.value = String(personnes);
     etat.activites.push({ id, date: date.value, personnes });
@@ -120,7 +133,7 @@ function afficherRepas() {
       return el('label', { class: 'champ' }, [el('span', {}, [remplir(libelle, { date: dateCourte(jour) })]), input]);
     };
     const fr = donnees.locale === 'fr';
-    ligne.append(case_('dejeuners', fr ? 'Déjeuner sur place · {date} · 15 €' : 'Lunch at the gîte · {date} · €15'));
+    if (!donnees.sansDejeunerSurPlace) ligne.append(case_('dejeuners', fr ? 'Déjeuner sur place · {date} · 15 €' : 'Lunch at the gîte · {date} · €15'));
     ligne.append(case_('piqueniques', fr ? 'Pique-nique à emporter · {date} · 15 €' : 'Takeaway picnic · {date} · €15'));
     ligne.append(case_('diners', jour === etat.depart ? (fr ? 'Dîner du jour du départ · {date} · 20 €' : 'Departure-day dinner · {date} · €20') : (fr ? 'Dîner · {date} · 20 €' : 'Dinner · {date} · €20')));
     zone.append(ligne);
