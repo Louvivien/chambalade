@@ -87,6 +87,9 @@ if (carteForfait.length !== 1 || optionForfait.length !== 1 || !optionForfait.te
 carteForfait.text(forfaitGite);
 optionForfait.text(`${forfaitGite} · ${prixForfaitGite} / cavalier / séjour`);
 carteForfait.next('p').text(`${prixForfaitGite} / cavalier / séjour`);
+const introActivites = $('#bloc-activites > p.aide').first();
+if (!introActivites.text().includes('faites défiler les photos')) throw Error('Introduction des activités introuvable');
+introActivites.text('Faites défiler les photos pour découvrir les activités équestres proposées.');
 $('#ajouter-activite').text('Ajouter une activité');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
