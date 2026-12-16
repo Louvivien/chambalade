@@ -71,7 +71,7 @@ if (chien.length !== 1 || champChien.length !== 1 || grilleVoyageurs.length !== 
 const tarifChien = libelleChien.text().split('·').at(-1)?.trim();
 if (!tarifChien?.includes('€')) throw Error('Tarif chiens introuvable');
 libelleChien.text('Chiens');
-noteChien.text(tarifChien.replace(/\s*\/\s*chien\s*\/\s*nuit/i, ' par chien et par nuit') + '. Deux chiens maximum par chambre, aucun chien en dortoir.');
+noteChien.text(tarifChien.replace(/\s*\/\s*chien\s*\/\s*nuit/i, ' par chien et par nuit') + '. Deux chiens maximum par chambre, aucun chien en dortoir. Attention, des poules sont en liberté sur le site.');
 grilleVoyageurs.append(champChien);
 $('label[for="option-courses_roybon"]').text('Livraison de courses ou de repas (Commerces de Roybon) · gratuite');
 $('label[for="option-courses_intermarche"]').text('Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux) · 10 € / livraison');
@@ -92,9 +92,9 @@ introActivites.text('Faites défiler les photos pour découvrir les activités �
 $('#ajouter-activite').text('Ajouter une activité');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
-$('#enfants-aide').after('<p class="aide" id="chevaux-aide">10 € par cheval et par nuit, paddock et foin compris.<br>Si vous venez avec un cheval entier, précisez-le en commentaire.</p>');
+$('#enfants-aide').after('<p class="aide" id="chevaux-aide"><strong>Cheval :</strong> 10 € par cheval et par nuit, paddock et foin compris.<br>Si vous venez avec un cheval entier, précisez-le en commentaire.</p>');
 $('#chevaux').attr('aria-describedby', 'chevaux-aide');
-$('#chevaux-aide').after($('<p class="aide" id="option-chiens-aide">').text(noteChien.text()));
+$('#chevaux-aide').after($('<p class="aide" id="option-chiens-aide">').append($('<strong>').text('Chien :'), ' ', noteChien.text()));
 noteChien.remove();
 if ($('#bloc-groupe #option-chiens-aide').length !== 1) throw Error('Consigne chiens absente du groupe voyageurs');
 $('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
