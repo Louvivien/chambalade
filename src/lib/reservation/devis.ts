@@ -46,7 +46,7 @@ export interface Devis {
 /** Un devis enregistré avec la demande : copie profonde et gelée, que les prix futurs ne changent plus. */
 export interface DevisFige extends Devis { calcule_le: string }
 
-export function calculerDevis(config: ReservationConfig, demande: DemandeSejour, options: { chiffrerChevauxSurDemande?: boolean; optionsSurDemande?: readonly ExtraId[]; activitesDemo?: Record<string, { cents: number }> } = {}): Devis {
+export function calculerDevis(config: ReservationConfig, demande: DemandeSejour, options: { chiffrerChevauxSurDemande?: boolean; optionsSurDemande?: readonly ExtraId[]; activitesDemo?: Record<string, { cents: number }>; taxeSejourDemoCents?: number } = {}): Devis {
   const n = nuits(demande.arrivee, demande.depart).length;
   const lignes: LigneDevis[] = [];
 
@@ -127,7 +127,10 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour,
   }
 
   // Taxe de séjour : par adulte et par nuit ; un montant inconnu n’est jamais pris pour zéro.
-  ajouter('taxe_sejour', demande.adultes * n);
+  const nuiteesAdultes = demande.adultes * n;
+  if (options.taxeSejourDemoCents === undefined) ajouter('taxe_sejour', nuiteesAdultes);
+  else lignes.push({ id: 'taxe_sejour', quantite: nuiteesAdultes, prix_unitaire_cents: options.taxeSejourDemoCents,
+    total_cents: options.taxeSejourDemoCents * nuiteesAdultes, statut: 'calculee', prix_valide: false });
 
   const total = lignes.reduce((somme, l) => somme + (l.total_cents ?? 0), 0);
   const complet = lignes.every(l => l.statut !== 'a_confirmer');

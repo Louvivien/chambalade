@@ -45,11 +45,13 @@ window.fetch = async (entree, init) => {
   }
   if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
   if (erreurs.length) return Response.json({ erreurs }, { status: 422 });
+  const taxe = tarifsDemo.taxeSejourRoybon;
+  const taxeSejourDemoCents = sejour.arrivee >= taxe.du && sejour.depart <= taxe.au ? taxe.tarifCents : undefined;
   const devis = calculerDevis(config, {
     ...sejour,
     options: { ...autresOptions, courses_roybon, courses_intermarche },
     activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
-  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_roybon', 'courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo });
+  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_roybon', 'courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo, taxeSejourDemoCents });
   if (avecBagages) {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;

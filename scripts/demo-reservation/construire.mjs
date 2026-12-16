@@ -26,12 +26,14 @@ Object.assign(settings.text.quote.lines, {
   bagages: 'Transfert de bagages',
   cheval: 'Cheval en paddock, foin compris',
   serviettes: 'Location de serviettes',
+  taxe_sejour: 'Taxe de séjour estimée (mineurs exonérés)',
   forfait_resident: 'Forfait gîte : location carrière et PTV',
 });
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
 settings.text.quote.dormNightUnits = { bed: 'lit', beds: 'lits', night: 'nuit', nights: 'nuits' };
 settings.text.quote.extraQuantityUnits = { serviettes: { one: 'serviette', many: 'serviettes' }, aliment_cheval: { one: 'repas', many: 'repas' } };
+settings.text.quote.taxNightUnits = { adult: 'adulte', adults: 'adultes', night: 'nuit', nights: 'nuits' };
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
 settings.text.quote.deliveryPendingUnit = 'par livraison';
 settings.text.quote.giteEstimate = true;
