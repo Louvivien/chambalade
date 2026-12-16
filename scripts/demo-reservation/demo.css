@@ -3,3 +3,5 @@
 #bloc-groupe .nombres > .champ{grid-template-rows:minmax(min-content,1fr) auto;min-width:0}
 #bloc-groupe .nombres input{box-sizing:border-box;min-width:0;min-height:48px;height:48px;width:100%}
 #bloc-groupe .demo-age{display:block;line-height:1.2}
+#bloc-options .extra-grid > .champ{grid-template-rows:auto 1fr auto;min-width:0}
+#bloc-options .extra-grid > .champ input[data-option]{grid-row:3;box-sizing:border-box;min-width:0;min-height:48px;height:48px;width:100%}

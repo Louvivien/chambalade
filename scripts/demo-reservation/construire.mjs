@@ -38,7 +38,14 @@ if (petitDejeuner.length !== 1) throw Error('Mention du petit-déjeuner introuva
 petitDejeuner.append('<br>Les serviettes de toilette et de bain ne sont pas comprises, sauf en chambre 3.');
 const introRepas = $('#bloc-repas > p.aide').first();
 if (!introRepas.text().includes('nombre de portions')) throw Error('Introduction des repas introuvable');
-introRepas.text('Indiquez le nombre de personnes pour chaque repas, à la date souhaitée. Signalez vos allergies en commentaire ci-dessous.');
+introRepas.text('Indiquez le nombre de personnes pour chaque repas, à la date souhaitée. Signalez vos allergies en commentaire.');
+const serviettes = $('label[for="option-serviettes"]');
+const alimentCheval = $('label[for="option-aliment_cheval"]');
+if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
+serviettes.text(serviettes.text().replace('Location de serviettes de bain', 'Location de serviettes de toilette et de bain').replace('/ serviette de bain', '/ serviette'));
+$('#option-serviettes-aide').text('Serviettes de toilette et de bain déjà comprises en chambre 3.');
+alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet de chez CGP Horsefeed.</small>');
+$('#option-aliment_cheval').attr('aria-describedby', 'option-aliment_cheval-aide');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
 $('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
