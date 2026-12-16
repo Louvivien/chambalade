@@ -1,4 +1,5 @@
 import { nomCourt, lignesVue, messagesDisponibilite, type DevisApi, type TextesDevis } from '../lib/reserver/devis';
+import { activites } from '../lib/reservation/catalogue';
 import { dateParis } from '../lib/reservation/dates';
 import { dateComplete, deuxPoints, euros, langue } from '../lib/reserver/formats';
 import type { ErreurApi } from '../lib/reserver/messages';
@@ -7,20 +8,32 @@ import { el, vider } from './dom';
 
 export interface TextesDevisDom extends TextesDevis {
   total: string; deposit: string; depositUnknown: string; provisional: string; incomplete: string; empty: string;
+  groupLabels?: { stay: string; activities: string };
   availabilityWarning: string; updating: string; error: string; balanceDue?: string;
 }
 
 /** Dessine un devis (celui de l’API, jamais un calcul local) dans une zone. */
 export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevisDom, nomsUnites: Record<string, string>, avertissements: string[] = []) {
   vider(zone);
-  const liste = el('ul', { class: 'devis-lignes' });
-  for (const l of lignesVue(devis, t, nomsUnites)) {
-    liste.append(el('li', {}, [
-      el('span', {}, [l.libelle, ...(l.detail ? [el('span', { class: 'detail' }, [l.detail])] : [])]),
-      el('span', { class: 'montant' }, [l.montant]),
-    ]));
-  }
-  zone.append(liste);
+  const lignes = lignesVue(devis, t, nomsUnites);
+  const ajouterLignes = (groupe: typeof lignes, titre?: string) => {
+    const liste = el('ul', { class: 'devis-lignes' });
+    for (const l of groupe) {
+      liste.append(el('li', {}, [
+        el('span', {}, [l.libelle, ...(l.detail ? [el('span', { class: 'detail' }, [l.detail])] : [])]),
+        el('span', { class: 'montant' }, [l.montant]),
+      ]));
+    }
+    if (titre) zone.append(el('section', { class: 'devis-groupe' }, [el('h3', {}, [titre]), liste]));
+    else zone.append(liste);
+  };
+  if (t.groupLabels) {
+    const estActivite = (id: string) => id !== 'bagages' && Object.hasOwn(activites, id);
+    const sejour = lignes.filter((_, i) => !estActivite(devis.lignes[i].id));
+    const activitesSejour = lignes.filter((_, i) => estActivite(devis.lignes[i].id));
+    if (sejour.length) ajouterLignes(sejour, t.groupLabels.stay);
+    if (activitesSejour.length) ajouterLignes(activitesSejour, t.groupLabels.activities);
+  } else ajouterLignes(lignes);
   zone.append(el('p', { class: 'devis-total' }, [el('span', {}, [t.total]), el('span', {}, [devis.total_cents === 0 && !devis.complet ? t.pending : euros(devis.total_cents)])]));
   const acompte = devis.acompte_cents !== null ? `${t.deposit}${deuxPoints()}${euros(devis.acompte_cents)}` : t.depositUnknown;
   if (acompte) zone.append(el('p', { class: 'aide' }, [acompte]));
