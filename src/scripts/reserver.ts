@@ -45,7 +45,12 @@ function lireOptions() {
     // Dans la démo, les chiens se saisissent avant de choisir les chambres ; le devis contrôle ensuite la capacité.
     const max = id === 'chiens' ? (plafondDemo ?? etat.chambres.length * 2)
       : id === 'aliment_cheval' && etat.chevaux === 0 ? 0 : (plafondDemo ?? extras[id].max);
-    input.max = String(max); input.disabled = max === 0;
+    input.disabled = max === 0;
+    if (input.type === 'checkbox') {
+      etat.options[id] = !input.disabled && input.checked ? 1 : 0;
+      continue;
+    }
+    input.max = String(max);
     const quantite = entierBorne(input.value, max);
     if (input.value !== '' && Number(input.value) !== quantite) input.value = String(quantite);
     etat.options[id] = quantite;

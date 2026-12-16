@@ -46,7 +46,7 @@ export interface Devis {
 /** Un devis enregistré avec la demande : copie profonde et gelée, que les prix futurs ne changent plus. */
 export interface DevisFige extends Devis { calcule_le: string }
 
-export function calculerDevis(config: ReservationConfig, demande: DemandeSejour, options: { chiffrerChevauxSurDemande?: boolean } = {}): Devis {
+export function calculerDevis(config: ReservationConfig, demande: DemandeSejour, options: { chiffrerChevauxSurDemande?: boolean; optionsSurDemande?: readonly ExtraId[] } = {}): Devis {
   const n = nuits(demande.arrivee, demande.depart).length;
   const lignes: LigneDevis[] = [];
 
@@ -114,6 +114,10 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour,
     if (q < 1) continue;
     const tarif = extras[id];
     const quantite = tarif.unit === 'night' ? q * n : q;
+    if (options.optionsSurDemande?.includes(id)) {
+      lignes.push({ id, quantite, prix_unitaire_cents: tarif.cents, total_cents: null, statut: 'a_confirmer', raison: 'regle_inconnue', prix_valide: true });
+      continue;
+    }
     lignes.push({ id, quantite, prix_unitaire_cents: tarif.cents, total_cents: tarif.cents * quantite,
       statut: tarif.cents === 0 ? 'incluse' : 'calculee', prix_valide: true });
   }

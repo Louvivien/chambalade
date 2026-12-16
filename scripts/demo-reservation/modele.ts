@@ -40,7 +40,7 @@ window.fetch = async (entree, init) => {
   const avecBagages = courses_superu > 0;
   const sejour: DemandeSejour = { ...demande, options: autresOptions };
   const erreurs = validerSejour(config, sejour, '2026-12-14').filter(e => e.code !== 'trop_tot');
-  if ([[courses_roybon, 30], [courses_intermarche, 30], [courses_superu, 2]].some(([nombre, maximum]) => !Number.isInteger(nombre) || nombre < 0 || nombre > maximum)) {
+  if ([[courses_roybon, 1], [courses_intermarche, 1], [courses_superu, 1]].some(([nombre, maximum]) => !Number.isInteger(nombre) || nombre < 0 || nombre > maximum)) {
     erreurs.push({ code: 'option_invalide', message: 'Vérifiez le nombre de livraisons ou la demande de transfert.' });
   }
   if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
@@ -49,7 +49,7 @@ window.fetch = async (entree, init) => {
     ...sejour,
     options: { ...autresOptions, courses_roybon, courses_intermarche },
     activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
-  }, { chiffrerChevauxSurDemande: true });
+  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_intermarche'] });
   if (avecBagages) {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;
@@ -89,7 +89,12 @@ document.addEventListener('DOMContentLoaded', () => {
       change(input('enfants'), '0');
       change(input('chevaux'), '0');
       change(input('lits'), solo ? '1' : '0');
-      for (const option of document.querySelectorAll<HTMLInputElement>('[data-option]')) change(option, '0');
+      for (const option of document.querySelectorAll<HTMLInputElement>('[data-option]')) {
+        if (option.type === 'checkbox') {
+          option.checked = false;
+          option.dispatchEvent(new Event('change', { bubbles: true }));
+        } else change(option, '0');
+      }
       for (const c of document.querySelectorAll<HTMLInputElement>('input[name="chambres"]')) {
         c.checked = !solo && c.value === 'chambre_3';
         c.dispatchEvent(new Event('change', { bubbles: true }));

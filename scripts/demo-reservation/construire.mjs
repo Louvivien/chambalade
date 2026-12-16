@@ -19,7 +19,7 @@ $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="cano
 const settings = JSON.parse($('#reserver-donnees').text());
 settings.siteKey = 'demonstration-locale';
 settings.sansDejeunerSurPlace = true;
-settings.plafondsOptionsDemo = { chiens: 6, courses_roybon: 30, courses_intermarche: 30, courses_superu: 2 };
+settings.plafondsOptionsDemo = { chiens: 6, courses_roybon: 1, courses_intermarche: 1, courses_superu: 1 };
 Object.assign(settings.text.quote.lines, {
   courses_roybon: 'Livraison de courses ou de repas (Commerces de Roybon)',
   courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',
@@ -30,7 +30,7 @@ Object.assign(settings.text.quote.lines, {
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
-settings.text.quote.luggageUnits = { one: 'transfert', many: 'transferts' };
+settings.text.quote.deliveryPendingUnit = 'par livraison';
 settings.text.quote.giteEstimate = true;
 settings.text.quote.horseNightUnits = { horse: 'cheval', horses: 'chevaux', night: 'nuit', nights: 'nuits' };
 settings.text.quote.dogNightUnits = { dog: 'chien', dogs: 'chiens', night: 'nuit', nights: 'nuits' };
@@ -76,11 +76,20 @@ if (!tarifChien?.includes('€')) throw Error('Tarif chiens introuvable');
 libelleChien.text('Chiens');
 noteChien.text(tarifChien.replace(/\s*\/\s*chien\s*\/\s*nuit/i, ' par chien et par nuit') + '. Deux chiens maximum par chambre, aucun chien en dortoir. Attention, des poules sont en liberté sur le site et nous avons des chiens.');
 grilleVoyageurs.append(champChien);
-$('label[for="option-courses_roybon"]').text('Livraison de courses ou de repas (Commerces de Roybon) · gratuite');
-$('label[for="option-courses_intermarche"]').text('Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux) · 10 € / livraison');
-$('label[for="option-courses_superu"]').text('Transfert de bagages');
-$('label[for="option-courses_superu"]').after('<small class="aide" id="option-bagages-aide">5 € de prise en charge + frais kilométriques. Précisez les lieux de transfert en commentaire (aller et retour, si besoin).</small>');
-$('#option-courses_superu').attr('aria-describedby', 'option-bagages-aide');
+const autresOptions = $('<fieldset class="demo-autres-options" aria-describedby="demo-autres-options-aide"><legend>Autres options</legend><p class="aide" id="demo-autres-options-aide">Sélectionnez les options demandées et précisez votre demande en commentaire.</p></fieldset>');
+const demandesOptions = {
+  courses_roybon: 'Livraison de courses ou de repas depuis les commerces de Roybon (gratuit)',
+  courses_intermarche: 'Livraison de courses ou de repas depuis les commerces de Saint-Étienne-de-Saint-Geoirs et Saint-Siméon-de-Bressieux (10 € par livraison)',
+  courses_superu: 'Transfert de bagages (5 € de prise en charge + frais kilométriques)',
+};
+for (const [id, libelle] of Object.entries(demandesOptions)) {
+  const input = $('#option-' + id);
+  if (input.length !== 1) throw Error('Option de livraison ou transfert introuvable : ' + id);
+  input.closest('.champ').remove();
+  input.attr({ type: 'checkbox', value: '1' }).removeAttr('min max inputmode aria-describedby');
+  autresOptions.append($('<label class="case">').append(input, $('<span>').text(libelle)));
+}
+$('#bloc-options > .extra-grid').after(autresOptions);
 $('select[data-activite-id] option[value="bagages"]').remove();
 const forfaitGite = 'Forfait gîte : location carrière et PTV';
 const carteForfait = $('[data-choisir-activite="forfait_resident"]').closest('.equestre-carte').find('h3');
