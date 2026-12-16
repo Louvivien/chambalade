@@ -7,7 +7,7 @@ import type { DemandeSejour } from '../../src/lib/reservation/types';
 
 const config = parseReservationConfig(donnees);
 // Démo isolée : ces réponses n'atteignent jamais un serveur.
-const premiere = '2027-05-01', fin = '2027-06-01', reference = 'DEMO-CHB-0001';
+const premiere = '2027-05-01', reference = 'DEMO-CHB-0001';
 let fournirJeton: ((jeton: string) => void) | undefined;
 window.turnstile = {
   render: (_cible, options) => {
@@ -25,7 +25,7 @@ window.fetch = async (entree, init) => {
     const du = url.searchParams.get('du') ?? '', au = url.searchParams.get('au') ?? '';
     const nuits = [];
     for (let jour = du; /^\d{4}-\d{2}-\d{2}$/.test(jour) && jour < au && nuits.length < 62; jour = ajouterJours(jour, 1)) {
-      const n = jour >= premiere && jour < fin ? 1 : 0;
+      const n = jour >= premiere ? 1 : 0;
       nuits.push({ nuit: jour, libres: { chambre_privee: n, chambre_2: n, chambre_3: n, dortoir: 6 * n, paddocks: null } });
     }
     return Response.json({ nuits });
@@ -34,8 +34,8 @@ window.fetch = async (entree, init) => {
   const soumission = url.pathname.endsWith('/demandes');
   const body = JSON.parse(String(init?.body));
   const sejour: DemandeSejour = soumission ? body.sejour : body;
-  const erreurs = validerSejour(config, sejour, '2026-12-14');
-  if (sejour.arrivee < premiere || sejour.depart > fin) erreurs.push({ code: 'trop_tard', message: 'Dates hors de la période fictive.' });
+  const erreurs = validerSejour(config, sejour, '2026-12-14').filter(e => e.code !== 'trop_tot');
+  if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
   if (erreurs.length) return Response.json({ erreurs }, { status: 422 });
   const devis = calculerDevis(config, sejour);
   return Response.json({ ok: true, devis, ...(soumission ? { reference } : {}) }, { status: soumission ? 201 : 200 });

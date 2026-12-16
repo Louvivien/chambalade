@@ -12,10 +12,10 @@ export function grilleDuMois(annee: number, mois: number): Array<Array<string | 
 }
 
 /** Première et dernière date d’arrivée possibles, d’après les règles du séjour. */
-export function bornesArrivee(regles: Regles, aujourdhui: string): { premiere: string; derniere: string } {
+export function bornesArrivee(regles: Regles, aujourdhui: string): { premiere: string; derniere: string | null } {
   const delai = ajouterJours(aujourdhui, regles.veillesMin);
   const premiere = regles.premiereNuit && regles.premiereNuit > delai ? regles.premiereNuit : delai;
-  return { premiere, derniere: ajouterMois(aujourdhui, regles.moisMax) };
+  return { premiere, derniere: regles.sansLimiteAvenir ? null : ajouterMois(aujourdhui, regles.moisMax) };
 }
 
 /**
@@ -23,8 +23,8 @@ export function bornesArrivee(regles: Regles, aujourdhui: string): { premiere: s
  * hébergement) ne peut pas y être servi. Une capacité inconnue (null) n’est jamais prise pour
  * de la place : la nuit est alors « inconnu » dès qu’elle compte, par exemple pour un cheval.
  */
-export function statutNuit(nuit: string, libres: LibresParNuit, etat: Pick<EtatFormulaire, 'chambres' | 'litsDortoir' | 'chevaux'>, bornes: { premiere: string; derniere: string }): StatutNuit {
-  if (nuit < bornes.premiere || nuit > bornes.derniere) return 'ferme';
+export function statutNuit(nuit: string, libres: LibresParNuit, etat: Pick<EtatFormulaire, 'chambres' | 'litsDortoir' | 'chevaux'>, bornes: { premiere: string; derniere: string | null }): StatutNuit {
+  if (nuit < bornes.premiere || (bornes.derniere !== null && nuit > bornes.derniere)) return 'ferme';
   const l = libres[nuit];
   if (!l) return 'inconnu';
   if (etat.chevaux > 0) {

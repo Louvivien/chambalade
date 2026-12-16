@@ -29,6 +29,7 @@ export interface Regles {
   nuitsMax: number;
   veillesMin: number;
   moisMax: number;
+  sansLimiteAvenir?: boolean;
   fenetreMax: number;
   litsDortoir: number;
   capacitesChambre: Record<Chambre, number>;

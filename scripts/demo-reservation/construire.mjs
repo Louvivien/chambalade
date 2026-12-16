@@ -17,6 +17,7 @@ $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="cano
 const settings = JSON.parse($('#reserver-donnees').text());
 settings.siteKey = 'demonstration-locale';
 settings.regles.premiereNuit = '2027-05-01';
+settings.regles.sansLimiteAvenir = true;
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
 settings.text.quote.balanceDue = 'Solde demandé à J−30';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
@@ -31,8 +32,9 @@ if (libelleEnfants.length !== 1 || $('#chevaux-aide').length !== 1) throw Error(
 libelleEnfants.html('Enfants <small class="demo-age">(mineurs de moins de 18 ans)</small>');
 $('#chevaux-aide').remove();
 $('#chevaux').removeAttr('aria-describedby');
+$('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
-$('.opening').text('Disponibilités fictives du 1er au 31 mai 2027.');
+$('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
 $('#confirmation-titre').text('Demande simulée');
 $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
