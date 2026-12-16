@@ -38,6 +38,7 @@ settings.text.quote.taxPendingDetail = 'À confirmer selon les dates et, si néc
 settings.text.quote.taxMixedDetail = 'Montant selon le prix et le nombre d’occupants de chaque hébergement.';
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
 settings.text.quote.deliveryPendingUnit = 'par livraison';
+settings.text.quote.luggagePendingDetail = '5 € par trajet + 1,60 € par kilomètre. Prix au trajet, pas au bagage.';
 settings.text.quote.giteEstimate = true;
 settings.text.quote.horseNightUnits = { horse: 'cheval', horses: 'chevaux', night: 'nuit', nights: 'nuits' };
 settings.text.quote.dogNightUnits = { dog: 'chien', dogs: 'chiens', night: 'nuit', nights: 'nuits' };
@@ -93,7 +94,7 @@ const autresOptions = $('<fieldset class="demo-autres-options" aria-describedby=
 const demandesOptions = {
   courses_roybon: 'Livraison de courses ou de repas depuis les commerces de Roybon (gratuit)',
   courses_intermarche: 'Livraison de courses ou de repas depuis les commerces de Saint-Étienne-de-Saint-Geoirs et Saint-Siméon-de-Bressieux (10 € par livraison)',
-  courses_superu: 'Transfert de bagages (5 € de prise en charge + frais kilométriques)',
+  courses_superu: 'Transfert de bagages (5 € par trajet + 1,60 € par kilomètre. Prix au trajet, pas au bagage)',
 };
 for (const [id, libelle] of Object.entries(demandesOptions)) {
   const input = $('#option-' + id);
@@ -157,7 +158,7 @@ $('#envoyer').text('Simuler la demande');
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 $('#bloc-contact legend').text('Vos coordonnées');
 $('#bloc-contact label[for="message"]').text('Commentaire');
-$('#bloc-contact #message').attr('placeholder', 'Par exemple : votre cheval, vos habitudes, vos questions à Chambalade.').removeAttr('aria-describedby');
+$('#bloc-contact #message').attr('placeholder', 'Par exemple : votre cheval, vos habitudes, vos allergies, vos questions à Chambalade.').removeAttr('aria-describedby');
 $('#bloc-contact #message-aide').remove();
 $('#bloc-contact a[href]').removeAttr('href');
 $('#bloc-contact legend').after('<p>N’utilisez aucune donnée personnelle : des coordonnées fictives sont préremplies.</p>');
