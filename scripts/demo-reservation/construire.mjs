@@ -31,6 +31,7 @@ settings.regles.sansLimiteAvenir = true;
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
 settings.text.quote.luggageUnits = { one: 'transfert', many: 'transferts' };
 settings.text.quote.giteEstimate = true;
+settings.text.quote.dogNightUnits = { dog: 'chien', dogs: 'chiens', night: 'nuit', nights: 'nuits' };
 settings.text.quote.groupLabels = { stay: 'Séjour', activities: 'Activités équestres' };
 settings.text.quote.balanceDue = 'Solde demandé à J−30';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));

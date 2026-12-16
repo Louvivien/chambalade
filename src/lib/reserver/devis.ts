@@ -6,7 +6,7 @@ import type { ErreurApi } from './messages';
 export interface LigneApi { id: string; date?: string; repas?: { date: string; personnes: number }[]; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: 'calculee' | 'incluse' | 'a_confirmer' }
 export interface DevisApi { nuits: number; lignes: LigneApi[]; total_cents: number; complet: boolean; provisoire: boolean; acompte_cents: number | null; echeancier?: { pourcentage_acompte: number; solde_cents: number | null; demande_manuelle_le: string } }
 
-export interface TextesDevis { pending: string; included: string; lines: Record<string, string>; roomNightUnits?: { one: string; many: string }; luggageUnits?: { one: string; many: string }; giteEstimate?: boolean }
+export interface TextesDevis { pending: string; included: string; lines: Record<string, string>; roomNightUnits?: { one: string; many: string }; luggageUnits?: { one: string; many: string }; giteEstimate?: boolean; dogNightUnits?: { dog: string; dogs: string; night: string; nights: string } }
 export interface LigneVue { cle: string; libelle: string; detail: string | null; montant: string; aConfirmer: boolean }
 
 /** Les lignes à afficher : libellé tiré du contenu, jamais un prix décidé ici. */
@@ -20,7 +20,12 @@ export function lignesVue(devis: DevisApi, textes: TextesDevis, nomsUnites: Reco
     const transfert = l.id === 'bagages' && textes.luggageUnits ? `${l.quantite} ${l.quantite === 1 ? textes.luggageUnits.one : textes.luggageUnits.many}` : null;
     const estimationGite = l.id === 'forfait_resident' && textes.giteEstimate && l.statut === 'a_confirmer' && l.prix_unitaire_cents !== null
       ? `${l.quantite} × ${euros(l.prix_unitaire_cents)} = ${euros(l.quantite * l.prix_unitaire_cents)} (estimation)` : null;
-    const detail = [nom, transfert, estimationGite, l.date ? `${dateCourte(l.date)} · ×${l.quantite}` : null, ...(l.repas ?? []).map(r => `${dateCourte(r.date)} · ×${r.personnes}`), l.statut === 'calculee' && l.prix_unitaire_cents !== null ? `${quantite} × ${euros(l.prix_unitaire_cents)}` : null].filter(Boolean).join(' · ') || null;
+    const unitesChien = l.id === 'chiens' ? textes.dogNightUnits : undefined;
+    const nombreChiens = unitesChien && devis.nuits > 0 ? l.quantite / devis.nuits : 0;
+    const chiensNuits = unitesChien && Number.isInteger(nombreChiens) && nombreChiens > 0
+      ? `${nombreChiens} ${nombreChiens === 1 ? unitesChien.dog : unitesChien.dogs} × ${devis.nuits} ${devis.nuits === 1 ? unitesChien.night : unitesChien.nights}`
+      : null;
+    const detail = [nom, transfert, estimationGite, l.date ? `${dateCourte(l.date)} · ×${l.quantite}` : null, ...(l.repas ?? []).map(r => `${dateCourte(r.date)} · ×${r.personnes}`), l.statut === 'calculee' && l.prix_unitaire_cents !== null ? `${chiensNuits ?? quantite} × ${euros(l.prix_unitaire_cents)}` : null].filter(Boolean).join(' · ') || null;
     return {
       cle: `${l.id}-${l.unite ?? i}`,
       libelle,
