@@ -1,2 +1,5 @@
 .hero{grid-template-columns:minmax(0,1fr)!important;gap:1.35rem!important;padding-block:2rem!important}.demo{border-left:4px solid #536449;background:#e6eadf;padding:.85rem 1.15rem;max-width:44rem}.demo strong{font-size:.875rem;letter-spacing:.05em}.demo p{margin:.5rem 0}.demo button{min-height:44px}.hero h1{max-width:none}.hero .opening{margin-top:.6rem}
 .demo-age{font-size:.8em;font-weight:400}
+#bloc-groupe .nombres > .champ{grid-template-rows:minmax(min-content,1fr) auto;min-width:0}
+#bloc-groupe .nombres input{box-sizing:border-box;min-width:0;min-height:48px;height:48px;width:100%}
+#bloc-groupe .demo-age{display:block;line-height:1.2}
