@@ -42,3 +42,6 @@
 #bloc-options .demo-animaux-grille input{box-sizing:border-box;min-width:0;height:48px;text-align:center}
 #bloc-activites .demo-trottinette-visuel{display:grid;place-items:center;aspect-ratio:5/3;background:#e6eadf;color:#536449}
 #bloc-activites .demo-trottinette-visuel svg{max-width:85%;height:auto}
+
+.devis-sejour>h3{font-size:1.08rem;line-height:1.35;margin:0 0 .85rem;font-weight:700}
+.devis-sejour .devis-groupe h4{font-size:.95rem;line-height:1.35;margin:0 0 .45rem;font-weight:700}

@@ -36,7 +36,8 @@ settings.text.quote.horseNightUnits = { horse: 'cheval', horses: 'chevaux', nigh
 settings.text.quote.dogNightUnits = { dog: 'chien', dogs: 'chiens', night: 'nuit', nights: 'nuits' };
 settings.activitesDemo = activitesDemo;
 settings.activitesSansDate = ['forfait_resident'];
-settings.text.quote.groupLabels = { stay: 'Séjour', activities: 'Activités proposées', activityIds: Object.keys(activitesDemo) };
+settings.text.quote.groupLabels = { stay: 'Séjour', lodging: 'Hébergement', meals: 'Repas', options: 'Options du séjour', activities: 'Activités proposées', activityIds: Object.keys(activitesDemo) };
+settings.text.quote.lines.pique_nique = 'Pique-nique';
 settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
 settings.text.quote.balanceDue = 'Solde demandé à J−30';
@@ -46,7 +47,7 @@ $('title').text('Chambalade · Démo réservation');
 $('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
 $('h1#reserver-titre').before(await readFile(new URL('bandeau.html', here), 'utf8'));
 $('#reserver-titre').text('Composer mon séjour');
-$('#reserver-titre + div > p').first().text('Choisissez vos dates, votre chambre ou vos lits, puis vos repas et vos options. Le devis se met à jour à chaque choix.');
+$('#reserver-titre + div > p').first().text('Choisissez vos dates, votre chambre ou vos lits, puis vos repas, vos options et vos activités. Le devis se met à jour à chaque choix.');
 const libelleEnfants = $('label[for="enfants"]');
 if (libelleEnfants.length !== 1 || $('#chevaux-aide').length !== 1) throw Error('Libellés voyageurs introuvables');
 libelleEnfants.html('Enfants <small class="demo-age">(mineurs de moins de 18 ans)</small>');

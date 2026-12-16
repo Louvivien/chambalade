@@ -8,7 +8,7 @@ import { el, vider } from './dom';
 
 export interface TextesDevisDom extends TextesDevis {
   total: string; deposit: string; depositUnknown: string; provisional: string; incomplete: string; empty: string;
-  groupLabels?: { stay: string; activities: string; activityIds?: readonly string[] };
+  groupLabels?: { stay: string; lodging: string; meals: string; options: string; activities: string; activityIds?: readonly string[] };
   availabilityWarning: string; updating: string; error: string; balanceDue?: string;
 }
 
@@ -16,7 +16,7 @@ export interface TextesDevisDom extends TextesDevis {
 export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevisDom, nomsUnites: Record<string, string>, avertissements: string[] = []) {
   vider(zone);
   const lignes = lignesVue(devis, t, nomsUnites);
-  const ajouterLignes = (groupe: typeof lignes, titre?: string) => {
+  const listeLignes = (groupe: typeof lignes) => {
     const liste = el('ul', { class: 'devis-lignes' });
     for (const l of groupe) {
       liste.append(el('li', {}, [
@@ -24,16 +24,33 @@ export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevis
         el('span', { class: 'montant' }, [l.montant]),
       ]));
     }
-    if (titre) zone.append(el('section', { class: 'devis-groupe' }, [el('h3', {}, [titre]), liste]));
-    else zone.append(liste);
+    return liste;
   };
   if (t.groupLabels) {
-    const estActivite = (id: string) => id !== 'bagages' && (Object.hasOwn(activites, id) || t.groupLabels?.activityIds?.includes(id) === true);
-    const sejour = lignes.filter((_, i) => !estActivite(devis.lignes[i].id));
-    const activitesSejour = lignes.filter((_, i) => estActivite(devis.lignes[i].id));
-    if (sejour.length) ajouterLignes(sejour, t.groupLabels.stay);
-    if (activitesSejour.length) ajouterLignes(activitesSejour, t.groupLabels.activities);
-  } else ajouterLignes(lignes);
+    const g = t.groupLabels;
+    const ordreRepas = ['petit_dejeuner', 'pique_nique', 'dejeuner', 'diner'];
+    const hebergement = ['dortoir', 'draps_dortoir', 'taxe_sejour'];
+    const groupes: Record<'lodging' | 'meals' | 'options' | 'activities', Array<{ ordre: number; ligne: typeof lignes[number] }>> = {
+      lodging: [], meals: [], options: [], activities: [],
+    };
+    for (const [i, ligne] of lignes.entries()) {
+      const { id, unite } = devis.lignes[i];
+      const estActivite = id !== 'bagages' && (Object.hasOwn(activites, id) || g.activityIds?.includes(id) === true);
+      const ordre = ordreRepas.indexOf(id);
+      if (ordre >= 0) groupes.meals.push({ ordre, ligne });
+      else if (unite || hebergement.includes(id)) groupes.lodging.push({ ordre: i, ligne });
+      else if (estActivite) groupes.activities.push({ ordre: i, ligne });
+      else groupes.options.push({ ordre: i, ligne });
+    }
+    const sejour = el('section', { class: 'devis-sejour' }, [el('h3', {}, [g.stay])]);
+    for (const cle of ['lodging', 'meals', 'options', 'activities'] as const) {
+      const groupe = groupes[cle];
+      if (groupe.length) sejour.append(el('section', { class: 'devis-groupe' }, [
+        el('h4', {}, [g[cle]]), listeLignes(groupe.sort((a, b) => a.ordre - b.ordre).map(x => x.ligne)),
+      ]));
+    }
+    if (lignes.length) zone.append(sejour);
+  } else zone.append(listeLignes(lignes));
   zone.append(el('p', { class: 'devis-total' }, [el('span', {}, [t.total]), el('span', {}, [devis.total_cents === 0 && !devis.complet ? t.pending : euros(devis.total_cents)])]));
   const acompte = devis.acompte_cents !== null ? `${t.deposit}${deuxPoints()}${euros(devis.acompte_cents)}` : t.depositUnknown;
   if (acompte) zone.append(el('p', { class: 'aide' }, [acompte]));
