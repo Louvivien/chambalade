@@ -71,7 +71,7 @@ if (chien.length !== 1 || champChien.length !== 1 || grilleVoyageurs.length !== 
 const tarifChien = libelleChien.text().split('·').at(-1)?.trim();
 if (!tarifChien?.includes('€')) throw Error('Tarif chiens introuvable');
 libelleChien.text('Chiens');
-noteChien.text(tarifChien.replace(/\s*\/\s*chien\s*\/\s*nuit/i, ' par chien et par nuit') + '. Deux chiens maximum par chambre, aucun chien en dortoir. Attention, des poules sont en liberté sur le site.');
+noteChien.text(tarifChien.replace(/\s*\/\s*chien\s*\/\s*nuit/i, ' par chien et par nuit') + '. Deux chiens maximum par chambre, aucun chien en dortoir. Attention, des poules sont en liberté sur le site et nous avons des chiens.');
 grilleVoyageurs.append(champChien);
 $('label[for="option-courses_roybon"]').text('Livraison de courses ou de repas (Commerces de Roybon) · gratuite');
 $('label[for="option-courses_intermarche"]').text('Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux) · 10 € / livraison');
