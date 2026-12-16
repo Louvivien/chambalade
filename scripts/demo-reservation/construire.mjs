@@ -17,6 +17,12 @@ $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="cano
 const settings = JSON.parse($('#reserver-donnees').text());
 settings.siteKey = 'demonstration-locale';
 settings.sansDejeunerSurPlace = true;
+settings.plafondsOptionsDemo = { courses_roybon: 30, courses_intermarche: 30, courses_superu: 1 };
+Object.assign(settings.text.quote.lines, {
+  courses_roybon: 'Livraison de courses ou de repas du village',
+  courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',
+  bagages: 'Transfert de bagages',
+});
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
@@ -46,6 +52,14 @@ serviettes.text(serviettes.text().replace('Location de serviettes de bain', 'Loc
 $('#option-serviettes-aide').text('Serviettes de toilette et de bain déjà comprises en chambre 3.');
 alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet de chez CGP Horsefeed.</small>');
 $('#option-aliment_cheval').attr('aria-describedby', 'option-aliment_cheval-aide');
+$('#option-chiens-aide').text('Deux chiens maximum par chambre, aucun chien en dortoir.');
+$('label[for="option-courses_roybon"]').text('Livraison de courses ou de repas du village · gratuite');
+$('label[for="option-courses_intermarche"]').text('Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux) · 10 € / livraison');
+$('label[for="option-courses_superu"]').text('Transfert de bagages');
+$('label[for="option-courses_superu"]').after('<small class="aide" id="option-bagages-aide">5 € de prise en charge + frais kilométriques. Précisez les lieux de transfert en commentaire.</small>');
+$('#option-courses_superu').attr('aria-describedby', 'option-bagages-aide');
+$('select[data-activite-id] option[value="bagages"]').remove();
+$('#ajouter-activite').text('Ajouter une activité');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
 $('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');

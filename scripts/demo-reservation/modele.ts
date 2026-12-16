@@ -33,11 +33,26 @@ window.fetch = async (entree, init) => {
   if (url.pathname !== '/api/devis' && url.pathname !== '/api/demandes') return Response.json({}, { status: 404 });
   const soumission = url.pathname.endsWith('/demandes');
   const body = JSON.parse(String(init?.body));
-  const sejour: DemandeSejour = soumission ? body.sejour : body;
+  const demande: DemandeSejour = soumission ? body.sejour : body;
+  // La démo réutilise les trois champs existants ; le troisième représente une demande de bagages, jamais une livraison à 10 €.
+  const { courses_roybon = 0, courses_intermarche = 0, courses_superu = 0, ...autresOptions } = demande.options ?? {};
+  const avecBagages = courses_superu === 1;
+  const sejour: DemandeSejour = { ...demande, options: autresOptions };
   const erreurs = validerSejour(config, sejour, '2026-12-14').filter(e => e.code !== 'trop_tot');
+  if ([[courses_roybon, 30], [courses_intermarche, 30], [courses_superu, 1]].some(([nombre, maximum]) => !Number.isInteger(nombre) || nombre < 0 || nombre > maximum)) {
+    erreurs.push({ code: 'option_invalide', message: 'Vérifiez le nombre de livraisons ou la demande de transfert.' });
+  }
   if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
   if (erreurs.length) return Response.json({ erreurs }, { status: 422 });
-  const devis = calculerDevis(config, sejour);
+  const devis = calculerDevis(config, {
+    ...sejour,
+    options: { ...autresOptions, courses_roybon, courses_intermarche },
+    activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: 1 }] : [])],
+  });
+  if (avecBagages) {
+    const ligne = devis.lignes.find(l => l.id === 'bagages');
+    if (ligne) delete ligne.date;
+  }
   return Response.json({ ok: true, devis, ...(soumission ? { reference } : {}) }, { status: soumission ? 201 : 200 });
 };
 

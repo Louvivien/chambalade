@@ -10,7 +10,7 @@ import { brancherEnvoi } from './envoi';
 import { el, trouver, vider } from './dom';
 
 // Données publiques posées dans la page à la construction : textes du contenu, règles de séjour, clé Turnstile.
-interface Donnees { locale: Langue; text: Record<string, any>; regles: Regles; siteKey: string; sansDejeunerSurPlace?: boolean }
+interface Donnees { locale: Langue; text: Record<string, any>; regles: Regles; siteKey: string; sansDejeunerSurPlace?: boolean; plafondsOptionsDemo?: Partial<Record<ExtraId, number>> }
 const donnees: Donnees = JSON.parse(trouver('reserver-donnees').textContent ?? '{}');
 const { text, regles } = donnees;
 fixerLangue(donnees.locale);
@@ -41,7 +41,7 @@ function lireOptions() {
   etat.options = {};
   for (const input of formulaire.querySelectorAll<HTMLInputElement>('[data-option]')) {
     const id = input.dataset.option as ExtraId;
-    const max = id === 'chiens' ? etat.chambres.length * 2 : id === 'aliment_cheval' && etat.chevaux === 0 ? 0 : extras[id].max;
+    const max = id === 'chiens' ? etat.chambres.length * 2 : id === 'aliment_cheval' && etat.chevaux === 0 ? 0 : (donnees.plafondsOptionsDemo?.[id] ?? extras[id].max);
     input.max = String(max); input.disabled = max === 0;
     const quantite = entierBorne(input.value, max);
     if (input.value !== '' && Number(input.value) !== quantite) input.value = String(quantite);
