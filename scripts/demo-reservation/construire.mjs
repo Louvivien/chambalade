@@ -42,7 +42,7 @@ $('#chevaux-aide').remove();
 $('#chevaux').removeAttr('aria-describedby');
 const petitDejeuner = $('#bloc-hebergement > p').filter((_, p) => $(p).text().trim() === settings.text.lodging.breakfast);
 if (petitDejeuner.length !== 1) throw Error('Mention du petit-déjeuner introuvable');
-petitDejeuner.append('<br>Les serviettes de toilette et de bain ne sont pas comprises.');
+petitDejeuner.append('<br>Les serviettes de toilette et de bain ne sont pas comprises.<br>Ventilateur de plafond dans les chambres, climatisation dans le dortoir.');
 const introRepas = $('#bloc-repas > p.aide').first();
 if (!introRepas.text().includes('nombre de portions')) throw Error('Introduction des repas introuvable');
 introRepas.text('Réservez vos repas au gîte. Indiquez le nombre de personnes pour chaque repas à la date souhaitée. Signalez vos allergies en commentaire.');
