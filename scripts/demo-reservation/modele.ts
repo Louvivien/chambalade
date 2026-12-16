@@ -7,7 +7,7 @@ import type { DemandeSejour } from '../../src/lib/reservation/types';
 
 const config = parseReservationConfig(donnees);
 // Démo isolée : ces réponses n'atteignent jamais un serveur.
-const premiere = '2027-04-01', fin = '2027-06-01', reference = 'DEMO-CHB-0001';
+const premiere = '2027-05-01', fin = '2027-06-01', reference = 'DEMO-CHB-0001';
 let fournirJeton: ((jeton: string) => void) | undefined;
 window.turnstile = {
   render: (_cible, options) => {
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function exemple(solo: boolean) {
     try {
-      if (!(await attendre('.cal-jour[data-date="2027-04-09"]'))) return;
+      if (!(await attendre('.cal-jour[data-date="2027-05-09"]'))) return;
       (el('effacer-dates') as HTMLButtonElement).click();
       change(input('adultes'), solo ? '1' : '2');
       change(input('enfants'), '0');
@@ -73,12 +73,12 @@ document.addEventListener('DOMContentLoaded', () => {
         c.dispatchEvent(new Event('change', { bubbles: true }));
       }
       el('activites').querySelectorAll<HTMLButtonElement>('[data-enlever-activite]').forEach(x => x.click());
-      (await attendre('.cal-jour[data-date="2027-04-09"]')).click();
+      (await attendre('.cal-jour[data-date="2027-05-09"]')).click();
       await attendre('#effacer-dates:not([hidden])');
-      (await attendre(solo ? '.cal-jour[data-date="2027-04-10"]' : '.cal-jour[data-date="2027-04-11"]')).click();
+      (await attendre(solo ? '.cal-jour[data-date="2027-05-10"]' : '.cal-jour[data-date="2027-05-11"]')).click();
       if (!solo) {
-        change(await attendre('[data-repas="diners"][data-date="2027-04-09"]') as HTMLInputElement,'1');
-        change(await attendre('[data-repas="piqueniques"][data-date="2027-04-10"]') as HTMLInputElement,'2');
+        change(await attendre('[data-repas="diners"][data-date="2027-05-09"]') as HTMLInputElement,'1');
+        change(await attendre('[data-repas="piqueniques"][data-date="2027-05-10"]') as HTMLInputElement,'2');
       }
       el('demo-statut').textContent = solo ? 'Exemple solo chargé : 1 adulte, 1 lit.' : 'Exemple chargé : 2 personnes, 1 dîner et 2 pique-niques.';
     } catch { el('demo-statut').textContent = 'Rechargez la démo avant de réessayer cet exemple.'; }
