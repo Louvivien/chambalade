@@ -1,3 +1,4 @@
+import tarifsDemo from './tarifs-demo.json';
 import donnees from '../../src/generated/reservation.json';
 import { parseReservationConfig } from '../../src/lib/reservation/config';
 import { calculerDevis } from '../../src/lib/reservation/devis';
@@ -52,6 +53,10 @@ window.fetch = async (entree, init) => {
   if (avecBagages) {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;
+  }
+  // Tarif indicatif de la démo, sans confirmer automatiquement l’activité.
+  for (const ligne of devis.lignes) {
+    if (ligne.id === 'forfait_resident') ligne.prix_unitaire_cents = tarifsDemo.forfaitGiteCents;
   }
   // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
