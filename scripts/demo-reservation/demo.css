@@ -11,3 +11,5 @@
 
 .devis-groupe h3{font-size:1rem;line-height:1.35;margin:0 0 .6rem;font-weight:700}
 .devis-groupe+.devis-groupe{border-top:1px solid #536449;padding-top:.9rem;margin-top:1rem}
+
+#bloc-groupe .demo-tarif-chien{display:block;font-size:.8em;font-weight:400;line-height:1.2}
