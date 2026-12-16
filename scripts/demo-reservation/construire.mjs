@@ -19,7 +19,7 @@ $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="cano
 const settings = JSON.parse($('#reserver-donnees').text());
 settings.siteKey = 'demonstration-locale';
 settings.sansDejeunerSurPlace = true;
-settings.plafondsOptionsDemo = { courses_roybon: 30, courses_intermarche: 30, courses_superu: 2 };
+settings.plafondsOptionsDemo = { chiens: 6, courses_roybon: 30, courses_intermarche: 30, courses_superu: 2 };
 Object.assign(settings.text.quote.lines, {
   courses_roybon: 'Livraison de courses ou de repas (Commerces de Roybon)',
   courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',

@@ -41,7 +41,10 @@ function lireOptions() {
   etat.options = {};
   for (const input of formulaire.querySelectorAll<HTMLInputElement>('[data-option]')) {
     const id = input.dataset.option as ExtraId;
-    const max = id === 'chiens' ? etat.chambres.length * 2 : id === 'aliment_cheval' && etat.chevaux === 0 ? 0 : (donnees.plafondsOptionsDemo?.[id] ?? extras[id].max);
+    const plafondDemo = donnees.plafondsOptionsDemo?.[id];
+    // Dans la démo, les chiens se saisissent avant de choisir les chambres ; le devis contrôle ensuite la capacité.
+    const max = id === 'chiens' ? (plafondDemo ?? etat.chambres.length * 2)
+      : id === 'aliment_cheval' && etat.chevaux === 0 ? 0 : (plafondDemo ?? extras[id].max);
     input.max = String(max); input.disabled = max === 0;
     const quantite = entierBorne(input.value, max);
     if (input.value !== '' && Number(input.value) !== quantite) input.value = String(quantite);
