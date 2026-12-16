@@ -38,8 +38,8 @@ window.fetch = async (entree, init) => {
   // La démo réutilise les trois champs existants ; le troisième représente une demande de bagages, jamais une livraison à 10 €.
   const { courses_roybon = 0, courses_intermarche = 0, courses_superu = 0, ...autresOptions } = demande.options ?? {};
   const avecBagages = courses_superu > 0;
-  const sejour: DemandeSejour = { ...demande, options: autresOptions };
-  const erreurs = validerSejour(config, sejour, '2026-12-14').filter(e => e.code !== 'trop_tot');
+  const sejour: DemandeSejour = { ...demande, options: autresOptions, activites: demande.activites?.map(a => a.id === 'forfait_resident' ? { ...a, date: demande.arrivee } : a) };
+  const erreurs = validerSejour(config, sejour, '2026-12-14', { activitesDemo: tarifsDemo.activitesDemo }).filter(e => e.code !== 'trop_tot');
   if ([[courses_roybon, 1], [courses_intermarche, 1], [courses_superu, 1]].some(([nombre, maximum]) => !Number.isInteger(nombre) || nombre < 0 || nombre > maximum)) {
     erreurs.push({ code: 'option_invalide', message: 'Vérifiez le nombre de livraisons ou la demande de transfert.' });
   }
@@ -49,14 +49,17 @@ window.fetch = async (entree, init) => {
     ...sejour,
     options: { ...autresOptions, courses_roybon, courses_intermarche },
     activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
-  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_intermarche'] });
+  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo });
   if (avecBagages) {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;
   }
   // Tarif indicatif de la démo, sans confirmer automatiquement l’activité.
   for (const ligne of devis.lignes) {
-    if (ligne.id === 'forfait_resident') ligne.prix_unitaire_cents = tarifsDemo.forfaitGiteCents;
+    if (ligne.id === 'forfait_resident') {
+      ligne.prix_unitaire_cents = tarifsDemo.forfaitGiteCents;
+      delete ligne.date;
+    }
   }
   // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');

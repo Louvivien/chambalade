@@ -46,7 +46,7 @@ export interface Devis {
 /** Un devis enregistré avec la demande : copie profonde et gelée, que les prix futurs ne changent plus. */
 export interface DevisFige extends Devis { calcule_le: string }
 
-export function calculerDevis(config: ReservationConfig, demande: DemandeSejour, options: { chiffrerChevauxSurDemande?: boolean; optionsSurDemande?: readonly ExtraId[] } = {}): Devis {
+export function calculerDevis(config: ReservationConfig, demande: DemandeSejour, options: { chiffrerChevauxSurDemande?: boolean; optionsSurDemande?: readonly ExtraId[]; activitesDemo?: Record<string, { cents: number }> } = {}): Devis {
   const n = nuits(demande.arrivee, demande.depart).length;
   const lignes: LigneDevis[] = [];
 
@@ -122,7 +122,7 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour,
       statut: tarif.cents === 0 ? 'incluse' : 'calculee', prix_valide: true });
   }
   for (const a of demande.activites ?? []) {
-    lignes.push({ id: a.id, date: a.date, quantite: a.personnes, prix_unitaire_cents: activites[a.id].cents,
+    lignes.push({ id: a.id, date: a.date, quantite: a.personnes, prix_unitaire_cents: options.activitesDemo && Object.hasOwn(options.activitesDemo, a.id) ? options.activitesDemo[a.id].cents : activites[a.id].cents,
       total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer', prix_valide: true });
   }
 

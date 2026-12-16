@@ -1,3 +1,15 @@
 {
-  "forfaitGiteCents": 3000
+  "forfaitGiteCents": 3000,
+  "activitesDemo": {
+    "trottinette_1h": {
+      "label": "Balade accompagnée en trottinette électrique · 1 h",
+      "cents": 3500,
+      "max": null
+    },
+    "trottinette_2h": {
+      "label": "Balade accompagnée en trottinette électrique · 2 h",
+      "cents": 5500,
+      "max": null
+    }
+  }
 }

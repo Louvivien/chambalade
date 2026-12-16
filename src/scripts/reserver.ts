@@ -10,7 +10,7 @@ import { brancherEnvoi } from './envoi';
 import { el, trouver, vider } from './dom';
 
 // Données publiques posées dans la page à la construction : textes du contenu, règles de séjour, clé Turnstile.
-interface Donnees { locale: Langue; text: Record<string, any>; regles: Regles; siteKey: string; sansDejeunerSurPlace?: boolean; plafondsOptionsDemo?: Partial<Record<ExtraId, number>> }
+interface Donnees { locale: Langue; text: Record<string, any>; regles: Regles; siteKey: string; sansDejeunerSurPlace?: boolean; plafondsOptionsDemo?: Partial<Record<ExtraId, number>>; activitesDemo?: Record<string, { max: number | null }>; activitesSansDate?: string[] }
 const donnees: Donnees = JSON.parse(trouver('reserver-donnees').textContent ?? '{}');
 const { text, regles } = donnees;
 fixerLangue(donnees.locale);
@@ -69,10 +69,15 @@ function lireActivites() {
     const id = ligne.querySelector<HTMLSelectElement>('[data-activite-id]')!.value as ActiviteId;
     const date = ligne.querySelector<HTMLInputElement>('[data-activite-date]')!;
     const nombre = ligne.querySelector<HTMLInputElement>('[data-activite-personnes]')!;
+    const sansDate = donnees.activitesSansDate?.includes(id) ?? false;
+    const item = donnees.activitesDemo?.[id] ?? activites[id];
+    if (!item) continue;
+    date.closest('label')!.hidden = sansDate;
+    date.disabled = sansDate;
     date.min = etat.arrivee; date.max = etat.depart;
-    if (!date.value || date.value < date.min || date.value > date.max) date.value = date.min;
+    if (sansDate || !date.value || date.value < date.min || date.value > date.max) date.value = date.min;
     const voyageurs = etat.adultes + etat.enfants;
-    nombre.max = String(Math.min(voyageurs, activites[id].max ?? voyageurs));
+    nombre.max = String(Math.min(voyageurs, item.max ?? voyageurs));
     const personnes = entierBorne(nombre.value, Number(nombre.max), 1);
     nombre.value = String(personnes);
     etat.activites.push({ id, date: date.value, personnes });

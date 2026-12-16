@@ -8,7 +8,7 @@ import { el, vider } from './dom';
 
 export interface TextesDevisDom extends TextesDevis {
   total: string; deposit: string; depositUnknown: string; provisional: string; incomplete: string; empty: string;
-  groupLabels?: { stay: string; activities: string };
+  groupLabels?: { stay: string; activities: string; activityIds?: readonly string[] };
   availabilityWarning: string; updating: string; error: string; balanceDue?: string;
 }
 
@@ -28,7 +28,7 @@ export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevis
     else zone.append(liste);
   };
   if (t.groupLabels) {
-    const estActivite = (id: string) => id !== 'bagages' && Object.hasOwn(activites, id);
+    const estActivite = (id: string) => id !== 'bagages' && (Object.hasOwn(activites, id) || t.groupLabels?.activityIds?.includes(id) === true);
     const sejour = lignes.filter((_, i) => !estActivite(devis.lignes[i].id));
     const activitesSejour = lignes.filter((_, i) => estActivite(devis.lignes[i].id));
     if (sejour.length) ajouterLignes(sejour, t.groupLabels.stay);

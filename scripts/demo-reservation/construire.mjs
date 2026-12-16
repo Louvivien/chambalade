@@ -6,7 +6,7 @@ import { build } from 'vite';
 const out = '.audit/reservation-demo';
 const base = '.audit/reservation-base';
 const here = new URL('./', import.meta.url);
-const { forfaitGiteCents } = JSON.parse(await readFile(new URL('tarifs-demo.json', here), 'utf8'));
+const { forfaitGiteCents, activitesDemo } = JSON.parse(await readFile(new URL('tarifs-demo.json', here), 'utf8'));
 const prixForfaitGite = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(forfaitGiteCents / 100);
 const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 await rm(base, { recursive: true, force: true });
@@ -34,7 +34,11 @@ settings.text.quote.deliveryPendingUnit = 'par livraison';
 settings.text.quote.giteEstimate = true;
 settings.text.quote.horseNightUnits = { horse: 'cheval', horses: 'chevaux', night: 'nuit', nights: 'nuits' };
 settings.text.quote.dogNightUnits = { dog: 'chien', dogs: 'chiens', night: 'nuit', nights: 'nuits' };
-settings.text.quote.groupLabels = { stay: 'Séjour', activities: 'Activités équestres' };
+settings.activitesDemo = activitesDemo;
+settings.activitesSansDate = ['forfait_resident'];
+settings.text.quote.groupLabels = { stay: 'Séjour', activities: 'Activités proposées', activityIds: Object.keys(activitesDemo) };
+settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
+for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
 settings.text.quote.balanceDue = 'Solde demandé à J−30';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
@@ -100,7 +104,22 @@ optionForfait.text(`${forfaitGite} · ${prixForfaitGite} / cavalier / séjour`);
 carteForfait.next('p').text(`${prixForfaitGite} / cavalier / séjour`);
 const introActivites = $('#bloc-activites > p.aide').first();
 if (!introActivites.text().includes('faites défiler les photos')) throw Error('Introduction des activités introuvable');
-introActivites.text('Faites défiler les photos pour découvrir les activités équestres proposées.');
+introActivites.text('Faites défiler les photos pour découvrir les activités proposées.');
+$('#bloc-activites > legend').text('Activités proposées');
+$('#equestre-cartes').attr('aria-label', 'Catalogue des activités proposées');
+$('#activites-aide').text('Choisissez vos dates de séjour, puis une activité et le nombre de participants. Indiquez une date pour les activités qui en nécessitent une.');
+$('#bloc-activites .equestre-carte').first().before(carteForfait.closest('.equestre-carte'));
+$('select[data-activite-id]').prepend(optionForfait);
+const illustrationTrottinette = '<svg viewBox="0 0 160 96" width="160" height="96" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="39" cy="74" r="11"/><circle cx="119" cy="74" r="11"/><path d="M39 74h70l-8-53h13m-13 0h-9M57 66h46"/><path d="m68 29-9 13h10l-6 12 16-17H68l5-8"/></svg>';
+for (const [id, item] of Object.entries(activitesDemo)) {
+  const prix = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(item.cents / 100);
+  const fiche = $('<li class="equestre-carte demo-trottinette">').append(
+    $('<div class="demo-trottinette-visuel" aria-hidden="true">').html(illustrationTrottinette),
+    $('<div>').append($('<h3>').text(item.label), $('<p>').text(prix + ' / personne'),
+      $('<button type="button" class="lien" aria-describedby="activites-aide">').attr('data-choisir-activite', id).text('Demander cette activité')));
+  $('#equestre-cartes').append(fiche);
+  $('select[data-activite-id]').append($('<option>').attr('value', id).text(item.label + ' · ' + prix + ' / personne'));
+}
 $('#ajouter-activite').text('Ajouter une activité');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
@@ -108,7 +127,13 @@ $('#enfants-aide').after('<p class="aide" id="chevaux-aide"><strong>Cheval :</st
 $('#chevaux').attr('aria-describedby', 'chevaux-aide');
 $('#chevaux-aide').after($('<p class="aide" id="option-chiens-aide">').append($('<strong>').text('Chien :'), ' ', noteChien.text()));
 noteChien.remove();
-if ($('#bloc-groupe #option-chiens-aide').length !== 1) throw Error('Consigne chiens absente du groupe voyageurs');
+const animaux = $('<fieldset class="demo-animaux"><legend>Chevaux et chiens</legend><div class="demo-animaux-grille"></div></fieldset>');
+const champChevaux = $('#chevaux').closest('.champ');
+if (champChevaux.length !== 1 || champChien.length !== 1) throw Error('Champs chevaux et chiens introuvables');
+animaux.find('.demo-animaux-grille').append(champChevaux, champChien);
+animaux.append($('#chevaux-aide'), $('#option-chiens-aide'));
+$('#bloc-options > .extra-grid').before(animaux);
+if ($('#bloc-options #option-chiens-aide').length !== 1 || $('#bloc-options #chevaux-aide').length !== 1) throw Error('Notes animaux absentes des options');
 $('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
 $('#confirmation-titre').text('Demande simulée');
 $('#confirmation > p').slice(1).remove();
