@@ -29,6 +29,7 @@ Object.assign(settings.text.quote.lines, {
 });
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
+settings.text.quote.dormNightUnits = { bed: 'lit', beds: 'lits', night: 'nuit', nights: 'nuits' };
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
 settings.text.quote.deliveryPendingUnit = 'par livraison';
 settings.text.quote.giteEstimate = true;
