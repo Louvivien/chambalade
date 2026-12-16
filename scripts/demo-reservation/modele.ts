@@ -3,12 +3,48 @@ import donnees from '../../src/generated/reservation.json';
 import { parseReservationConfig } from '../../src/lib/reservation/config';
 import { calculerDevis } from '../../src/lib/reservation/devis';
 import { validerSejour } from '../../src/lib/reservation/disponibilites';
-import { ajouterJours } from '../../src/lib/reservation/dates';
+import { ajouterJours, nuits as nuitsDuSejour } from '../../src/lib/reservation/dates';
 import type { DemandeSejour } from '../../src/lib/reservation/types';
 
 const config = parseReservationConfig(donnees);
 // Démo isolée : ces réponses n'atteignent jamais un serveur.
 const premiere = '2027-05-01', reference = 'DEMO-CHB-0001';
+const taxe = tarifsDemo.taxeSejourRoybon;
+function estimerTaxeRoybon(d: DemandeSejour) {
+  if (d.arrivee < taxe.du || d.depart > taxe.au || config.quote.room_pricing !== 'per_room_night') return undefined;
+  const nbNuits = nuitsDuSejour(d.arrivee, d.depart).length;
+  if (!nbNuits) return undefined;
+  const taxeOccupant = (prixCents: number, places: number) => {
+    if (prixCents < taxe.seuilNuiteeCents * places) return 0;
+    const part = Math.min(taxe.plafondCents, Math.round(prixCents * taxe.tauxPct / (100 * places)));
+    return part + Math.round(part * taxe.departementPct / 100);
+  };
+  const chambres = d.chambres.map(id => ({ capacite: config.units[id].capacity_people, prix: config.prices[config.units[id].price].amount_cents }));
+  const prixLit = config.prices.dortoir.amount_cents;
+  if (chambres.some(x => x.prix === null) || (d.litsDortoir && prixLit === null)) return undefined;
+  // Sans répartition adulte/mineur par chambre, ne chiffrer que si toute répartition possible donne le même total.
+  const montants = new Set<number>();
+  const repartir = (i: number, adultes: number, enfants: number, montant: number) => {
+    if (montants.size > 1) return;
+    if (i === chambres.length) {
+      if (adultes + enfants <= d.litsDortoir) montants.add(montant + adultes * (prixLit === null ? 0 : taxeOccupant(prixLit, 1)));
+      return;
+    }
+    const { capacite, prix } = chambres[i];
+    for (let a = 0; a <= Math.min(adultes, capacite); a++) {
+      for (let e = 0; e <= Math.min(enfants, capacite-a); e++) {
+        if (a+e < 1) continue;
+        repartir(i+1, adultes-a, enfants-e, montant + a * taxeOccupant(prix!, a+e));
+      }
+    }
+  };
+  repartir(0, d.adultes, d.enfants, 0);
+  if (montants.size !== 1) return undefined;
+  const parNuit = [...montants][0];
+  // Un tarif par adulte affiché n'est défendable que pour une chambre ou le dortoir seul.
+  const uniforme = chambres.length + Number(d.litsDortoir > 0) === 1;
+  return { totalCents: parNuit * nbNuits, prixUnitaireCents: uniforme && d.adultes > 0 ? parNuit / d.adultes : null };
+}
 let fournirJeton: ((jeton: string) => void) | undefined;
 window.turnstile = {
   render: (_cible, options) => {
@@ -45,13 +81,12 @@ window.fetch = async (entree, init) => {
   }
   if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
   if (erreurs.length) return Response.json({ erreurs }, { status: 422 });
-  const taxe = tarifsDemo.taxeSejourRoybon;
-  const taxeSejourDemoCents = sejour.arrivee >= taxe.du && sejour.depart <= taxe.au ? taxe.tarifCents : undefined;
+  const taxeSejourDemo = estimerTaxeRoybon(sejour);
   const devis = calculerDevis(config, {
     ...sejour,
     options: { ...autresOptions, courses_roybon, courses_intermarche },
     activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
-  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_roybon', 'courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo, taxeSejourDemoCents });
+  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_roybon', 'courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo, taxeSejourDemo });
   if (avecBagages) {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;

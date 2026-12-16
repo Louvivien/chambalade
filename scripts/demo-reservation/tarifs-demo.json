@@ -13,10 +13,13 @@
     }
   },
   "taxeSejourRoybon": {
-    "tarifCents": 55,
+    "tauxPct": 2,
+    "departementPct": 10,
+    "plafondCents": 160,
+    "seuilNuiteeCents": 100,
     "du": "2027-01-01",
     "au": "2028-01-01",
-    "hypothese": "Auberge collective (type gîte d’étape), sous réserve de validation de la catégorie fiscale du gîte.",
+    "categorie": "Hébergements sans classement ou en attente de classement hors catégories à tarif fixe",
     "source": "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/delta_deliberation_ts_tarif0/records?where=departement%3D%2238%22%20AND%20commune%3D%22347%22"
   }
 }
