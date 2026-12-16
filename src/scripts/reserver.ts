@@ -10,7 +10,7 @@ import { brancherEnvoi } from './envoi';
 import { el, trouver, vider } from './dom';
 
 // Données publiques posées dans la page à la construction : textes du contenu, règles de séjour, clé Turnstile.
-interface Donnees { locale: Langue; text: Record<string, any>; regles: Regles; siteKey: string }
+interface Donnees { locale: Langue; text: Record<string, any>; regles: Regles; siteKey: string; sansDejeunerSurPlace?: boolean }
 const donnees: Donnees = JSON.parse(trouver('reserver-donnees').textContent ?? '{}');
 const { text, regles } = donnees;
 fixerLangue(donnees.locale);
@@ -120,7 +120,7 @@ function afficherRepas() {
       return el('label', { class: 'champ' }, [el('span', {}, [remplir(libelle, { date: dateCourte(jour) })]), input]);
     };
     const fr = donnees.locale === 'fr';
-    ligne.append(case_('dejeuners', fr ? 'Déjeuner sur place · {date} · 15 €' : 'Lunch at the gîte · {date} · €15'));
+    if (!donnees.sansDejeunerSurPlace) ligne.append(case_('dejeuners', fr ? 'Déjeuner sur place · {date} · 15 €' : 'Lunch at the gîte · {date} · €15'));
     ligne.append(case_('piqueniques', fr ? 'Pique-nique à emporter · {date} · 15 €' : 'Takeaway picnic · {date} · €15'));
     ligne.append(case_('diners', jour === etat.depart ? (fr ? 'Dîner du jour du départ · {date} · 20 €' : 'Departure-day dinner · {date} · €20') : (fr ? 'Dîner · {date} · 20 €' : 'Dinner · {date} · €20')));
     zone.append(ligne);

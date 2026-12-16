@@ -16,6 +16,7 @@ if ($('#formulaire').length !== 1 || $('#reserver-donnees').length !== 1) throw 
 $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], meta[name="robots"], meta[name^="twitter:"]').remove();
 const settings = JSON.parse($('#reserver-donnees').text());
 settings.siteKey = 'demonstration-locale';
+settings.sansDejeunerSurPlace = true;
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
@@ -37,7 +38,7 @@ if (petitDejeuner.length !== 1) throw Error('Mention du petit-déjeuner introuva
 petitDejeuner.append('<br>Les serviettes de toilette et de bain ne sont pas comprises, sauf en chambre 3.');
 const introRepas = $('#bloc-repas > p.aide').first();
 if (!introRepas.text().includes('nombre de portions')) throw Error('Introduction des repas introuvable');
-introRepas.text(introRepas.text().replace('nombre de portions', 'nombre de personnes'));
+introRepas.text('Indiquez le nombre de personnes pour chaque repas, à la date souhaitée. Signalez vos allergies en commentaire ci-dessous.');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
 $('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
