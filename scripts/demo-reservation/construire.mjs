@@ -50,7 +50,7 @@ const alimentCheval = $('label[for="option-aliment_cheval"]');
 if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
 serviettes.text(serviettes.text().replace('Location de serviettes de bain', 'Location de serviettes de toilette et de bain').replace('/ serviette de bain', '/ serviette'));
 $('#option-serviettes-aide').text('Serviettes de toilette et de bain déjà comprises en chambre 3.');
-alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet de chez CGP Horsefeed.</small>');
+alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet ou Extra Light de chez CGP Horsefeed.</small>');
 $('#option-aliment_cheval').attr('aria-describedby', 'option-aliment_cheval-aide');
 $('#option-chiens-aide').text('Deux chiens maximum par chambre, aucun chien en dortoir.');
 $('label[for="option-courses_roybon"]').text('Livraison de courses ou de repas du village · gratuite');
