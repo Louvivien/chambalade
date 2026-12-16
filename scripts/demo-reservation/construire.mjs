@@ -69,13 +69,14 @@ introRepas.text('Réservez vos repas au gîte. Indiquez le nombre de personnes p
 const serviettes = $('label[for="option-serviettes"]');
 const alimentCheval = $('label[for="option-aliment_cheval"]');
 if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
-serviettes.html('Location de serviettes · 2 € par serviette<br><small class="aide demo-option-consigne">Serviettes de toilette et/ou de bain.<br>Sélectionnez le nombre de serviettes demandées :</small>');
+serviettes.html('Location de serviettes<br><small class="aide demo-option-consigne">2 € par serviette.<br>Serviettes de toilette et/ou de bain.<br>Sélectionnez le nombre de serviettes demandées :</small>');
 $('#option-serviettes-aide').remove();
 $('#option-serviettes').removeAttr('aria-describedby');
 const chambre3 = $('#fiche-chambre_privee-info');
 if (!chambre3.text().includes(', serviettes fournies.')) throw Error('Descriptif de chambre 3 introuvable');
 chambre3.text(chambre3.text().replace(', serviettes fournies.', '.'));
-alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet ou Extra Light de chez CGP Horsefeed.<br>Nombre de repas demandés :</small>');
+alimentCheval.text('Aliments complémentaires pour cheval');
+alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">5 € par repas.<br>Wafer complet ou Extra Light de chez CGP Horsefeed.<br>Nombre de repas demandés :</small>');
 $('#option-aliment_cheval').attr('aria-describedby', 'option-aliment_cheval-aide');
 const chien = $('#option-chiens');
 const champChien = chien.closest('.champ');
@@ -103,6 +104,10 @@ for (const [id, libelle] of Object.entries(demandesOptions)) {
 }
 $('#bloc-options > .extra-grid').after(autresOptions);
 $('select[data-activite-id] option[value="bagages"]').remove();
+for (const id of ['trec_weekend', 'trec_journee']) {
+  $('[data-choisir-activite="' + id + '"]').closest('.equestre-carte').remove();
+  $('select[data-activite-id] option[value="' + id + '"]').remove();
+}
 const forfaitGite = 'Forfait gîte : location carrière et PTV';
 const carteForfait = $('[data-choisir-activite="forfait_resident"]').closest('.equestre-carte').find('h3');
 const optionForfait = $('select[data-activite-id] option[value="forfait_resident"]');
@@ -150,7 +155,10 @@ $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rie
 $('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée pour 2027 : 2 % du prix de la nuitée hors taxes par occupant, plus la part départementale et dans la limite du plafond local. Les prix affichés sont utilisés comme base HT dans cette démo. Les mineurs ne paient pas la taxe.</p>');
 $('#envoyer').text('Simuler la demande');
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
-$('#bloc-contact legend').text('Coordonnées fictives');
+$('#bloc-contact legend').text('Vos coordonnées');
+$('#bloc-contact label[for="message"]').text('Commentaire');
+$('#bloc-contact #message').attr('placeholder', 'Par exemple : votre cheval, vos habitudes, vos questions à Chambalade.').removeAttr('aria-describedby');
+$('#bloc-contact #message-aide').remove();
 $('#bloc-contact a[href]').removeAttr('href');
 $('#bloc-contact legend').after('<p>N’utilisez aucune donnée personnelle : des coordonnées fictives sont préremplies.</p>');
 $('noscript .pending').remove();

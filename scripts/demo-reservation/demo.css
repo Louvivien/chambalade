@@ -50,3 +50,5 @@
 #bloc-options .demo-options-champs .champ:has(.demo-quantite){grid-template-rows:auto 1fr auto auto}
 #bloc-options .demo-options-champs .champ>.demo-quantite{font-weight:400}
 #bloc-options .demo-options-champs .champ:has(.demo-quantite)>input{grid-row:4}
+
+#bloc-contact #message::placeholder{opacity:1;color:color-mix(in srgb,var(--foret) 78%,white)}
