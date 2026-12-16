@@ -52,3 +52,10 @@
 #bloc-options .demo-options-champs .champ:has(.demo-quantite)>input{grid-row:4}
 
 #bloc-contact #message::placeholder{opacity:1;color:color-mix(in srgb,var(--foret) 78%,white)}
+
+#devis{--demo-devis-texte:.9375rem;--demo-devis-detail:.875rem;font-family:var(--font-texte,system-ui);font-size:var(--demo-devis-texte);line-height:1.42}
+#devis h2,#devis h3,#devis h4{font-family:inherit;line-height:1.3;letter-spacing:normal}
+#devis h2,#devis .devis-total{font-size:1rem;font-weight:700}
+#devis .devis-sejour>h3,#devis .devis-groupe h4{font-size:var(--demo-devis-texte);font-weight:700}
+#devis .devis-lignes li,#devis .devis-lignes .montant{font-size:var(--demo-devis-texte)}
+#devis .detail,#devis .aide,#devis .mention{font-size:var(--demo-devis-detail);line-height:1.42}
