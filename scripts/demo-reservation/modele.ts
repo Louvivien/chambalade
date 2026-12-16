@@ -53,6 +53,8 @@ window.fetch = async (entree, init) => {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;
   }
+  // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
+  devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
   return Response.json({ ok: true, devis, ...(soumission ? { reference } : {}) }, { status: soumission ? 201 : 200 });
 };
 

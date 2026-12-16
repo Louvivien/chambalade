@@ -45,7 +45,7 @@ if (petitDejeuner.length !== 1) throw Error('Mention du petit-déjeuner introuva
 petitDejeuner.append('<br>Les serviettes de toilette et de bain ne sont pas comprises.');
 const introRepas = $('#bloc-repas > p.aide').first();
 if (!introRepas.text().includes('nombre de portions')) throw Error('Introduction des repas introuvable');
-introRepas.text('Indiquez le nombre de personnes pour chaque repas, à la date souhaitée. Signalez vos allergies en commentaire.');
+introRepas.text('Réservez vos repas au gîte. Indiquez le nombre de personnes pour chaque repas à la date souhaitée. Signalez vos allergies en commentaire.');
 const serviettes = $('label[for="option-serviettes"]');
 const alimentCheval = $('label[for="option-aliment_cheval"]');
 if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
