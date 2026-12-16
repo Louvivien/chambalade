@@ -7,7 +7,7 @@ import { el, vider } from './dom';
 
 export interface TextesDevisDom extends TextesDevis {
   total: string; deposit: string; depositUnknown: string; provisional: string; incomplete: string; empty: string;
-  availabilityWarning: string; updating: string; error: string;
+  availabilityWarning: string; updating: string; error: string; balanceDue?: string;
 }
 
 /** Dessine un devis (celui de l’API, jamais un calcul local) dans une zone. */
@@ -27,7 +27,7 @@ export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevis
   if (devis.echeancier) {
     const { pourcentage_acompte: pct, solde_cents: solde, demande_manuelle_le: date } = devis.echeancier;
     const fr = langue() === 'fr';
-    const texte = fr ? `${pct} % à la réservation. Solde demandé manuellement à J−30 (${dateComplete(date)}).`
+    const texte = fr ? `${pct} % à la réservation. ${t.balanceDue ?? 'Solde demandé manuellement à J−30'} (${dateComplete(date)}).`
       : `${pct}% deposit. Balance requested manually 30 days before arrival (${dateComplete(date)}).`;
     const tardif = date < dateParis(new Date());
     zone.append(el('p', { class: 'aide' }, [tardif

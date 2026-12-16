@@ -17,6 +17,8 @@ $('header.site-header, footer.site-footer, script[src^="https:"], link[rel="cano
 const settings = JSON.parse($('#reserver-donnees').text());
 settings.siteKey = 'demonstration-locale';
 settings.regles.premiereNuit = '2027-05-01';
+settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
+settings.text.quote.balanceDue = 'Solde demandé à J−30';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
 $('title').text('Chambalade · Démo réservation');
@@ -26,7 +28,7 @@ $('#reserver-titre').text('Composer mon séjour');
 $('#reserver-titre + div > p').first().text('Choisissez vos dates, votre chambre ou vos lits, puis vos repas et vos options. Le devis se met à jour à chaque choix.');
 const libelleEnfants = $('label[for="enfants"]');
 if (libelleEnfants.length !== 1 || $('#chevaux-aide').length !== 1) throw Error('Libellés voyageurs introuvables');
-libelleEnfants.text('Enfants (mineurs de moins de 18 ans)');
+libelleEnfants.html('Enfants <small class="demo-age">(mineurs de moins de 18 ans)</small>');
 $('#chevaux-aide').remove();
 $('#chevaux').removeAttr('aria-describedby');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
