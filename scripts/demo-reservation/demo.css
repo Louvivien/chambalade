@@ -20,3 +20,15 @@
 #bloc-options .demo-autres-options legend{font-size:1.1rem;margin:0 0 .35rem;padding:0}
 #bloc-options .demo-autres-options .case{display:flex;align-items:flex-start;gap:.65rem;min-height:44px;padding:.4rem 0;font-weight:400}
 #bloc-options .demo-autres-options input[type=checkbox]{flex:0 0 auto;width:1.15rem;height:1.15rem;margin:.1rem 0 0}
+
+/* Les intitulés des repas restent lisibles et les commandes s'empilent sur les petits écrans. */
+#bloc-repas #repas{container-name:repas-demo;container-type:inline-size}
+#bloc-repas .repas-jour>.champ{grid-template-rows:minmax(min-content,1fr) auto;min-width:0}
+#bloc-repas .repas-jour>.champ>span{font-size:.9rem;font-weight:500;line-height:1.35}
+#bloc-repas .repas-jour>.champ>input{box-sizing:border-box}
+@media(min-width:48rem){
+  @container repas-demo (min-width:27rem){
+    #bloc-repas .repas-jour{grid-template-columns:minmax(16.5rem,1.25fr) minmax(0,1fr);column-gap:1.25rem}
+    #bloc-repas .repas-jour>.champ:first-child>span{white-space:nowrap}
+  }
+}
