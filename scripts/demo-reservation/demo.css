@@ -46,3 +46,7 @@
 #bloc-options .demo-options-champs>label,#bloc-options .demo-options-champs .champ>label{font-weight:700}
 #bloc-options .demo-options-champs .champ>small{font-weight:400}
 @media(max-width:39rem){#bloc-options .demo-options-champs{grid-template-columns:minmax(0,1fr)}}
+
+#bloc-options .demo-options-champs .champ:has(.demo-quantite){grid-template-rows:auto 1fr auto auto}
+#bloc-options .demo-options-champs .champ>.demo-quantite{font-weight:400}
+#bloc-options .demo-options-champs .champ:has(.demo-quantite)>input{grid-row:4}

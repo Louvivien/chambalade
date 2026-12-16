@@ -25,11 +25,13 @@ Object.assign(settings.text.quote.lines, {
   courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',
   bagages: 'Transfert de bagages',
   cheval: 'Cheval en paddock, foin compris',
+  serviettes: 'Location de serviettes',
   forfait_resident: 'Forfait gîte : location carrière et PTV',
 });
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
 settings.text.quote.dormNightUnits = { bed: 'lit', beds: 'lits', night: 'nuit', nights: 'nuits' };
+settings.text.quote.extraQuantityUnits = { serviettes: { one: 'serviette', many: 'serviettes' }, aliment_cheval: { one: 'repas', many: 'repas' } };
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
 settings.text.quote.deliveryPendingUnit = 'par livraison';
 settings.text.quote.giteEstimate = true;
@@ -134,6 +136,8 @@ $('#chevaux').attr('aria-describedby', 'chevaux-aide');
 champChevaux.find('label').after('<small class="aide" id="chevaux-aide">10 € par cheval et par nuit, paddock et foin compris.<br>Si vous venez avec un cheval entier, précisez-le en commentaire.</small>');
 champChien.find('label').after(noteChien);
 optionGrille.addClass('demo-options-champs').append(champChevaux, champChien, champAliment, champServiettes);
+$('#chevaux-aide').after('<label class="aide demo-quantite" for="chevaux">Nombre de chevaux :</label>');
+$('#option-chiens-aide').after('<label class="aide demo-quantite" for="option-chiens">Nombre de chiens :</label>');
 if ($('#bloc-options #option-chiens-aide').length !== 1 || $('#bloc-options #chevaux-aide').length !== 1) throw Error('Notes animaux absentes des options');
 $('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
 $('#confirmation-titre').text('Demande simulée');
