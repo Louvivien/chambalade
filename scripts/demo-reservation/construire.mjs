@@ -19,7 +19,7 @@ settings.siteKey = 'demonstration-locale';
 settings.sansDejeunerSurPlace = true;
 settings.plafondsOptionsDemo = { courses_roybon: 30, courses_intermarche: 30, courses_superu: 2 };
 Object.assign(settings.text.quote.lines, {
-  courses_roybon: 'Livraison de courses ou de repas (Commerce de Roybon)',
+  courses_roybon: 'Livraison de courses ou de repas (Commerces de Roybon)',
   courses_intermarche: 'Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux)',
   bagages: 'Transfert de bagages',
 });
@@ -58,7 +58,7 @@ chambre3.text(chambre3.text().replace(', serviettes fournies.', '.'));
 alimentCheval.after('<small class="aide" id="option-aliment_cheval-aide">Wafer complet ou Extra Light de chez CGP Horsefeed.</small>');
 $('#option-aliment_cheval').attr('aria-describedby', 'option-aliment_cheval-aide');
 $('#option-chiens-aide').text('Deux chiens maximum par chambre, aucun chien en dortoir.');
-$('label[for="option-courses_roybon"]').text('Livraison de courses ou de repas (Commerce de Roybon) · gratuite');
+$('label[for="option-courses_roybon"]').text('Livraison de courses ou de repas (Commerces de Roybon) · gratuite');
 $('label[for="option-courses_intermarche"]').text('Livraison de courses ou de repas (Saint-Étienne-de-Saint-Geoirs ou Saint-Siméon-de-Bressieux) · 10 € / livraison');
 $('label[for="option-courses_superu"]').text('Transfert de bagages');
 $('label[for="option-courses_superu"]').after('<small class="aide" id="option-bagages-aide">5 € de prise en charge + frais kilométriques. Précisez les lieux de transfert en commentaire (aller et retour, si besoin).</small>');
