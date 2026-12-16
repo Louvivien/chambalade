@@ -67,6 +67,7 @@ $('select[data-activite-id] option[value="bagages"]').remove();
 $('#ajouter-activite').text('Ajouter une activité');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
+$('#enfants-aide').append('<br>Si vous venez avec un cheval entier, précisez-le en commentaire.');
 $('.opening').text('Disponibilités fictives à partir du 1er mai 2027.');
 $('#confirmation-titre').text('Demande simulée');
 $('#confirmation > p').slice(1).remove();
