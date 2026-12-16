@@ -24,6 +24,11 @@ $('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equi
 $('h1#reserver-titre').before(await readFile(new URL('bandeau.html', here), 'utf8'));
 $('#reserver-titre').text('Composer mon séjour');
 $('#reserver-titre + div > p').first().text('Choisissez vos dates, votre chambre ou vos lits, puis vos repas et vos options. Le devis se met à jour à chaque choix.');
+const libelleEnfants = $('label[for="enfants"]');
+if (libelleEnfants.length !== 1 || $('#chevaux-aide').length !== 1) throw Error('Libellés voyageurs introuvables');
+libelleEnfants.text('Enfants (mineurs de moins de 18 ans)');
+$('#chevaux-aide').remove();
+$('#chevaux').removeAttr('aria-describedby');
 $('#enfants-aide').text('Dans cette démo, les enfants comptent dans le nombre de voyageurs.');
 $('.opening').text('Disponibilités fictives du 1er avril au 31 mai 2027.');
 $('#confirmation-titre').text('Demande simulée');
