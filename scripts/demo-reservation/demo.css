@@ -59,3 +59,10 @@
 #devis .devis-sejour>h3,#devis .devis-groupe h4{font-size:var(--demo-devis-texte);font-weight:700}
 #devis .devis-lignes li,#devis .devis-lignes .montant{font-size:var(--demo-devis-texte)}
 #devis .detail,#devis .aide,#devis .mention{font-size:var(--demo-devis-detail);line-height:1.42}
+
+/* Démo : même hiérarchie typographique d'un bloc à l'autre. */
+.reserver #reserver-titre{font-size:clamp(2rem,4vw,3rem);line-height:1.12}
+.reserver .formulaire>.bloc>legend{font-size:clamp(1.22rem,1.8vw,1.5rem);line-height:1.25}
+.reserver .formulaire .champ>label,.reserver .formulaire>.bloc input,.reserver .formulaire>.bloc textarea,.reserver .formulaire>.bloc select{font-size:1rem}
+.reserver .formulaire .champ>label.aide,.reserver .formulaire .champ label>.aide{font-size:.875rem}
+.reserver #bloc-activites .equestre-carte h3{font-size:1rem;line-height:1.3}
