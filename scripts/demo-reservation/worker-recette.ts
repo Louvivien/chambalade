@@ -83,7 +83,7 @@ export default {async fetch(req,env){
     success_url:u.origin+'/recette-stripe/api/retour?dossier='+id+'&session_id={CHECKOUT_SESSION_ID}',
     cancel_url:u.origin+'/recette-stripe/paiement/?dossier='+id+'&annule=1',
    });
-   const s=await stripe(env,'',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','idempotency-key':'chambalade-recette-'+id},body:params});
+   const s=await stripe(env,'',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','idempotency-key':'chambalade-recette-'+id},body:params.toString()});
    if(!verifierSession(s,d)||s.status!=='open'||s.payment_status!=='unpaid')throw Error('Inconsistent sandbox session');
    const url=new URL(s.url);
    if(url.origin!=='https://checkout.stripe.com'||url.username||url.password||!['/c/pay/'+s.id,'/g/pay/'+s.id].includes(url.pathname))throw Error('Unexpected checkout URL');
@@ -103,6 +103,6 @@ export default {async fetch(req,env){
    return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/tableau/?dossier='+id}});
   }
   return reply({message:'Page introuvable.'},404);
- }catch(e){const code=String(e instanceof Error?e.message:'');return reply({message:'Le bac à sable n’a pas confirmé cette action.',diagnostic:code.startsWith('stripe:')?code:code==='Conflicting session'?'session_conflit':code==='Inconsistent sandbox session'?'session_incoherente':code==='Unexpected checkout URL'?'url_inattendue':'serveur'},422);}
+ }catch(e){const code=String(e instanceof Error?e.message:'');return reply({message:'Le bac à sable n’a pas confirmé cette action.',diagnostic:code.startsWith('stripe:')?code:code==='Conflicting session'?'session_conflit':code==='Inconsistent sandbox session'?'session_incoherente':code==='Unexpected checkout URL'?'url_inattendue':code.replace(/[^a-zA-Z0-9 ._:()-]/g,'').slice(0,100)||'serveur'},422);}
 }};
 
