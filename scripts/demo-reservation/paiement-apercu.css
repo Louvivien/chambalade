@@ -33,7 +33,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #84491f;outline-offset:3p
 .choices{max-width:34rem}
 .choices form+form{margin-top:.65rem}
 .amount{font-size:2rem;color:var(--foret);margin:0 0 1rem}
-@media(max-width:670px){.layout{grid-template-columns:1fr}.recap{grid-row:1}}
+@media(max-width:670px){.layout{grid-template-columns:minmax(0,1fr)}.layout>.recap{grid-row:1}}
 
 .choices>button{margin-bottom:.55rem}.recette p{overflow-wrap:anywhere}dl>div:first-child{flex-wrap:wrap}a{overflow-wrap:anywhere}.pay>a{display:inline-block;margin-top:.7rem}
 
@@ -52,7 +52,11 @@ a:focus-visible,button:focus-visible{outline:2px solid #84491f;outline-offset:3p
 
 .regles-paiement{margin:1rem 0}.regles-paiement ul{margin:.5rem 0 0;padding-inline-start:1.2rem}.regles-paiement li+li{margin-top:.4rem}
 
-.liste-dossiers,.fiche-dossier{display:grid;gap:1rem;margin:1rem 0}.liste-dossiers .bouton-lien{margin-top:.7rem}.fiche-dossier dl>div{align-items:flex-start}.fiche-dossier dt{min-width:0;overflow-wrap:anywhere}.fiche-dossier dd{text-align:right;white-space:normal}.fiche-dossier>.recap{grid-row:auto}
+.liste-dossiers,.fiche-dossier{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:1rem 0}.liste-dossiers .bouton-lien{margin-top:.7rem}
+.liste-dossiers dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:baseline;gap:.45rem 1rem}
+.liste-dossiers dt,.liste-dossiers dd{min-width:0;overflow-wrap:anywhere}
+.liste-dossiers dd{text-align:right;white-space:normal}
+@media(max-width:670px){.liste-dossiers .bouton-lien{display:flex;width:100%;justify-content:center}.liste-dossiers .dossier-statut{max-width:100%;white-space:normal}}.fiche-dossier dl>div{align-items:flex-start}.fiche-dossier dt{min-width:0;overflow-wrap:anywhere}.fiche-dossier dd{text-align:right;white-space:normal}.fiche-dossier>.recap{grid-row:auto}
 
 .dashboard-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem;margin:1.25rem 0}
 .dashboard-total{display:flex;flex-direction:column;justify-content:space-between;gap:.45rem}
