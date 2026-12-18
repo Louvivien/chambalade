@@ -187,9 +187,9 @@ export default {async fetch(req,env){
    const chemin='$.notificationRecette.'+type;
    const courantEnvoi=async()=>db.prepare('SELECT json_extract(details_json, ?) AS notification FROM dossiers_recette WHERE id = ?').bind(chemin,id).first();
    const claim=async()=>db.prepare(
-    'UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=? AND json_extract(details_json, ?) IS NULL AND paye>0'
+    "UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=? AND paye>0 AND (json_extract(details_json, ?) IS NULL OR (json_extract(details_json, ?)='non_confirme' AND json_extract(details_json, ?)>?))"
     +(type==='solde'?' AND total>paye+COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0)':'')
-   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin).run();
+   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin,chemin+'.etat',chemin+'.horodatage',new Date(Date.now()-1800000).toISOString()).run();
    const garde=await claim();
    if(garde.meta.changes!==1){
     const val=await courantEnvoi();
@@ -201,9 +201,10 @@ export default {async fetch(req,env){
     const code=await transmettreRecette(cfg,id,m);
     await ecrire({etat:'accepte',code});
     return reply({statut:'accepte'});
-   }catch{
+   }catch(e){
+    const diagnostic=/^RESEND_HTTP_\d{3}$/.test(e?.message??'')?e.message:e?.name==='TypeError'?'TRANSPORT_TYPE_ERROR':'TRANSPORT_NON_CONFIRME';
     await ecrire({etat:'non_confirme'}).catch(()=>{});
-    return reply({statut:'non_confirme',message:'Vérifiez Resend avant toute nouvelle tentative.'},502);
+    return reply({statut:'non_confirme',diagnostic,message:'Vérifiez Resend avant toute nouvelle tentative.'},502);
    }
   }
 
