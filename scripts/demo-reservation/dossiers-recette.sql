@@ -6,3 +6,11 @@ CREATE TABLE dossiers_recette (
  paye INTEGER NOT NULL DEFAULT 0 CHECK(paye=0 OR paye=versement),
  cree TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+CREATE TABLE IF NOT EXISTS soldes_recette (
+ id TEXT PRIMARY KEY REFERENCES dossiers_recette(id),
+ session_id TEXT UNIQUE,
+ payment_intent_id TEXT UNIQUE,
+ paye INTEGER NOT NULL DEFAULT 0 CHECK(paye>=0),
+ cree TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

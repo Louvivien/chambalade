@@ -9,7 +9,9 @@ const stripeOrigin='https://api.stripe.com/v1/checkout/sessions';
 const headers={'cache-control':'private, no-store','x-robots-tag':'noindex,nofollow','referrer-policy':'no-referrer'};
 const reply=(body,status=200)=>Response.json(body,{status,headers});
 const jour=(now)=> new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(now);
-const courant=(d)=>({id:d.id,arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:d.paye,solde:d.total-d.paye,echeance:d.echeance});
+const paiementTotal=d=>d.paye+(d.solde_paye??0);
+const courant=(d)=>({id:d.id,arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
+const selectDossiers='SELECT d.*, COALESCE(s.paye,0) AS solde_paye, s.session_id AS solde_session_id, s.cree AS solde_cree FROM dossiers_recette d LEFT JOIN soldes_recette s ON s.id = d.id';
 export function verifierSession(s,d){
  return s?.object==='checkout.session'&&s.livemode===false&&s.mode==='payment'&&
   sessionRe.test(s.id)&&s.client_reference_id===d.id&&s.amount_total===d.versement&&s.currency==='eur';
@@ -39,7 +41,7 @@ export default {async fetch(req,env){
     return new Response(html,{headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':csp.includes('connect-src')?csp.replace("connect-src 'none'","connect-src 'self'"):csp+"; connect-src 'self'"}});
  }
  const db=env.DB_RECETTE, route=u.pathname.slice('/recette-stripe/api/'.length);
- const trouver=async id=>uuid.test(id)?db.prepare('SELECT * FROM dossiers_recette WHERE id = ?').bind(id).first():null;
+ const trouver=async id=>uuid.test(id)?db.prepare(selectDossiers+' WHERE d.id = ?').bind(id).first():null;
  try{
   if(req.method==='POST'&&(req.headers.get('origin')!==u.origin||req.headers.get('sec-fetch-site')==='cross-site'))return reply({message:'Origine non autorisée.'},403);
   if(req.method==='POST'&&route==='dossiers'){
@@ -66,40 +68,59 @@ export default {async fetch(req,env){
    return reply({id,total,versement,echeance},201);
   }
   if(req.method==='GET'&&route==='dossiers'){
-   const rows=await db.prepare('SELECT * FROM dossiers_recette ORDER BY cree DESC LIMIT 50').all();
+   const rows=await db.prepare(selectDossiers+' ORDER BY d.cree DESC LIMIT 50').all();
    return reply({dossiers:rows.results.map(courant)});
   }
   const id=u.searchParams.get('dossier')??'';
   const d=await trouver(id);if(!d)return reply({message:'Dossier de test introuvable.'},404);
   if(req.method==='GET'&&route==='dossier')return reply({...courant(d),details:d.details_json?JSON.parse(d.details_json):null});
+
+  const phase=u.searchParams.get('type')??'initial';
+  if(!['initial','solde'].includes(phase))return reply({message:'Type de règlement inconnu.'},422);
+  const solde=phase==='solde';
+  const montant=solde?d.total-d.versement:d.versement;
+  if(solde&&(d.paye!==d.versement||montant<50))return reply({message:'Il n’y a pas de solde payable sur ce dossier.'},409);
+  const attendu={id,versement:montant};
   if(req.method==='POST'&&route==='demarrer'){
-   if(d.paye||Date.now()-Date.parse(d.cree)>12*60*60*1000)return reply({message:'Dossier réglé ou expiré.'},409);
+   if(solde?d.solde_paye>0:d.paye>0)return reply({message:'Ce règlement est déjà effectué.'},409);
+   let cree=d.cree;
+   if(solde){
+    await db.prepare('INSERT OR IGNORE INTO soldes_recette (id) VALUES (?)').bind(id).run();
+    const ligne=await db.prepare('SELECT cree,paye FROM soldes_recette WHERE id = ?').bind(id).first();
+    if(ligne.paye)return reply({message:'Ce règlement est déjà effectué.'},409);
+    cree=ligne.cree;
+   }
+   if(Date.now()-Date.parse(cree)>12*60*60*1000)return reply({message:'La session de test a expiré.'},409);
    const params=new URLSearchParams({
     mode:'payment','allowed_payment_method_types[0]':'card', client_reference_id:id,
-    'line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':String(d.versement),
-    'line_items[0][price_data][product_data][name]':'Chambalade · Paiement de test','line_items[0][quantity]':'1',
+    'line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':String(montant),
+    'line_items[0][price_data][product_data][name]':solde?'Chambalade · Solde de test':'Chambalade · Paiement de test','line_items[0][quantity]':'1',
     'branding_settings[display_name]':'Chambalade','branding_settings[background_color]':'#f7f2e9',
     'branding_settings[button_color]':'#394c34','branding_settings[border_style]':'rounded',
-    success_url:u.origin+'/recette-stripe/api/retour?dossier='+id+'&session_id={CHECKOUT_SESSION_ID}',
-    cancel_url:u.origin+'/recette-stripe/paiement/?dossier='+id+'&annule=1',
+    success_url:u.origin+'/recette-stripe/api/retour?dossier='+id+(solde?'&type=solde':'')+'&session_id={CHECKOUT_SESSION_ID}',
+    cancel_url:u.origin+'/recette-stripe/paiement/?dossier='+id+(solde?'&type=solde':'')+'&annule=1',
    });
-   const s=await stripe(env,'',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','idempotency-key':'chambalade-recette-'+id},body:params.toString()});
-   if(!verifierSession(s,d)||s.status!=='open'||s.payment_status!=='unpaid')throw Error('Inconsistent sandbox session');
+   // L’ancienne clé reste utilisée pour le premier paiement ; le solde en a une distincte.
+   const cle=solde?'chambalade-recette-solde-'+id:'chambalade-recette-'+id;
+   const s=await stripe(env,'',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','idempotency-key':cle},body:params.toString()});
+   if(!verifierSession(s,attendu)||s.status!=='open'||s.payment_status!=='unpaid')throw Error('Inconsistent sandbox session');
    const url=new URL(s.url);
    if(url.origin!=='https://checkout.stripe.com'||url.username||url.password||!['/c/pay/'+s.id,'/g/pay/'+s.id].includes(url.pathname))throw Error('Unexpected checkout URL');
-   const r=await db.prepare('UPDATE dossiers_recette SET session_id = ? WHERE id = ? AND (session_id IS NULL OR session_id = ?) AND paye = 0').bind(s.id,id,s.id).run();
+   const table=solde?'soldes_recette':'dossiers_recette';
+   const r=await db.prepare('UPDATE '+table+' SET session_id = ? WHERE id = ? AND (session_id IS NULL OR session_id = ?) AND paye = 0').bind(s.id,id,s.id).run();
    if(r.meta.changes!==1)throw Error('Conflicting session');
    return reply({checkout:url.href});
   }
   if(req.method==='GET'&&route==='retour'){
    const sid=u.searchParams.get('session_id')??'';
-   if(!sessionRe.test(sid)||d.session_id!==sid)return reply({message:'Retour inconnu.'},409);
+   if(!sessionRe.test(sid)||(solde?d.solde_session_id:d.session_id)!==sid)return reply({message:'Retour inconnu.'},409);
    const s=await stripe(env,'/'+sid+'?expand%5B%5D=payment_intent');
    const p=s.payment_intent;
-   if(!verifierSession(s,d)||s.id!==sid||s.status!=='complete'||s.payment_status!=='paid'||
+   if(!verifierSession(s,attendu)||s.id!==sid||s.status!=='complete'||s.payment_status!=='paid'||
      p?.object!=='payment_intent'||p.livemode!==false||p.status!=='succeeded'||p.currency!=='eur'||
-     p.amount!==d.versement||p.amount_received!==d.versement||!/^pi_[a-zA-Z0-9]{6,160}$/.test(p.id))return reply({message:'Aucun paiement confirmé.'},409);
-   await db.prepare('UPDATE dossiers_recette SET paye = versement, payment_intent_id = ? WHERE id = ? AND session_id = ? AND paye = 0').bind(p.id,id,sid).run();
+     p.amount!==montant||p.amount_received!==montant||!/^pi_[a-zA-Z0-9]{6,160}$/.test(p.id))return reply({message:'Aucun paiement confirmé.'},409);
+   if(solde)await db.prepare('UPDATE soldes_recette SET paye = ?, payment_intent_id = ? WHERE id = ? AND session_id = ? AND paye = 0').bind(montant,p.id,id,sid).run();
+   else await db.prepare('UPDATE dossiers_recette SET paye = versement, payment_intent_id = ? WHERE id = ? AND session_id = ? AND paye = 0').bind(p.id,id,sid).run();
    return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/confirmation/?dossier='+id}});
   }
   return reply({message:'Page introuvable.'},404);

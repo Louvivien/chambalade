@@ -24,6 +24,32 @@ const postes={
  initiation_carriere:'Initiation en carrière',initiation_balade:'Initiation en balade',balade:'Balade encadrée',rando_journee:'Randonnée à cheval',
  trottinette_1h:'Trottinette électrique · 1 h',trottinette_2h:'Trottinette électrique · 2 h',trec_journee:'Journée TREC',trec_weekend:'Week-end TREC',
 };
+
+const prenomsTest=['Camille','Sacha','Lou','Noa','Charlie','Alix','Robin','Sam','Dorian','Nora','Ariel','Morgan'];
+const famillesTest=['Exemple','Démo','Échantillon','Fictif'];
+function nomDossier(d){
+ const a=parseInt(d.id.slice(0,8),16);
+ return prenomsTest[a%prenomsTest.length]+' '+famillesTest[Math.floor(a/prenomsTest.length)%famillesTest.length];
+}
+function urlPaiement(d,solde){
+ return '/recette-stripe/paiement/?dossier='+encodeURIComponent(d.id)+(solde?'&type=solde':'');
+}
+function partagePaiement(d){
+ const solde=d.initialPaye>0;
+ const montant=solde?d.solde:d.versement;
+ const bloc=elt('section','','panel partage-paiement');
+ const copie=elt('button',solde?'Copier le lien du solde':'Copier le lien de paiement');
+ const retour=elt('p','','note'); retour.setAttribute('role','status');
+ const url=new URL(urlPaiement(d,solde),location.origin).href;
+ const champ=elt('input'); champ.setAttribute('type','url');champ.readOnly=true;champ.value=url;
+ champ.setAttribute('aria-label','Lien de paiement à partager');champ.hidden=true;
+ bloc.append(elt('h2','Lien de paiement'),elt('p',(solde?'Solde : ':'À régler : ')+eur(montant)+(solde&&d.echeance?' · Échéance le '+df(d.echeance):'')),copie,champ,retour,elt('p','Lien de test uniquement. Rien n’est envoyé automatiquement depuis ce bouton.','note'));
+ copie.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(url);retour.textContent='Lien copié. Tu peux le coller dans ton message.';}
+  catch{champ.hidden=false;champ.focus();champ.select();retour.textContent='Copie le lien affiché.';}
+ });
+ return bloc;
+}
 function statutDossier(d){return d.paye===0?'Paiement en attente':d.solde===0?'Réglé intégralement':'Acompte encaissé'}
 function detailsDossier(d){
  const row=recap(d,true), fiche=elt('div','','fiche-dossier');
@@ -49,6 +75,7 @@ function detailsDossier(d){
   }
   prix.append(lignes);fiche.append(prix);
  }
+ if(d.solde>0)fiche.append(partagePaiement(d));
  if(d.paye)fiche.append(a('/recette-stripe/confirmation/?dossier='+d.id,'Voir la confirmation côté client'));
  return fiche;
 }
@@ -58,7 +85,9 @@ function recap(d,dashboard){
  dt(infos,'Total',eur(d.total)); dt(infos,dashboard?'Encaissé dans Stripe Sandbox':'À régler maintenant',eur(dashboard?d.paye:d.versement));
  dt(infos,'Solde restant',eur(dashboard?d.solde:d.total-d.versement));
  if(dashboard && id){dt(infos,'Statut du paiement',statutDossier(d));if(d.solde && d.versement<d.total && d.echeance)dt(infos,'Date du solde',df(d.echeance));}
- recap.append(elt('h2','Dossier '+d.id.slice(0,8).toUpperCase()),infos);
+ recap.append(elt('h2',dashboard?nomDossier(d):'Dossier '+d.id.slice(0,8).toUpperCase()));
+ if(dashboard)recap.append(elt('p','Nom fictif · Réf. '+d.id.slice(0,8).toUpperCase(),'note dossier-reference'));
+ recap.append(infos);
  return recap;
 }
 
@@ -156,17 +185,19 @@ async function afficher(){
   }
  } else {
   const d=await charger('dossier?dossier='+encodeURIComponent(id));
-  if(d.paye){location.replace('/recette-stripe/confirmation/?dossier='+d.id);return;}
-  p.append(elt('h1',d.versement===d.total?'Régler votre séjour':'Régler votre acompte'));
+  const solde=new URL(location.href).searchParams.get('type')==='solde';
+  if(solde&&!d.initialPaye){location.replace(urlPaiement(d,false));return;}
+  if(solde?d.solde===0:d.initialPaye>0){location.replace('/recette-stripe/confirmation/?dossier='+d.id);return;}
+  p.append(elt('h1',solde?'Régler votre solde':d.versement===d.total?'Régler votre séjour':'Régler votre acompte'));
   if(new URL(location.href).searchParams.has('annule'))p.append(elt('p','Le paiement a été interrompu. Vous pouvez réessayer depuis cette page.','lead'));
   const grille=elt('div','','layout'), actions=elt('section','','panel pay'), btn=elt('button','Continuer vers le paiement Stripe');
   actions.append(elt('h2','Paiement sécurisé de test'));
-  if(!d.paye){
+  if(solde?d.solde>0:!d.initialPaye){
    actions.append(elt('p','Le formulaire Stripe propose la carte bancaire, et Apple Pay ou Google Pay sur les appareils compatibles.'),btn,
     elt('p','Carte fictive : 4242 4242 4242 4242 · Date future · CVC 123','note'),
     elt('p','N’utilisez cette carte que si Stripe indique que vous êtes en mode test. Apple Pay et Google Pay utilisent le portefeuille de votre appareil.','note'));
    btn.addEventListener('click',async()=>{btn.disabled=true;try{
-    const r=await charger('demarrer?dossier='+encodeURIComponent(id),{method:'POST'});
+    const r=await charger('demarrer?dossier='+encodeURIComponent(id)+(solde?'&type=solde':''),{method:'POST'});
     location.assign(r.checkout);
    }catch(e){actions.append(elt('p',e.message));btn.disabled=false}});
   }
@@ -176,7 +207,11 @@ async function afficher(){
     elt('li','Plus de 30 jours avant l’arrivée : acompte de 25 %. Un lien est envoyé 30 jours avant l’arrivée pour régler le solde, sans prélèvement automatique.'),
     elt('li','30 jours ou moins avant l’arrivée : paiement intégral à la réservation.'));
   rappel.append(elt('h2','Règles de paiement'),regles);
-  grille.append(actions,recap(d,false));
+  if(solde){
+   const rec=elt('section','','panel recap'), infos=elt('dl');
+   dt(infos,'Total du séjour',eur(d.total));dt(infos,'Déjà réglé',eur(d.paye));dt(infos,'Solde à régler',eur(d.solde));dt(infos,'Échéance',df(d.echeance));
+   rec.append(elt('h2','Votre paiement'),infos);grille.append(actions,rec);
+  }else grille.append(actions,recap(d,false));
   p.append(grille,rappel);
  }
  p.append(a('/recette-stripe/','Revenir au formulaire de test'));

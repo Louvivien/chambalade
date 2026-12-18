@@ -66,3 +66,5 @@ a:focus-visible,button:focus-visible{outline:2px solid #84491f;outline-offset:3p
 .dashboard-filtres label{font-weight:650}
 .dashboard-select{max-width:100%;font:inherit;min-height:44px;background:#fffdf8;color:var(--encre);border:1px solid var(--trait);border-radius:.55rem;padding:.4rem .65rem}
 .dossier-statut{margin:0 0 .45rem}
+
+.dossier-reference{margin:-.2rem 0 .45rem}.partage-paiement input{width:100%;margin-top:.7rem;padding:.65rem;font:inherit;border:1px solid var(--trait);border-radius:.5rem}.partage-paiement button{width:auto;max-width:100%}
