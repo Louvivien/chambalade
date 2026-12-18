@@ -20,7 +20,7 @@ export async function transmettreRecette(config, dossier, message, transport = (
   if (!destinataire || !/^[a-f0-9-]{36}$/.test(dossier)) throw Error('Envoi de recette invalide.');
   const r = await transport('https://api.resend.com/emails', {
     method: 'POST',
-    redirect: 'error',
+    redirect: 'manual',
     headers: {
       authorization: 'Bearer ' + config.cle,
       'content-type': 'application/json',
