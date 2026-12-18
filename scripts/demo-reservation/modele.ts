@@ -106,7 +106,7 @@ window.fetch = async (entree, init) => {
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
 
   if (!soumission) return Response.json({ ok: true, devis });
-  const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sejour)});
+  const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sejour,aliasRecette:{prenom:body.contact?.prenom,nom:body.contact?.nom}})});
   const result=await rep.json();
   if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??''))return Response.json({erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:422});
   location.assign('/recette-stripe/paiement/?dossier='+result.id);

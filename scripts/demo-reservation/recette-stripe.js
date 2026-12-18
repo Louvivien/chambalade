@@ -28,7 +28,12 @@ const postes={
 
 const prenomsTest=['Camille','Sacha','Lou','Noa','Charlie','Alix','Robin','Sam','Dorian','Nora','Ariel','Morgan'];
 const famillesTest=['Exemple','Démo','Échantillon','Fictif'];
+
+function nomPublic(d){
+ return typeof d.nomTest==='string' && d.nomTest ? d.nomTest : '';
+}
 function nomDossier(d){
+ const alias=nomPublic(d);if(alias)return alias;
  const a=parseInt(d.id.slice(0,8),16);
  return prenomsTest[a%prenomsTest.length]+' '+famillesTest[Math.floor(a/prenomsTest.length)%famillesTest.length];
 }
@@ -147,7 +152,7 @@ function recap(d,dashboard){
  dt(infos,'Solde restant',eur(dashboard?d.solde:d.total-d.versement));
  if(dashboard && id){dt(infos,'Statut du paiement',statutDossier(d));if(d.solde && d.versement<d.total && d.echeance)dt(infos,'Date du solde',df(d.echeance));}
  recap.append(elt('h2',dashboard?nomDossier(d):'Dossier '+d.id.slice(0,8).toUpperCase()));
- if(dashboard)recap.append(elt('p','Nom fictif · Réf. '+d.id.slice(0,8).toUpperCase(),'note dossier-reference'));
+ if(dashboard)recap.append(elt('p',(nomPublic(d)?'Nom saisi pour le test':'Nom fictif attribué')+' · Réf. '+d.id.slice(0,8).toUpperCase(),'note dossier-reference'));
  recap.append(infos);
  return recap;
 }

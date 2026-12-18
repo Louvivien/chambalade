@@ -159,12 +159,14 @@ $('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée p
 $('#envoyer').text('Continuer vers le paiement de test');
 $('#envoyer').before('<section class="demo" aria-label="Règles de paiement"><strong>Règles de paiement</strong><ul><li><strong>Plus de 30 jours avant l’arrivée :</strong> 25 % à la réservation. Le lien pour régler le solde est envoyé 30 jours avant l’arrivée, sans prélèvement automatique.</li><li><strong>30 jours ou moins :</strong> la totalité est réglée à la réservation.</li></ul></section>');
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
-$('#bloc-contact legend').text('Vos coordonnées');
+$('#bloc-contact legend').text('Coordonnées fictives');
+$('#bloc-contact label[for="nom"]').text('Nom de test (public)');
+$('#bloc-contact label[for="prenom"]').text('Prénom de test (public)');
 $('#bloc-contact label[for="message"]').text('Commentaire');
 $('#bloc-contact #message').attr('placeholder', 'Par exemple : votre cheval, vos habitudes, vos allergies, vos questions à Chambalade.').removeAttr('aria-describedby');
 $('#bloc-contact #message-aide').remove();
 $('#bloc-contact a[href]').removeAttr('href');
-$('#bloc-contact legend').after('<p>N’utilisez aucune donnée personnelle : des coordonnées fictives sont préremplies.</p>');
+$('#bloc-contact legend').after('<p>Pour la démo, utilisez un nom fictif. Le prénom et le nom de test seront visibles par tous dans le tableau de bord public. L’e-mail, le téléphone et le commentaire ne sont pas transmis au serveur de réservation.</p>');
 $('noscript .pending').remove();
 const app = $('script[type="module"][src]').last();
 if (!app.length) throw Error('Module du formulaire introuvable');

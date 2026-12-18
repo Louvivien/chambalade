@@ -11,7 +11,10 @@ const headers={'cache-control':'private, no-store','x-robots-tag':'noindex,nofol
 const reply=(body,status=200)=>Response.json(body,{status,headers});
 const jour=(now)=> new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(now);
 const paiementTotal=d=>d.paye+(d.solde_paye??0);
-const courant=(d)=>({id:d.id,arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
+const aliasPublic=(d)=>{try{return JSON.parse(d.details_json??'null')?.nomTest??null;}catch{return null;}};
+const partieAlias=(val)=>typeof val==='string'&&val.length<=100?val.normalize('NFC').trim().replace(/ +/g,' '):'';
+const nomAlias=/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{0,59}$/u;
+const courant=(d)=>({id:d.id,nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
 const selectDossiers='SELECT d.*, COALESCE(s.paye,0) AS solde_paye, s.payment_intent_id AS solde_payment_intent_id, s.session_id AS solde_session_id, s.cree AS solde_cree FROM dossiers_recette d LEFT JOIN soldes_recette s ON s.id = d.id';
 export function verifierSession(s,d){
  return s?.object==='checkout.session'&&s.livemode===false&&s.mode==='payment'&&
@@ -56,7 +59,11 @@ export default {async fetch(req,env){
   if(gestion&&req.method==='POST'&&route!=='remboursements')return reply({message:'Utilisez l’aperçu de réservation.'},405);
   if(req.method==='POST'&&route==='dossiers'){
    const raw=await req.text();if(raw.length>16000)return reply({message:'Demande trop longue.'},413);
-   const p=sejourSchema.safeParse(JSON.parse(raw));if(!p.success)return reply({message:'Séjour non reconnu en recette.'},422);
+   const donnees=JSON.parse(raw);
+   const alias=donnees?.aliasRecette;
+   const nom=partieAlias(alias?.nom), prenom=partieAlias(alias?.prenom);
+   if(alias!==undefined&&(!nomAlias.test(nom)||!nomAlias.test(prenom)))return reply({message:'Saisissez un prénom et un nom fictifs, sans e-mail ni numéro.'},422);
+   const p=sejourSchema.safeParse(donnees);if(!p.success)return reply({message:'Séjour non reconnu en recette.'},422);
    const {devis,erreurs}=devisRecette(p.data);
    if(erreurs.length||!devis?.complet||!Number.isSafeInteger(devis.total_cents))return reply({message:'Une option reste à confirmer.',erreurs},422);
    const echeance=ajouterJours(p.data.arrivee,-30),total=devis.total_cents;
@@ -65,6 +72,7 @@ export default {async fetch(req,env){
    const id=crypto.randomUUID();
    // Cette fiche publique de recette ne stocke ni contact ni commentaire.
    const details=JSON.stringify({
+    ...(alias!==undefined?{nomTest:prenom+' '+nom}:{}),
     adultes:p.data.adultes,enfants:p.data.enfants,chevaux:p.data.chevaux,
     chambres:p.data.chambres,lits:p.data.litsDortoir,
     lignes:devis.lignes.map(l=>({id:l.id,unite:l.unite,quantite:l.quantite,montant:l.total_cents,date:l.date,repas:l.repas?.map(r=>({date:r.date,personnes:r.personnes}))})),
@@ -87,7 +95,7 @@ export default {async fetch(req,env){
    const du=ajouterJours(ancre,-decalage), au=ajouterJours(du,6);
    const rows=await db.prepare('SELECT id,arrivee,depart,details_json FROM dossiers_recette WHERE paye>0 AND arrivee<=? AND depart>=? ORDER BY arrivee,id LIMIT 101').bind(au,du).all();
    return reply({du,au,aujourdhui:aujourd,tronque:rows.results.length>100,dossiers:rows.results.slice(0,100).map(d=>({
-    id:d.id,arrivee:d.arrivee,depart:d.depart,details:d.details_json?JSON.parse(d.details_json):null
+    id:d.id,nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,details:d.details_json?JSON.parse(d.details_json):null
    }))});
   }
   if(req.method==='GET'&&route==='dossiers'){
