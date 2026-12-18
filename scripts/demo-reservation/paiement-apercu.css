@@ -84,3 +84,12 @@ a:focus-visible,button:focus-visible{outline:2px solid #84491f;outline-offset:3p
 .jour-liste span{display:block}
 .jour-organisation dl>div{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.65rem;padding:.55rem 0}
 @media(max-width:670px){.agenda-semaine{grid-template-columns:minmax(0,1fr)}}
+
+.remboursement-demo{grid-column:1/-1;min-width:0}
+.form-remboursement{display:grid;gap:.45rem;max-width:28rem}
+.form-remboursement select,.form-remboursement input{box-sizing:border-box;width:100%;margin-bottom:.55rem;font:inherit;padding:.6rem;border:1px solid #8a907c;border-radius:.45rem;background:#fff;color:#222}
+.form-remboursement label{display:block;font-weight:600}
+.form-remboursement button{justify-self:start;white-space:normal}
+.actions-remboursement{display:flex;flex-wrap:wrap;gap:.65rem}
+.actions-remboursement p{flex-basis:100%;margin:.3rem 0}
+.historique-remboursements{padding-inline-start:1.3rem}

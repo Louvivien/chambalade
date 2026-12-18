@@ -50,6 +50,68 @@ function partagePaiement(d){
  });
  return bloc;
 }
+
+function remboursementDemo(d){
+ const bloc=elt('section','','panel remboursement-demo');
+ const key='chambalade-remboursement-demo-v1:'+d.id;
+ const historique=()=>{try{
+  const v=JSON.parse(localStorage.getItem(key)??'[]');
+  return Array.isArray(v)?v.filter(x=>Number.isSafeInteger(x?.cents)&&x.cents>0&&typeof x.date==='string'&&Number.isFinite(Date.parse(x.date))):[];
+ }catch{return [];}};
+ const total=h=>Math.min(d.paye,h.reduce((sum,x)=>sum+x.cents,0));
+ function rendre(message=''){
+  const h=historique(), rembourse=total(h), maxi=d.paye-rembourse;
+  const titre=elt('h2','Remboursement');
+  const statut=elt('p',message);statut.setAttribute('role','status');statut.tabIndex=-1;
+  const chiffres=elt('dl');
+  dt(chiffres,'Encaissé en test',eur(d.paye));
+  dt(chiffres,'Remboursé (simulation)',eur(rembourse));
+  dt(chiffres,'Net après simulation',eur(maxi));
+  bloc.replaceChildren(titre,elt('p','Simulation enregistrée sur ce navigateur. Aucun remboursement n’est envoyé à Stripe et la réservation ne change pas.','note'),chiffres,statut);
+  if(h.length){
+   const liste=elt('ul','','historique-remboursements');
+   for(const x of h)liste.append(elt('li',eur(x.cents)+' · '+new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(new Date(x.date))));
+   bloc.append(elt('h3','Historique de la simulation'),liste);
+  }
+  if(message)statut.focus();
+  if(!maxi){bloc.append(elt('p','Tout le montant encaissé a été remboursé dans la simulation.','note'));return;}
+  const form=elt('form','','form-remboursement');
+  const type=elt('select');type.id='type-remboursement';
+  for(const [val,txt] of [['total','Tout le montant disponible'],['partiel','Un montant partiel']]){const opt=elt('option',txt);opt.value=val;type.append(opt);}
+  const l1=elt('label','Type de remboursement');l1.htmlFor=type.id;
+  const zone=elt('div');zone.hidden=true;
+  const input=elt('input');input.id='montant-remboursement';input.inputMode='decimal';input.maxLength=12;
+  const l2=elt('label','Montant en euros');l2.htmlFor=input.id;
+  zone.append(l2,input);
+  const review=elt('button','Vérifier le montant');review.type='submit';
+  const actions=elt('div','','actions-remboursement');
+  form.append(l1,type,zone,review,actions);bloc.append(form);
+  function effacer(){actions.replaceChildren();statut.textContent='';}
+  type.addEventListener('change',()=>{zone.hidden=type.value!=='partiel';input.required=!zone.hidden;effacer();});
+  input.addEventListener('input',effacer);
+  form.addEventListener('submit',e=>{
+   e.preventDefault();effacer();
+   const v=input.value.trim().replace(',','.');
+   const cents=type.value==='total'?maxi:/^\d+(?:\.\d{1,2})?$/.test(v)?Math.round(Number(v)*100):0;
+   if(!Number.isSafeInteger(cents)||cents<1||cents>maxi){statut.textContent='Saisis un montant entre 0,01 € et '+eur(maxi)+'.';statut.focus();return;}
+   const annuler=elt('button','Annuler');annuler.type='button';
+   const confirmer=elt('button','Confirmer '+eur(cents)+' (test)');confirmer.type='button';
+   actions.append(elt('p','Montant à rembourser : '+eur(cents)),confirmer,annuler);
+   confirmer.focus();
+   annuler.addEventListener('click',()=>{effacer();review.focus();});
+   confirmer.addEventListener('click',()=>{
+    confirmer.disabled=true;
+    const actuel=historique();
+    if(total(actuel)!==rembourse){rendre('Le montant disponible a changé. Vérifie le nouvel historique.');return;}
+    try{localStorage.setItem(key,JSON.stringify([{cents,date:new Date().toISOString()},...actuel]));}
+    catch{statut.textContent='La simulation n’a pas pu être enregistrée dans ce navigateur.';statut.focus();confirmer.disabled=false;return;}
+    rendre('Remboursement simulé : '+eur(cents)+'.');
+   },{once:true});
+  });
+ }
+ rendre();return bloc;
+}
+
 function statutDossier(d){return d.paye===0?'Paiement en attente':d.solde===0?'Réglé intégralement':'Acompte encaissé'}
 function detailsDossier(d){
  const row=recap(d,true), fiche=elt('div','','fiche-dossier');
@@ -76,7 +138,7 @@ function detailsDossier(d){
   prix.append(lignes);fiche.append(prix);
  }
  if(d.solde>0)fiche.append(partagePaiement(d));
- if(d.paye)fiche.append(a('/recette-stripe/confirmation/?dossier='+d.id,'Voir la confirmation côté client'));
+ if(d.paye)fiche.append(remboursementDemo(d),a('/recette-stripe/confirmation/?dossier='+d.id,'Voir la confirmation côté client'));
  return fiche;
 }
 function recap(d,dashboard){
