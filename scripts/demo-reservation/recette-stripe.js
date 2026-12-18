@@ -117,6 +117,15 @@ async function proposerGestionStripe(d,bloc){
 }
 
 function statutDossier(d){return d.paye===0?'Paiement en attente':d.solde===0?'Réglé intégralement':'Acompte encaissé'}
+function coordonneesDeTest(d){
+ const bloc=elt('section','','panel coordonnees-test'), infos=elt('dl');
+ dt(infos,'Prénom et nom',nomDossier(d));
+ dt(infos,'E-mail', 'reservation-'+d.id.slice(0,8)+'@example.invalid');
+ dt(infos,'Téléphone', '+00 000 000 000');
+ dt(infos,'Commentaire', 'Exemple : arrivée prévue vers 17 h.');
+ bloc.append(elt('h2','Coordonnées et commentaire'),elt('p','E-mail, téléphone et commentaire fictifs d’exemple. Les valeurs saisies pour ces champs ne sont pas publiées.','note'),infos);
+ return bloc;
+}
 function detailsDossier(d){
  const row=recap(d,true), fiche=elt('div','','fiche-dossier');
  const choix=elt('section','','panel');
@@ -130,7 +139,7 @@ function detailsDossier(d){
   dt(synthese,'Chevaux',String(c.chevaux));
   choix.append(synthese);
  }
- fiche.append(row,choix);
+ fiche.append(row,choix,coordonneesDeTest(d));
  if(d.details?.lignes.length){
   const prix=elt('section','','panel'), lignes=elt('dl');
   prix.append(elt('h2','Détail du devis'));
