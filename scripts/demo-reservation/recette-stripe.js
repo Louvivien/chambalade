@@ -2,6 +2,7 @@
 'use strict';
 const p=document.querySelector('#stripe-recette');
 const prefix='/recette-stripe/api/';
+const origineClient='https://chambalade-reservation-demo.pages.dev';
 const id=new URL(location.href).searchParams.get('dossier');
 const eur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n/100);
 const df=d=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
@@ -40,7 +41,7 @@ function partagePaiement(d){
  const bloc=elt('section','','panel partage-paiement');
  const copie=elt('button',solde?'Copier le lien du solde':'Copier le lien de paiement');
  const retour=elt('p','','note'); retour.setAttribute('role','status');
- const url=new URL(urlPaiement(d,solde),location.origin).href;
+ const url=new URL(urlPaiement(d,solde),origineClient).href;
  const champ=elt('input'); champ.setAttribute('type','url');champ.readOnly=true;champ.value=url;
  champ.setAttribute('aria-label','Lien de paiement à partager');champ.hidden=true;
  bloc.append(elt('h2','Lien de paiement'),elt('p',(solde?'Solde : ':'À régler : ')+eur(montant)+(solde&&d.echeance?' · Échéance le '+df(d.echeance):'')),copie,champ,retour,elt('p','Lien de test uniquement. Rien n’est envoyé automatiquement depuis ce bouton.','note'));
@@ -192,7 +193,7 @@ function detailsDossier(d){
   prix.append(lignes);fiche.append(prix);
  }
  if(d.solde>0)fiche.append(partagePaiement(d));
- if(d.paye)fiche.append(remboursementDemo(d),a('/recette-stripe/confirmation/?dossier='+d.id,'Voir la confirmation côté client'));
+ if(d.paye)fiche.append(remboursementDemo(d),a(origineClient+'/recette-stripe/confirmation/?dossier='+d.id,'Voir la confirmation côté client'));
  return fiche;
 }
 function recap(d,dashboard){
@@ -416,7 +417,7 @@ async function afficher(){
   }else grille.append(actions,recap(d,false));
   p.append(grille,rappel);
  }
- p.append(a('/recette-stripe/','Revenir au formulaire de test'));
+ p.append(a(origineClient+'/recette-stripe/','Revenir au formulaire de test'));
 }
 afficher().catch(e=>p.append(elt('p',e.message)));
 

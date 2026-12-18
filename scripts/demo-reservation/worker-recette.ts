@@ -29,9 +29,16 @@ async function stripe(env,path='',options={}){
 export default {async fetch(req,env){
  const u=new URL(req.url);
  const assets={'/recette-stripe/':'/stripe-form-source/','/recette-stripe/paiement/':'/stripe-ecran/','/recette-stripe/tableau/':'/stripe-ecran/','/recette-stripe/confirmation/':'/stripe-ecran/'};
+ // Pages Access protège les aperçus de branche, pas l’adresse publique principale.
+ const hostGestion=env.REFUND_ADMIN_HOST;
+ const gestion=/^[a-z0-9-]+\.chambalade-reservation-demo\.pages\.dev$/.test(hostGestion??'')&&u.hostname===hostGestion;
  const page=Object.hasOwn(assets,u.pathname)?assets[u.pathname]:null;
  if(!page&&!u.pathname.startsWith('/recette-stripe/api/'))return env.ASSETS.fetch(req);
- if(u.hostname!==HOST||u.protocol!=='https:'||!env.DB_RECETTE||!/^(rk|sk)_test_[A-Za-z0-9]{12,200}$/.test(env.STRIPE_SANDBOX_KEY??''))return reply({message:'Bac à sable non configuré.'},503);
+ if((u.hostname!==HOST&&!gestion)||u.protocol!=='https:'||!env.DB_RECETTE||!/^(rk|sk)_test_[A-Za-z0-9]{12,200}$/.test(env.STRIPE_SANDBOX_KEY??''))return reply({message:'Bac à sable non configuré.'},503);
+ if(gestion){
+  if(!await membreGestion(req,env))return reply({message:'Accès de gestion requis.'},403);
+  if(page&&u.pathname!=='/recette-stripe/tableau/')return reply({message:'Cet aperçu est réservé à la gestion.'},404);
+ }
  if(page){
     const assetsUrl=new URL(page,u.origin);
     const raw=await env.ASSETS.fetch(new Request(assetsUrl, {method:'GET'}));
@@ -45,6 +52,8 @@ export default {async fetch(req,env){
  const trouver=async id=>uuid.test(id)?db.prepare(selectDossiers+' WHERE d.id = ?').bind(id).first():null;
  try{
   if(req.method==='POST'&&(req.headers.get('origin')!==u.origin||req.headers.get('sec-fetch-site')==='cross-site'))return reply({message:'Origine non autorisée.'},403);
+  if(gestion&&!['planning','dossiers','dossier','remboursements'].includes(route))return reply({message:'Action non disponible dans la gestion.'},404);
+  if(gestion&&req.method==='POST'&&route!=='remboursements')return reply({message:'Utilisez l’aperçu de réservation.'},405);
   if(req.method==='POST'&&route==='dossiers'){
    const raw=await req.text();if(raw.length>16000)return reply({message:'Demande trop longue.'},413);
    const p=sejourSchema.safeParse(JSON.parse(raw));if(!p.success)return reply({message:'Séjour non reconnu en recette.'},422);
@@ -91,7 +100,7 @@ export default {async fetch(req,env){
 
 
   if(route==='remboursements'){
-   if(!await membreGestion(req,env))return reply({message:'Remboursement Stripe réservé à la gestion.'},403);
+   if(!gestion)return reply({message:'Remboursement Stripe réservé à la gestion.'},403);
    const transport=remboursementStripe(env);
    const paiements=[['initial','Premier paiement',d.payment_intent_id,d.paye],['solde','Solde',d.solde_payment_intent_id,d.solde_paye]].filter(x=>x[3]>0);
    if(req.method==='GET'){
