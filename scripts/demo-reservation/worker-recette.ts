@@ -4,6 +4,7 @@ import {membreGestion,remboursementStripe,cookieDossier,peutTesterDossier} from 
 import { sejourSchema } from '../../src/lib/api/schemas';
 import { ajouterJours, estDateValide } from '../../src/lib/reservation/dates';
 import { devisRecette } from './devis-recette';
+import { notificationsRecette } from './notifications-recette.mjs';
 const HOST='chambalade-reservation-demo.pages.dev';
 const sessionRe=/^cs_test_[a-zA-Z0-9]{6,160}$/;
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -171,7 +172,7 @@ export default {async fetch(req,env){
   }
   const id=u.searchParams.get('dossier')??'';
   const d=await trouver(id);if(!d)return reply({message:'Dossier de test introuvable.'},404);
-  if(req.method==='GET'&&route==='dossier')return reply({...courant(d),...champsDetail(d)});
+  if(req.method==='GET'&&route==='dossier')return reply({...courant(d),...champsDetail(d),notifications:notificationsRecette(d,jour(new Date()))});
 
 
   if(route==='remboursements'){
@@ -226,7 +227,7 @@ export default {async fetch(req,env){
    const params=new URLSearchParams({
     mode:'payment','allowed_payment_method_types[0]':'card', client_reference_id:id,
     'line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':String(montant),
-    'line_items[0][price_data][product_data][name]':solde?'Chambalade · Solde de test':'Chambalade · Paiement de test','line_items[0][quantity]':'1',
+    'line_items[0][price_data][product_data][name]':solde?'Chambalade · Solde du séjour':d.versement===d.total?'Chambalade · Paiement du séjour':'Chambalade · Acompte du séjour','line_items[0][quantity]':'1',
     'branding_settings[display_name]':'Chambalade','branding_settings[background_color]':'#f7f2e9',
     'branding_settings[button_color]':'#394c34','branding_settings[border_style]':'rounded',
     success_url:u.origin+'/recette-stripe/api/retour?dossier='+id+(solde?'&type=solde':'')+'&session_id={CHECKOUT_SESSION_ID}',

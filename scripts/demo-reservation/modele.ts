@@ -139,52 +139,9 @@ window.fetch = async (entree, init) => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-  const el = (id: string) => document.getElementById(id)!;
-  const input = (id: string) => el(id) as HTMLInputElement;
-  const change = (target: HTMLInputElement, valeur: string) => {
-    target.value = valeur; target.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  input('nom').value = 'Exemple';
-  input('prenom').value = 'Camille';
-  input('email').value = 'camille@example.invalid';
-  input('consentement').checked = false;
-  async function attendre(selecteur: string) {
-    for (let i = 0; i < 80; i++) {
-      const node = document.querySelector<HTMLElement>(selecteur);
-      if (node) return node;
-      await new Promise(resolve => setTimeout(resolve, 20));
-    }
-    throw new Error('Contrôle indisponible');
+  const champs = { prenom: 'Camille', nom: 'Exemple', email: 'camille@example.invalid' };
+  for (const [id, valeur] of Object.entries(champs)) {
+    const input = document.getElementById(id) as HTMLInputElement | null;
+    if (input && !input.value) input.value = valeur;
   }
-  async function exemple(solo: boolean) {
-    try {
-      if (!(await attendre('.cal-jour[data-date="2027-05-09"]'))) return;
-      (el('effacer-dates') as HTMLButtonElement).click();
-      change(input('adultes'), solo ? '1' : '2');
-      change(input('enfants'), '0');
-      change(input('chevaux'), '0');
-      change(input('lits'), solo ? '1' : '0');
-      for (const option of document.querySelectorAll<HTMLInputElement>('[data-option]')) {
-        if (option.type === 'checkbox') {
-          option.checked = false;
-          option.dispatchEvent(new Event('change', { bubbles: true }));
-        } else change(option, '0');
-      }
-      for (const c of document.querySelectorAll<HTMLInputElement>('input[name="chambres"]')) {
-        c.checked = !solo && c.value === 'chambre_3';
-        c.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      el('activites').querySelectorAll<HTMLButtonElement>('[data-enlever-activite]').forEach(x => x.click());
-      (await attendre('.cal-jour[data-date="2027-05-09"]')).click();
-      await attendre('#effacer-dates:not([hidden])');
-      (await attendre(solo ? '.cal-jour[data-date="2027-05-10"]' : '.cal-jour[data-date="2027-05-11"]')).click();
-      if (!solo) {
-        change(await attendre('[data-repas="diners"][data-date="2027-05-09"]') as HTMLInputElement,'1');
-        change(await attendre('[data-repas="piqueniques"][data-date="2027-05-10"]') as HTMLInputElement,'2');
-      }
-      el('demo-statut').textContent = solo ? 'Exemple solo chargé : 1 adulte, 1 lit.' : 'Exemple chargé : 2 personnes, 1 dîner et 2 pique-niques.';
-    } catch { el('demo-statut').textContent = 'Rechargez la démo avant de réessayer cet exemple.'; }
-  }
-  el('exemple-solo').addEventListener('click', () => void exemple(true));
 });
-

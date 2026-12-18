@@ -12,7 +12,7 @@ function dt(list,title,val){const row=elt('div');row.append(elt('dt',title),elt(
 async function charger(type, opts={}){
  const r=await fetch(prefix+type,opts);
  const data=await r.json().catch(()=>({}));
- if(!r.ok)throw Error(data.message??'Ce test n’a pas pu continuer.');
+ if(!r.ok)throw Error(data.message??'Impossible de poursuivre pour le moment.');
  return data;
 }
 const nomChambre={chambre_privee:'Chambre 3',chambre_2:'Chambre 2',chambre_3:'Chambre 1'};
@@ -127,6 +127,18 @@ function coordonneesDeTest(d){
  bloc.append(elt('h2','Coordonnées et commentaire'),elt('p','Données fictives saisies pour ce dossier, visibles dans la démo publique.','note'),infos);
  return bloc;
 }
+function notificationsDossier(messages) {
+ const section=elt('section','','panel notifications-demo');
+ section.append(elt('h2','E-mails de réservation'),elt('p','Aperçus de test. Aucun e-mail n’est envoyé depuis ce tableau de bord.','note'));
+ if(!messages.length) section.append(elt('p','Les aperçus apparaissent après confirmation du paiement d’un séjour renseigné.','note'));
+ for(const m of messages){
+  const fiche=elt('details');
+  const texte=elt('p',m.texte);texte.style.whiteSpace='pre-line';texte.style.overflowWrap='anywhere';
+  fiche.append(elt('summary',m.libelle+' · '+m.statut),elt('p','De : '+m.expediteur,'note'),elt('p','Objet : '+m.sujet),texte,a(m.lien,m.action));
+  section.append(fiche);
+ }
+ return section;
+}
 function detailsDossier(d){
  const row=recap(d,true), fiche=elt('div','','fiche-dossier');
  const choix=elt('section','','panel');
@@ -151,6 +163,7 @@ function detailsDossier(d){
   }
   prix.append(lignes);fiche.append(prix);
  }
+ fiche.append(notificationsDossier(d.notifications??[]));
  if(d.solde>0)fiche.append(partagePaiement(d));
  if(d.paye)fiche.append(remboursementDemo(d),a(origineClient+'/recette-stripe/confirmation/?dossier='+d.id,'Voir la confirmation côté client'));
  return fiche;
@@ -194,7 +207,7 @@ function confirmation(d){
  dt(lignes,'Total du séjour',eur(d.total));dt(lignes,d.solde?'Acompte payé':'Montant payé',eur(d.paye));
  dt(lignes,d.solde?'Solde à régler':'Reste à payer',eur(d.solde));
  paiement.append(elt('h2','Votre paiement'),lignes);
- if(d.solde&&d.echeance) paiement.append(elt('p','Solde prévu le '+df(d.echeance)+'. En conditions réelles, un lien de paiement vous sera envoyé 30 jours avant l’arrivée, sans prélèvement automatique.','note'));
+ if(d.solde&&d.echeance) paiement.append(elt('p','Solde prévu le '+df(d.echeance)+'. Le solde se règle en ligne, sans prélèvement automatique.','note'));
  if(!d.solde) paiement.append(elt('p','Tout est réglé. Aucun autre paiement à prévoir.','note'));
  grille.append(dates,paiement);
  const suite=elt('section','','confirmation-suite');
@@ -203,7 +216,7 @@ function confirmation(d){
  const liens=elt('div','','confirmation-liens');
  const accueil=a(vitrine,'Retour à l’accueil');accueil.className='bouton-lien';
  liens.append(accueil,a(vitrine+'#contacts','Contacter Chambalade'));
- suite.append(liens,elt('p','Aperçu de test : aucun séjour réel n’est réservé et aucun e-mail n’a été envoyé.','note'));
+ suite.append(liens);
  p.append(intro,grille,suite);
 }
 
@@ -352,12 +365,10 @@ async function afficher(){
   if(solde?d.solde===0:d.initialPaye>0){location.replace('/recette-stripe/confirmation/?dossier='+d.id);return;}
   p.append(elt('h1',solde?'Régler votre solde':d.versement===d.total?'Régler votre séjour':'Régler votre acompte'));
   if(new URL(location.href).searchParams.has('annule'))p.append(elt('p','Le paiement a été interrompu. Vous pouvez réessayer depuis cette page.','lead'));
-  const grille=elt('div','','layout'), actions=elt('section','','panel pay'), btn=elt('button','Continuer vers le paiement Stripe');
-  actions.append(elt('h2','Paiement sécurisé de test'));
+  const grille=elt('div','','layout'), actions=elt('section','','panel pay'), btn=elt('button','Payer '+eur(solde?d.solde:d.versement));
+  actions.append(elt('h2','Paiement sécurisé'));
   if(solde?d.solde>0:!d.initialPaye){
-   actions.append(elt('p','Le formulaire Stripe propose la carte bancaire, et Apple Pay ou Google Pay sur les appareils compatibles.'),btn,
-    elt('p','Carte fictive : 4242 4242 4242 4242 · Date future · CVC 123','note'),
-    elt('p','N’utilisez cette carte que si Stripe indique que vous êtes en mode test. Apple Pay et Google Pay utilisent le portefeuille de votre appareil.','note'));
+   actions.append(elt('p','Le formulaire Stripe propose la carte bancaire, et Apple Pay ou Google Pay sur les appareils compatibles.'),btn);
    btn.addEventListener('click',async()=>{btn.disabled=true;try{
     const r=await charger('demarrer?dossier='+encodeURIComponent(id)+(solde?'&type=solde':''),{method:'POST'});
     location.assign(r.checkout);
@@ -376,7 +387,7 @@ async function afficher(){
   }else grille.append(actions,recap(d,false));
   p.append(grille,rappel);
  }
- p.append(a(origineClient+'/recette-stripe/','Revenir au formulaire de test'));
+ p.append(a(origineClient+'/recette-stripe/','Revenir à la réservation'));
 }
 afficher().catch(e=>p.append(elt('p',e.message)));
 
