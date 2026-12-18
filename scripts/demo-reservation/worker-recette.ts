@@ -6,6 +6,7 @@ import { ajouterJours, estDateValide } from '../../src/lib/reservation/dates';
 import { devisRecette } from './devis-recette';
 import { notificationsRecette } from './notifications-recette.mjs';
 import { configurationRecette, autoriseRecette, transmettreRecette } from './resend-recette.mjs';
+import { verifierEcheancesJ30 } from './solde-j30-recette.mjs';
 const HOST='chambalade-reservation-demo.pages.dev';
 const sessionRe=/^cs_test_[a-zA-Z0-9]{6,160}$/;
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -66,6 +67,32 @@ async function verifierStockEnAttente(db,env,du,au){
   }catch{/* En cas de doute, le stock reste bloqué. */}
  }));
 }
+
+ async function envoyerNotificationRecette(db,cfg,d,type,m){
+   const id=d.id;
+   const chemin='$.notificationRecette.'+type;
+   const courantEnvoi=async()=>db.prepare('SELECT json_extract(details_json, ?) AS notification FROM dossiers_recette WHERE id = ?').bind(chemin,id).first();
+   const claim=async()=>db.prepare(
+    "UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=? AND paye>0 AND COALESCE(json_extract(details_json, '$.annule'),0)=0 AND (json_extract(details_json, ?) IS NULL OR (json_extract(details_json, ?)='non_confirme' AND json_extract(details_json, ?)>?))"
+    +(type==='solde'?' AND total>paye+COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0) AND COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0)=0':'')
+   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin,chemin+'.etat',chemin+'.horodatage',new Date(Date.now()-1800000).toISOString()).run();
+   const garde=await claim();
+   if(garde.meta.changes!==1){
+    const val=await courantEnvoi();
+    const statut=val?.notification?JSON.parse(val.notification)?.etat:null;
+    return statut==='accepte'?reply({statut,dejaEnregistre:true}):reply({statut:statut??'non_applicable',message:'Aucun renvoi automatique.'},409);
+   }
+   const ecrire=async(obj)=>db.prepare('UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=?').bind(chemin,JSON.stringify({...obj,horodatage:new Date().toISOString()}),id).run();
+   try{
+    const code=await transmettreRecette(cfg,id,m);
+    await ecrire({etat:'accepte',code});
+    return reply({statut:'accepte'});
+   }catch(e){
+    const diagnostic=/^RESEND_HTTP_\d{3}$/.test(e?.message??'')?e.message:e?.name==='TypeError'?'TRANSPORT_TYPE_ERROR':'TRANSPORT_NON_CONFIRME';
+    await ecrire({etat:'non_confirme'}).catch(()=>{});
+    return reply({statut:'non_confirme',diagnostic,message:'Vérifiez Resend avant toute nouvelle tentative.'},502);
+   }
+ }
 
 export default {async fetch(req,env){
  const u=new URL(req.url);
@@ -171,10 +198,22 @@ export default {async fetch(req,env){
    const rows=await db.prepare(selectDossiers+' ORDER BY d.cree DESC LIMIT 50').all();
    return reply({dossiers:rows.results.map(courant)});
   }
-  if(route==='notification-recette'){
+  if(route==='notification-recette'||route==='echeances-recette'){
    const cfg=configurationRecette(env.RESEND_RECETTE_CONFIG);
    const jeton=req.headers.get('x-chambalade-recette');
    if(req.method!=='POST'||!cfg||!autoriseRecette(jeton,cfg.jeton))return reply({message:'Page introuvable.'},404);
+   if(route==='echeances-recette'){
+    const bilan=await verifierEcheancesJ30(db,new Date(),async(id,date)=>{
+     const d=await trouver(id);
+     const m=d&&d.echeance===date?notificationsRecette(d,date).find(x=>x.type==='solde'):null;
+     if(!m)return 'ignore';
+     const r=await envoyerNotificationRecette(db,cfg,d,'solde',m);
+     if(r.status===502)return 'echec';
+     const resultat=await r.json();
+     return resultat.statut==='accepte'&&!resultat.dejaEnregistre?'accepte':'ignore';
+    },u.searchParams.get('mode')!=='execution');
+    return reply(bilan);
+   }
    const type=u.searchParams.get('type');
    if(type!=='confirmation'&&type!=='solde')return reply({message:'Notification inconnue.'},422);
    const id=u.searchParams.get('dossier')??'';
@@ -184,28 +223,7 @@ export default {async fetch(req,env){
    const date=type==='solde'?d.echeance:jour(new Date());
    const m=notificationsRecette(d,date).find(x=>x.type===type);
    if(!m)return reply({message:'Aucune notification applicable à ce dossier.'},409);
-   const chemin='$.notificationRecette.'+type;
-   const courantEnvoi=async()=>db.prepare('SELECT json_extract(details_json, ?) AS notification FROM dossiers_recette WHERE id = ?').bind(chemin,id).first();
-   const claim=async()=>db.prepare(
-    "UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=? AND paye>0 AND (json_extract(details_json, ?) IS NULL OR (json_extract(details_json, ?)='non_confirme' AND json_extract(details_json, ?)>?))"
-    +(type==='solde'?' AND total>paye+COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0)':'')
-   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin,chemin+'.etat',chemin+'.horodatage',new Date(Date.now()-1800000).toISOString()).run();
-   const garde=await claim();
-   if(garde.meta.changes!==1){
-    const val=await courantEnvoi();
-    const statut=val?.notification?JSON.parse(val.notification)?.etat:null;
-    return statut==='accepte'?reply({statut,dejaEnregistre:true}):reply({statut:statut??'non_applicable',message:'Aucun renvoi automatique.'},409);
-   }
-   const ecrire=async(obj)=>db.prepare('UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=?').bind(chemin,JSON.stringify({...obj,horodatage:new Date().toISOString()}),id).run();
-   try{
-    const code=await transmettreRecette(cfg,id,m);
-    await ecrire({etat:'accepte',code});
-    return reply({statut:'accepte'});
-   }catch(e){
-    const diagnostic=/^RESEND_HTTP_\d{3}$/.test(e?.message??'')?e.message:e?.name==='TypeError'?'TRANSPORT_TYPE_ERROR':'TRANSPORT_NON_CONFIRME';
-    await ecrire({etat:'non_confirme'}).catch(()=>{});
-    return reply({statut:'non_confirme',diagnostic,message:'Vérifiez Resend avant toute nouvelle tentative.'},502);
-   }
+   return envoyerNotificationRecette(db,cfg,d,type,m);
   }
 
   const id=u.searchParams.get('dossier')??'';
