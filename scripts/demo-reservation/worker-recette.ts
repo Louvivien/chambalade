@@ -24,7 +24,7 @@ function autorise(req,env){
  return d===0;
 }
 async function stripe(env,path='',options={}){
- const r=await fetch(stripeOrigin+path,{...options,redirect:'error',headers:{...options.headers,authorization:'Bearer '+env.STRIPE_SANDBOX_KEY}});
+ const r=await fetch(stripeOrigin+path,{...options,redirect:'manual',headers:{...options.headers,authorization:'Bearer '+env.STRIPE_SANDBOX_KEY}});
  if(!r.ok){
   const payload=await r.json().catch(()=>({}));
   const safe=x=>typeof x==='string'&&/^[a-zA-Z0-9_\[\].-]{1,100}$/.test(x)?x:'inconnu';
@@ -103,6 +103,6 @@ export default {async fetch(req,env){
    return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/tableau/?dossier='+id}});
   }
   return reply({message:'Page introuvable.'},404);
- }catch(e){const code=String(e instanceof Error?e.message:'');return reply({message:'Le bac à sable n’a pas confirmé cette action.',diagnostic:code.startsWith('stripe:')?code:code==='Conflicting session'?'session_conflit':code==='Inconsistent sandbox session'?'session_incoherente':code==='Unexpected checkout URL'?'url_inattendue':code.replace(/[^a-zA-Z0-9 ._:()-]/g,'').slice(0,100)||'serveur'},422);}
+ }catch(e){const code=String(e instanceof Error?e.message:'');return reply({message:'Le bac à sable n’a pas confirmé cette action.',diagnostic:code.startsWith('stripe:')?code:code==='Conflicting session'?'session_conflit':code==='Inconsistent sandbox session'?'session_incoherente':code==='Unexpected checkout URL'?'url_inattendue':'serveur'},422);}
 }};
 
