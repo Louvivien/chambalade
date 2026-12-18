@@ -8,7 +8,7 @@ import type { DemandeSejour } from '../../src/lib/reservation/types';
 
 const config = parseReservationConfig(donnees);
 // Démo isolée : ces réponses n'atteignent jamais un serveur.
-const premiere = '2027-05-01', reference = 'DEMO-CHB-0001';
+const premiere = '2027-05-01';
 const taxe = tarifsDemo.taxeSejourRoybon;
 function estimerTaxeRoybon(d: DemandeSejour) {
   if (d.arrivee < taxe.du || d.depart > taxe.au || config.quote.room_pricing !== 'per_room_night') return undefined;
@@ -63,7 +63,7 @@ window.fetch = async (entree, init) => {
     const nuits = [];
     for (let jour = du; /^\d{4}-\d{2}-\d{2}$/.test(jour) && jour < au && nuits.length < 62; jour = ajouterJours(jour, 1)) {
       const n = jour >= premiere ? 1 : 0;
-      nuits.push({ nuit: jour, libres: { chambre_privee: n, chambre_2: n, chambre_3: n, dortoir: 6 * n, paddocks: null } });
+      nuits.push({ nuit: jour, libres: { chambre_privee: n, chambre_2: n, chambre_3: n, dortoir: 6 * n, paddocks: n * 2 } });
     }
     return Response.json({ nuits });
   }
@@ -81,6 +81,9 @@ window.fetch = async (entree, init) => {
   }
   if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
   if (erreurs.length) return Response.json({ erreurs }, { status: 422 });
+  if (sejour.chevaux > 2) {
+    return Response.json({erreurs:[{code:'indisponible',message:'Il ne reste que deux places fictives en paddock pour cette recette.'}]},{status:409});
+  }
   const taxeSejourDemo = estimerTaxeRoybon(sejour);
   const devis = calculerDevis(config, {
     ...sejour,
@@ -100,7 +103,25 @@ window.fetch = async (entree, init) => {
   }
   // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
-  return Response.json({ ok: true, devis, ...(soumission ? { reference } : {}) }, { status: soumission ? 201 : 200 });
+
+  if (!soumission) return Response.json({ ok: true, devis });
+  if (!devis.complet || !Number.isSafeInteger(devis.total_cents) || devis.total_cents <= 0) {
+    return Response.json({erreurs:[{code:'devis_incomplet',message:'Une option reste à confirmer. Retirez-la pour tester le paiement ; aucun montant n’a été encaissé.'}]},{status:422});
+  }
+  const id = crypto.randomUUID();
+  const date = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+  const echeance = ajouterJours(sejour.arrivee, -30);
+  const versement = date >= echeance ? devis.total_cents : Math.floor((devis.total_cents + 2) / 4);
+  const dossier = {
+    id, arrivee: sejour.arrivee, depart: sejour.depart, adultes: sejour.adultes, enfants: sejour.enfants,
+    chevaux: sejour.chevaux, chambres: sejour.chambres.length, lits: sejour.litsDortoir,
+    total: devis.total_cents, versement, echeance, statut: 'a_payer', paye: 0,
+  };
+  try { sessionStorage.setItem('chambalade-recette-v1:'+id,JSON.stringify(dossier)); }
+  catch { return Response.json({erreurs:[{code:'recette_indisponible',message:'Ce navigateur bloque le stockage de cet aperçu. Aucun paiement lancé.'}]},{status:422}); }
+  location.assign('/paiement-test/?dossier='+id);
+  return new Promise<Response>(() => {});
+
 };
 
 document.addEventListener('DOMContentLoaded', () => {

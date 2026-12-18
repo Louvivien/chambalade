@@ -31,6 +31,8 @@ Object.assign(settings.text.quote.lines, {
 });
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
+settings.regles.chevalSurDemande = false;
+settings.text.submit.label = 'Continuer vers le paiement de test';
 settings.text.quote.dormNightUnits = { bed: 'lit', beds: 'lits', night: 'nuit', nights: 'nuits' };
 settings.text.quote.extraQuantityUnits = { serviettes: { one: 'serviette', many: 'serviettes' }, aliment_cheval: { one: 'repas', many: 'repas' } };
 settings.text.quote.taxNightUnits = { adult: 'adulte', adults: 'adultes', night: 'nuit', nights: 'nuits' };
@@ -48,7 +50,7 @@ settings.text.quote.groupLabels = { stay: 'Séjour', lodging: 'Hébergement', me
 settings.text.quote.lines.pique_nique = 'Pique-nique';
 settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
-settings.text.quote.balanceDue = 'Solde demandé à J−30';
+settings.text.quote.balanceDue = 'Lien du solde à J−30 en conditions réelles';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
 $('title').text('Chambalade · Démo réservation');
@@ -154,7 +156,7 @@ $('#confirmation-titre').text('Demande simulée');
 $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
 $('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée pour 2027 : 2 % du prix de la nuitée hors taxes par occupant, plus la part départementale et dans la limite du plafond local. Les prix affichés sont utilisés comme base HT dans cette démo. Les mineurs ne paient pas la taxe.</p>');
-$('#envoyer').text('Simuler la demande');
+$('#envoyer').text('Continuer vers le paiement de test');
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 $('#bloc-contact legend').text('Vos coordonnées');
 $('#bloc-contact label[for="message"]').text('Commentaire');
@@ -169,11 +171,17 @@ app.before('<script src="/demo.js"></script>');
 await mkdir(out + '/vue-gestion', { recursive: true });
 await mkdir(out + '/_astro', { recursive: true });
 await writeFile(out + '/index.html', $.html());
+await mkdir(out + '/reserver', {recursive:true});
+await writeFile(out + '/reserver/index.html', $.html());
 for (const rel of ['equestre','hebergements','hebergements.css','favicon.svg']) await cp(base + '/' + rel, out + '/' + rel, { recursive: true, force: true });
 for (const name of await readdir(base + '/_astro')) {
   if (/\.(css|js|woff2?)$/.test(name)) await cp(base + '/_astro/' + name, out + '/_astro/' + name);
 }
-for (const name of ['index.html','gestion.css']) await cp(new URL(name, here), out + '/vue-gestion/' + name);
+await mkdir(out + '/vue-gestion-exemple', {recursive:true});
+for (const name of ['index.html','gestion.css']) await cp(new URL(name, here), out + '/vue-gestion-exemple/' + name);
+await mkdir(out + '/paiement-test', {recursive:true});
+for (const route of ['paiement-test','vue-gestion']) await cp(new URL('recette.html',here), out+'/'+route+'/index.html');
+for (const name of ['paiement-apercu.css','recette.js']) await cp(new URL(name,here),out+'/'+name);
 await cp(new URL('demo.css', here), out + '/demo.css');
 const bundles = await build({ configFile: false, publicDir: false, build: { write: false, minify: true, lib: { entry: 'scripts/demo-reservation/modele.ts', formats: ['iife'], name: 'ChambaladeDemo' } } });
 const js = (Array.isArray(bundles) ? bundles : [bundles])[0].output.find(x => x.type === 'chunk');
