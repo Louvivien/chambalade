@@ -109,7 +109,61 @@ function remboursementDemo(d){
    },{once:true});
   });
  }
- rendre();return bloc;
+ rendre();void proposerGestionStripe(d,bloc);return bloc;
+}
+
+
+async function proposerGestionStripe(d,bloc){
+ const route='remboursements?dossier='+encodeURIComponent(d.id);
+ try{
+  const {paiements}=await charger(route);
+  function dessiner(lignes,message=''){
+   const statut=elt('p',message,'note');statut.setAttribute('role','status');
+   bloc.replaceChildren(elt('h2','Remboursement Stripe'),elt('p','Mode test. Cette action ne débite rien et ne change pas la réservation.','note'),statut);
+   for(const p of lignes){
+    const sec=elt('section','','form-remboursement'), infos=elt('dl');
+    dt(infos,'Encaissé',eur(p.encaisse));dt(infos,'Disponible à rembourser',eur(p.max));
+    sec.append(elt('h3',p.titre),infos);
+    if(p.historique.length){
+     const historique=elt('ul','','historique-remboursements');
+     const lib={succeeded:'Confirmé',pending:'En cours',requires_action:'Action requise',failed:'Échec',canceled:'Annulé'};
+     for(const r of p.historique)historique.append(elt('li',eur(r.montant)+' · '+(lib[r.statut]||r.statut)));
+     sec.append(historique);
+    }
+    if(!p.max){bloc.append(sec);continue;}
+    const form=elt('form'), id='remboursement-'+p.phase;
+    const label=elt('label','Montant en euros');label.htmlFor=id;
+    const input=elt('input');input.id=id;input.inputMode='decimal';input.maxLength=12;
+    const plein=elt('button','Tout rembourser');plein.type='button';
+    const voir=elt('button','Vérifier le montant');voir.type='submit';
+    const boutons=elt('div','','actions-remboursement'), review=elt('div','','actions-remboursement');
+    boutons.append(voir,plein);form.append(label,input,boutons,review);sec.append(form);bloc.append(sec);
+    input.addEventListener('input',()=>review.replaceChildren());
+    plein.addEventListener('click',()=>{input.value=(p.max/100).toFixed(2).replace('.',',');form.requestSubmit();});
+    form.addEventListener('submit',e=>{
+     e.preventDefault();review.replaceChildren();
+     const montant=input.value.trim().replace(',','.');
+     const cents=/^\d+(?:\.\d{1,2})?$/.test(montant)?Math.round(Number(montant)*100):0;
+     if(!Number.isSafeInteger(cents)||cents<1||cents>p.max){statut.textContent='Saisis un montant jusqu’à '+eur(p.max)+'.';return;}
+     const confirmer=elt('button','Confirmer '+eur(cents)+' dans Stripe test');confirmer.type='button';
+     const annuler=elt('button','Annuler');annuler.type='button';
+     annuler.addEventListener('click',()=>{review.replaceChildren();voir.focus();});
+     review.append(elt('p','Rembourser '+eur(cents)+' sur ce paiement ?'),confirmer,annuler);
+     confirmer.focus();
+     confirmer.addEventListener('click',async()=>{
+      bloc.querySelectorAll('button,input').forEach(x=>x.disabled=true);
+      const action=crypto.randomUUID();
+      try{
+       const r=await charger(route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,confirme:true,cents,phase:p.phase})});
+       const message=r.remboursement.statut==='succeeded'?'Stripe a confirmé le remboursement de '+eur(cents)+'.':'Stripe n’a pas confirmé le remboursement. Consulte son statut dans l’historique.';
+       dessiner((await charger(route)).paiements,message);
+      }catch{statut.textContent='Résultat non confirmé. Vérifie l’historique et Stripe avant tout nouvel essai.'; const relire=elt('button','Relire l’historique');relire.addEventListener('click',async()=>{try{dessiner((await charger(route)).paiements);}catch{statut.textContent='Impossible de relire Stripe pour l’instant.';}});bloc.append(relire);}
+     },{once:true});
+    });
+   }
+  }
+  dessiner(paiements);
+ }catch(e){if(e.message!=='Remboursement Stripe réservé à la gestion.')bloc.prepend(elt('p','Le remboursement Stripe est indisponible pour le moment.','note'));}
 }
 
 function statutDossier(d){return d.paye===0?'Paiement en attente':d.solde===0?'Réglé intégralement':'Acompte encaissé'}

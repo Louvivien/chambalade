@@ -1,0 +1,6 @@
+# Remboursements Stripe en recette
+Le dossier de gestion affiche les encaissements vérifiés de l'acompte et du solde. Chaque versement peut faire l'objet d'un remboursement partiel ou intégral. Le statut vient de Stripe ; la réservation et le solde contractuel ne sont pas modifiés automatiquement.
+ 
+Le parcours public reste une simulation locale. Pour les comptes de gestion, configurer Cloudflare Access sur /recette-stripe/api/remboursements (et un point d'entrée de connexion pour les gestionnaires), avec uniquement les deux comptes autorisés. Définir REFUND_ACCESS_ISSUER (origine HTTPS cloudflareaccess.com de l'équipe), REFUND_ACCESS_AUD (audience de l'application), REFUND_ADMIN_EMAILS (liste des adresses autorisées), et STRIPE_REFUND_SANDBOX_KEY (secret serveur Stripe restreint **test** : Payment Intents/Charges lecture, Refunds écriture et lecture). Ne pas réutiliser la clé Checkout. Sans ces réglages vérifiés et un JWT individuel valide, la route refuse toute opération.
+ 
+Vérifier sur un nouveau dossier payé en Sandbox : navigateur anonyme refusé, compte autorisé accepté, remboursement partiel puis du reliquat, relecture Stripe et plafond. Ne pas utiliser une réservation déjà utilisée pour une autre démonstration. La route est limitée au domaine de recette, exclut les clés et encaissements live, et ne doit pas servir à la mise en production.

@@ -1,3 +1,4 @@
+import {membreGestion,remboursementStripe} from './refund-recette.mjs';
 
 import { sejourSchema } from '../../src/lib/api/schemas';
 import { ajouterJours, estDateValide } from '../../src/lib/reservation/dates';
@@ -11,7 +12,7 @@ const reply=(body,status=200)=>Response.json(body,{status,headers});
 const jour=(now)=> new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(now);
 const paiementTotal=d=>d.paye+(d.solde_paye??0);
 const courant=(d)=>({id:d.id,arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
-const selectDossiers='SELECT d.*, COALESCE(s.paye,0) AS solde_paye, s.session_id AS solde_session_id, s.cree AS solde_cree FROM dossiers_recette d LEFT JOIN soldes_recette s ON s.id = d.id';
+const selectDossiers='SELECT d.*, COALESCE(s.paye,0) AS solde_paye, s.payment_intent_id AS solde_payment_intent_id, s.session_id AS solde_session_id, s.cree AS solde_cree FROM dossiers_recette d LEFT JOIN soldes_recette s ON s.id = d.id';
 export function verifierSession(s,d){
  return s?.object==='checkout.session'&&s.livemode===false&&s.mode==='payment'&&
   sessionRe.test(s.id)&&s.client_reference_id===d.id&&s.amount_total===d.versement&&s.currency==='eur';
@@ -87,6 +88,32 @@ export default {async fetch(req,env){
   const id=u.searchParams.get('dossier')??'';
   const d=await trouver(id);if(!d)return reply({message:'Dossier de test introuvable.'},404);
   if(req.method==='GET'&&route==='dossier')return reply({...courant(d),details:d.details_json?JSON.parse(d.details_json):null});
+
+
+  if(route==='remboursements'){
+   if(!await membreGestion(req,env))return reply({message:'Remboursement Stripe réservé à la gestion.'},403);
+   const transport=remboursementStripe(env);
+   const paiements=[['initial','Premier paiement',d.payment_intent_id,d.paye],['solde','Solde',d.solde_payment_intent_id,d.solde_paye]].filter(x=>x[3]>0);
+   if(req.method==='GET'){
+    const vue=await Promise.all(paiements.map(async ([phase,titre,pi,cents])=>{
+     const x=await transport.lire(pi,cents);
+     return {phase,titre,encaisse:x.encaisse,max:x.max,historique:x.historique};
+    }));
+    return reply({paiements:vue});
+   }
+   if(req.method==='POST'){
+    if(req.headers.get('content-type')!=='application/json')return reply({message:'Format non autorisé.'},415);
+    const raw=await req.text();if(raw.length>1024)return reply({message:'Demande trop longue.'},413);
+    const data=JSON.parse(raw);
+    const p=paiements.find(x=>x[0]===data.phase);
+    if(!p||data.confirme!==true||!uuid.test(data.action??'')||!Number.isSafeInteger(data.cents)||data.cents<1||data.cents>p[3])
+     return reply({message:'Montant ou confirmation non valide.'},422);
+    const x=await transport.lire(p[2],p[3]);
+    const r=await transport.lancer(x,{cents:data.cents,action:data.action,dossier:id});
+    return reply({remboursement:r});
+   }
+   return reply({message:'Méthode non autorisée.'},405);
+  }
 
   const phase=u.searchParams.get('type')??'initial';
   if(!['initial','solde'].includes(phase))return reply({message:'Type de règlement inconnu.'},422);
