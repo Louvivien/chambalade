@@ -73,6 +73,7 @@ async function proposerGestionStripe(d,bloc){
    for(const p of lignes){
     const sec=elt('section','','form-remboursement'), infos=elt('dl');
     dt(infos,'Encaissé',eur(p.encaisse));dt(infos,'Disponible à rembourser',eur(p.max));
+    dt(infos,'Déjà remboursé',eur(p.historique.filter(r=>r.statut==='succeeded').reduce((s,r)=>s+r.montant,0)));
     sec.append(elt('h3',p.titre),infos);
     if(p.historique.length){
      const historique=elt('ul','','historique-remboursements');
@@ -84,10 +85,13 @@ async function proposerGestionStripe(d,bloc){
     const form=elt('form'), id='remboursement-'+p.phase;
     const label=elt('label','Montant en euros');label.htmlFor=id;
     const input=elt('input');input.id=id;input.inputMode='decimal';input.maxLength=12;
-    const plein=elt('button','Tout rembourser');plein.type='button';
-    const voir=elt('button','Vérifier le montant');voir.type='submit';
+    const plein=elt('button','Rembourser '+eur(p.max));plein.type='button';
+    const partiel=elt('button','Choisir un autre montant');partiel.type='button';
+    const saisie=elt('div');saisie.hidden=true;
+    const voir=elt('button','Continuer');voir.type='submit';
     const boutons=elt('div','','actions-remboursement'), review=elt('div','','actions-remboursement');
-    boutons.append(voir,plein);form.append(label,input,boutons,review);sec.append(form);bloc.append(sec);
+    saisie.append(label,input,voir);boutons.append(plein,partiel);form.append(boutons,saisie,review);sec.append(form);bloc.append(sec);
+    partiel.addEventListener('click',()=>{saisie.hidden=false;input.value='';review.replaceChildren();input.focus();});
     input.addEventListener('input',()=>review.replaceChildren());
     plein.addEventListener('click',()=>{input.value=(p.max/100).toFixed(2).replace('.',',');form.requestSubmit();});
     form.addEventListener('submit',e=>{
@@ -97,8 +101,8 @@ async function proposerGestionStripe(d,bloc){
      if(!Number.isSafeInteger(cents)||cents<1||cents>p.max){statut.textContent='Saisis un montant jusqu’à '+eur(p.max)+'.';return;}
      const confirmer=elt('button','Confirmer '+eur(cents)+' dans Stripe test');confirmer.type='button';
      const annuler=elt('button','Annuler');annuler.type='button';
-     annuler.addEventListener('click',()=>{review.replaceChildren();voir.focus();});
-     review.append(elt('p','Rembourser '+eur(cents)+' sur ce paiement ?'),confirmer,annuler);
+     annuler.addEventListener('click',()=>{review.replaceChildren();(saisie.hidden?plein:voir).focus();});
+     review.append(elt('p','Stripe renverra '+eur(cents)+' sur le moyen de paiement utilisé. Le séjour restera réservé.'),confirmer,annuler);
      confirmer.focus();
      confirmer.addEventListener('click',async()=>{
       bloc.querySelectorAll('button,input').forEach(x=>x.disabled=true);

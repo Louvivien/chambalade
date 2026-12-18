@@ -1,3 +1,4 @@
+import { LIRE_STOCK, INSERER, VERROUILLER } from './stock-recette.mjs';
 import {membreGestion,remboursementStripe,cookieDossier,peutTesterDossier} from './refund-recette.mjs';
 
 import { sejourSchema } from '../../src/lib/api/schemas';
@@ -6,6 +7,7 @@ import { devisRecette } from './devis-recette';
 const HOST='chambalade-reservation-demo.pages.dev';
 const sessionRe=/^cs_test_[a-zA-Z0-9]{6,160}$/;
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const OUVERTURE='2027-05-01';
 const stripeOrigin='https://api.stripe.com/v1/checkout/sessions';
 const headers={'cache-control':'private, no-store','x-robots-tag':'noindex,nofollow','referrer-policy':'no-referrer'};
 const reply=(body,status=200)=>Response.json(body,{status,headers});
@@ -35,6 +37,34 @@ async function stripe(env,path='',options={}){
  }
  return r.json();
 }
+
+function paiementVerifie(session,d,idSession){
+ const p=session?.payment_intent;
+ return verifierSession(session,d)&&session.id===idSession&&session.status==='complete'&&session.payment_status==='paid'
+  &&p?.object==='payment_intent'&&p.livemode===false&&p.status==='succeeded'&&p.currency==='eur'
+  &&p.amount===d.versement&&p.amount_received===d.versement&&/^pi_[a-zA-Z0-9]{6,160}$/.test(p.id);
+}
+async function verifierStockEnAttente(db,env,du,au){
+ // On ne libère jamais une session tant que Stripe ne la déclare pas expirée et impayée.
+ const {results}=await db.prepare(`SELECT id,versement,session_id FROM dossiers_recette
+  WHERE paye=0 AND session_id IS NOT NULL AND details_json IS NOT NULL
+  AND COALESCE(json_extract(details_json,'$.stockLibere'),0)=0
+  AND arrivee<? AND depart>? AND cree<strftime('%Y-%m-%dT%H:%M:%fZ','now','-50 minutes')
+  ORDER BY cree LIMIT 4`).bind(au,du).all();
+ await Promise.all(results.map(async d=>{
+  if(!sessionRe.test(d.session_id))return;
+  try{
+   const s=await stripe(env,'/'+d.session_id+'?expand%5B%5D=payment_intent');
+   if(s.id!==d.session_id||!verifierSession(s,d))return;
+   if(paiementVerifie(s,d,d.session_id)){
+    await db.prepare('UPDATE dossiers_recette SET paye=versement,payment_intent_id=? WHERE id=? AND session_id=? AND paye=0').bind(s.payment_intent.id,d.id,d.session_id).run();
+   }else if(s.status==='expired'&&s.payment_status==='unpaid'&&!s.payment_intent){
+    await db.prepare("UPDATE dossiers_recette SET details_json=json_set(details_json,'$.stockLibere',1) WHERE id=? AND session_id=? AND paye=0").bind(d.id,d.session_id).run();
+   }
+  }catch{/* En cas de doute, le stock reste bloqué. */}
+ }));
+}
+
 export default {async fetch(req,env){
  const u=new URL(req.url);
  const assets={'/recette-stripe/':'/stripe-form-source/','/recette-stripe/paiement/':'/stripe-ecran/','/recette-stripe/tableau/':'/stripe-ecran/','/recette-stripe/confirmation/':'/stripe-ecran/'};
@@ -101,12 +131,25 @@ export default {async fetch(req,env){
     lignes:devis.lignes.map(l=>({id:l.id,unite:l.unite,quantite:l.quantite,montant:l.total_cents,date:l.date,repas:l.repas?.map(r=>({date:r.date,personnes:r.personnes}))})),
    });
    // L’aperçu en accès libre ne conserve que des dossiers fictifs. Limite globale, sans stocker d’IP.
-   const cree=await db.prepare(`INSERT INTO dossiers_recette (id, arrivee, depart, total, versement, echeance, details_json)
-    SELECT ?, ?, ?, ?, ?, ?, ?
-    WHERE (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-24 hours')) < 40
-      AND (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute')) < 8`).bind(id,p.data.arrivee,p.data.depart,total,versement,echeance,details).run();
-   if(cree.meta.changes!==1)return reply({message:'La limite de tests est atteinte. Réessayez plus tard ; aucun paiement n’a été lancé.'},429);
+
+   if(p.data.depart>ajouterJours(p.data.arrivee,62))return reply({message:'Séjour de test trop long.'},422);
+   await verifierStockEnAttente(db,env,p.data.arrivee,p.data.depart);
+   const cree=await db.prepare(INSERER).bind(p.data.arrivee,p.data.depart,OUVERTURE,id,total,versement,echeance,details).run();
+   if(cree.meta.changes!==1){
+    const sc=await db.prepare(LIRE_STOCK).bind(p.data.arrivee,p.data.depart,OUVERTURE).all();
+    const perdu=sc.results.some(n=>p.data.chambres.some(ch=>n[ch]<1)||n.dortoir<p.data.litsDortoir||n.paddocks<p.data.chevaux);
+    return perdu?reply({message:'Cet hébergement ou ce paddock n’est plus disponible pour toutes les nuits choisies. Aucun paiement lancé.'},409)
+     :reply({message:'La limite de tests est atteinte. Réessayez plus tard ; aucun paiement n’a été lancé.'},429);
+   }
    return Response.json({id,total,versement,echeance},{status:201,headers:{...headers,'set-cookie':await cookieDossier(env.STRIPE_SANDBOX_KEY,id)}});
+  }
+
+  if(req.method==='GET'&&route==='disponibilites'){
+   const du=u.searchParams.get('du'),au=u.searchParams.get('au');
+   if(!estDateValide(du??'')||!estDateValide(au??'')||au<=du||au>ajouterJours(du,62))return reply({message:'Plage de dates invalide.'},422);
+   await verifierStockEnAttente(db,env,du,au);
+   const {results}=await db.prepare(LIRE_STOCK).bind(du,au,OUVERTURE).all();
+   return reply({nuits:results.map(({nuit,...libres})=>({nuit,libres}))});
   }
   if(req.method==='GET'&&route==='planning'){
    const demande=u.searchParams.get('du');
@@ -173,6 +216,12 @@ export default {async fetch(req,env){
     cree=ligne.cree;
    }
    if(Date.now()-Date.parse(cree)>12*60*60*1000)return reply({message:'La session de test a expiré.'},409);
+
+   const deja=solde?d.solde_session_id:d.session_id;
+   if(!solde&&!deja){
+    const r=await db.prepare(VERROUILLER).bind(id).run();
+    if(r.meta.changes!==1)return reply({message:'Le délai de réservation est dépassé. Choisissez à nouveau un hébergement disponible.'},409);
+   }
    const params=new URLSearchParams({
     mode:'payment','allowed_payment_method_types[0]':'card', client_reference_id:id,
     'line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':String(montant),
@@ -184,8 +233,9 @@ export default {async fetch(req,env){
    });
    // L’ancienne clé reste utilisée pour le premier paiement ; le solde en a une distincte.
    const cle=solde?'chambalade-recette-solde-'+id:'chambalade-recette-'+id;
-   const s=await stripe(env,'',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','idempotency-key':cle},body:params.toString()});
-   if(!verifierSession(s,attendu)||s.status!=='open'||s.payment_status!=='unpaid')throw Error('Inconsistent sandbox session');
+   if(!solde&&!deja)params.set('expires_at',String(Math.floor(Date.parse(cree)/1000)+50*60));
+   const s=deja?await stripe(env,'/'+deja):await stripe(env,'',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','idempotency-key':cle},body:params.toString()});
+   if(!verifierSession(s,attendu)||s.status!=='open'||s.payment_status!=='unpaid')return reply({message:'Cette session n’est plus payable. Retournez au formulaire pour vérifier les disponibilités.'},409);
    const url=new URL(s.url);
    if(url.origin!=='https://checkout.stripe.com'||url.username||url.password||!['/c/pay/'+s.id,'/g/pay/'+s.id].includes(url.pathname))throw Error('Unexpected checkout URL');
    const table=solde?'soldes_recette':'dossiers_recette';
@@ -198,9 +248,7 @@ export default {async fetch(req,env){
    if(!sessionRe.test(sid)||(solde?d.solde_session_id:d.session_id)!==sid)return reply({message:'Retour inconnu.'},409);
    const s=await stripe(env,'/'+sid+'?expand%5B%5D=payment_intent');
    const p=s.payment_intent;
-   if(!verifierSession(s,attendu)||s.id!==sid||s.status!=='complete'||s.payment_status!=='paid'||
-     p?.object!=='payment_intent'||p.livemode!==false||p.status!=='succeeded'||p.currency!=='eur'||
-     p.amount!==montant||p.amount_received!==montant||!/^pi_[a-zA-Z0-9]{6,160}$/.test(p.id))return reply({message:'Aucun paiement confirmé.'},409);
+   if(!paiementVerifie(s,attendu,sid))return reply({message:'Aucun paiement confirmé.'},409);
    if(solde)await db.prepare('UPDATE soldes_recette SET paye = ?, payment_intent_id = ? WHERE id = ? AND session_id = ? AND paye = 0').bind(montant,p.id,id,sid).run();
    else await db.prepare('UPDATE dossiers_recette SET paye = versement, payment_intent_id = ? WHERE id = ? AND session_id = ? AND paye = 0').bind(p.id,id,sid).run();
    return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/confirmation/?dossier='+id}});

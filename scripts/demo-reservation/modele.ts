@@ -3,7 +3,7 @@ import donnees from '../../src/generated/reservation.json';
 import { parseReservationConfig } from '../../src/lib/reservation/config';
 import { calculerDevis } from '../../src/lib/reservation/devis';
 import { validerSejour } from '../../src/lib/reservation/disponibilites';
-import { ajouterJours, nuits as nuitsDuSejour } from '../../src/lib/reservation/dates';
+import { nuits as nuitsDuSejour } from '../../src/lib/reservation/dates';
 import type { DemandeSejour } from '../../src/lib/reservation/types';
 
 const config = parseReservationConfig(donnees);
@@ -60,13 +60,7 @@ window.fetch = async (entree, init) => {
   const url = new URL(typeof entree === 'string' || entree instanceof URL ? entree : entree.url, location.href);
   if (url.origin !== location.origin) return Response.json({}, { status: 404 });
   if (url.pathname === '/api/disponibilites') {
-    const du = url.searchParams.get('du') ?? '', au = url.searchParams.get('au') ?? '';
-    const nuits = [];
-    for (let jour = du; /^\d{4}-\d{2}-\d{2}$/.test(jour) && jour < au && nuits.length < 62; jour = ajouterJours(jour, 1)) {
-      const n = jour >= premiere ? 1 : 0;
-      nuits.push({ nuit: jour, libres: { chambre_privee: n, chambre_2: n, chambre_3: n, dortoir: 6 * n, paddocks: n * 2 } });
-    }
-    return Response.json({ nuits });
+    return reseauRecette('/recette-stripe/api/disponibilites'+url.search,{cache:'no-store'});
   }
   if (url.pathname !== '/api/devis' && url.pathname !== '/api/demandes') return Response.json({}, { status: 404 });
   const soumission = url.pathname.endsWith('/demandes');
@@ -108,7 +102,7 @@ window.fetch = async (entree, init) => {
   if (!soumission) return Response.json({ ok: true, devis });
   const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sejour,aliasRecette:{prenom:body.contact?.prenom,nom:body.contact?.nom},contactRecette:{publicTest:body.consentement===true,email:body.contact?.email,telephone:body.contact?.telephone??'',message:body.contact?.message??''}})});
   const result=await rep.json();
-  if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??''))return Response.json({erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:422});
+  if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??''))return Response.json({erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:rep.status===409?409:422});
   location.assign('/recette-stripe/paiement/?dossier='+result.id);
   return new Promise<Response>(()=>{});
 };
