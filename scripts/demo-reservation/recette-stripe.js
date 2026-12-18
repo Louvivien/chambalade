@@ -57,7 +57,7 @@ function confirmation(d){
  suite.append(elt('h2','Une question avant votre séjour ?'),
   elt('p','Gardez votre référence pour tout échange avec Chambalade.'));
  const liens=elt('div','','confirmation-liens');
- const accueil=a(vitrine,'Retour à la vitrine');accueil.className='bouton-lien';
+ const accueil=a(vitrine,'Retour à l’accueil');accueil.className='bouton-lien';
  liens.append(accueil,a(vitrine+'#contacts','Contacter Chambalade'));
  suite.append(liens,elt('p','Aperçu de test : aucun séjour réel n’est réservé et aucun e-mail n’a été envoyé.','note'));
  p.append(intro,grille,suite);
