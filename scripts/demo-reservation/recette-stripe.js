@@ -14,11 +14,50 @@ async function charger(type, opts={}){
  if(!r.ok)throw Error(data.message??'Ce test n’a pas pu continuer.');
  return data;
 }
+const nomChambre={chambre_privee:'Chambre 3',chambre_2:'Chambre 2',chambre_3:'Chambre 1'};
+const postes={
+ dortoir:'Lit en dortoir',draps_dortoir:'Linge de lit',chambre_privee:'Chambre avec salle de bain privée',chambre_partagee:'Chambre avec sanitaires partagés',
+ petit_dejeuner:'Petit-déjeuner',pique_nique:'Pique-nique',dejeuner:'Déjeuner sur place',diner:'Dîner',
+ cheval:'Paddock et foin',chiens:'Chien en chambre',serviettes:'Serviette de bain',aliment_cheval:'Aliment pour cheval',
+ taxe_sejour:'Taxe de séjour',courses_roybon:'Livraison depuis Roybon',courses_intermarche:'Livraison de courses',bagages:'Transfert de bagages',
+ carriere:'Location de la carrière',ptv:'Location du PTV',forfait_resident:'Forfait carrière et PTV',
+ initiation_carriere:'Initiation en carrière',initiation_balade:'Initiation en balade',balade:'Balade encadrée',rando_journee:'Randonnée à cheval',
+ trottinette_1h:'Trottinette électrique · 1 h',trottinette_2h:'Trottinette électrique · 2 h',trec_journee:'Journée TREC',trec_weekend:'Week-end TREC',
+};
+function statutDossier(d){return d.paye===0?'Paiement en attente':d.solde===0?'Réglé intégralement':'Acompte encaissé'}
+function detailsDossier(d){
+ const row=recap(d,true), fiche=elt('div','','fiche-dossier');
+ const choix=elt('section','','panel');
+ choix.append(elt('h2','Composition du séjour'));
+ if(!d.details)choix.append(elt('p','Les hébergements, repas et options de ce test n’ont pas été enregistrés. Ils apparaîtront pour les nouvelles réservations.'));
+ else{
+  const c=d.details, synthese=elt('dl');
+  dt(synthese,'Voyageurs',c.adultes+' adulte'+(c.adultes===1?'':'s')+(c.enfants?' et '+c.enfants+' enfant'+(c.enfants===1?'':'s'):''));
+  const hebergements=[...c.chambres.map(k=>nomChambre[k]||'Chambre'),...(c.lits?[c.lits+' lit'+(c.lits===1?'':'s')+' en dortoir']:[])];
+  dt(synthese,'Hébergement',hebergements.join(', '));
+  dt(synthese,'Chevaux',String(c.chevaux));
+  choix.append(synthese);
+ }
+ fiche.append(row,choix);
+ if(d.details?.lignes.length){
+  const prix=elt('section','','panel'), lignes=elt('dl');
+  prix.append(elt('h2','Détail du devis'));
+  for(const l of d.details.lignes){
+   const libelle=(nomChambre[l.unite]||postes[l.id]||'Option du séjour')+(l.quantite>1?' × '+l.quantite:'');
+   const dates=l.repas?.length?' · '+l.repas.map(r=>df(r.date)+' ('+r.personnes+' pers.)').join(', '):l.date?' · '+df(l.date):'';
+   dt(lignes,libelle+dates,l.montant===null?'À confirmer':l.montant===0?'Compris':eur(l.montant));
+  }
+  prix.append(lignes);fiche.append(prix);
+ }
+ if(d.paye)fiche.append(a('/recette-stripe/confirmation/?dossier='+d.id,'Voir la confirmation côté client'));
+ return fiche;
+}
 function recap(d,dashboard){
  const recap=elt('section','','panel recap'), infos=elt('dl');
  dt(infos,'Séjour',df(d.arrivee)+' → '+df(d.depart));
  dt(infos,'Total',eur(d.total)); dt(infos,dashboard?'Encaissé dans Stripe Sandbox':'À régler maintenant',eur(dashboard?d.paye:d.versement));
  dt(infos,'Solde restant',eur(dashboard?d.solde:d.total-d.versement));
+ if(dashboard && id){dt(infos,'Statut du paiement',statutDossier(d));if(d.solde && d.versement<d.total && d.echeance)dt(infos,'Date du solde',df(d.echeance));}
  recap.append(elt('h2','Dossier '+d.id.slice(0,8).toUpperCase()),infos);
  return recap;
 }
@@ -70,11 +109,23 @@ async function afficher(){
  }
 
  if(location.pathname.endsWith('/tableau/')){
-  p.append(elt('h1','Tableau de bord Stripe de test'),elt('p','Dossiers de test enregistrés sur le serveur. Aucun client ni débit réel.','lead'));
-  const r=id?{dossiers:[await charger('dossier?dossier='+encodeURIComponent(id))]}:await charger('dossiers');
-  for(const d of r.dossiers){p.append(recap(d,true));}
-  if(!r.dossiers.length)p.append(elt('p','Aucun dossier de test pour le moment.'));
-  if(id)p.append(a('/recette-stripe/tableau/','Voir tous les dossiers de test'));
+
+  if(id){
+   const d=await charger('dossier?dossier='+encodeURIComponent(id));
+   p.append(a('/recette-stripe/tableau/','← Tous les dossiers'),elt('h1','Détail de la réservation'),detailsDossier(d));
+  }else{
+   p.append(elt('h1','Tableau de bord Stripe de test'),elt('p','Ouvrez une réservation pour voir son séjour et ses paiements. Aucun client ni débit réel.','lead'));
+   const r=await charger('dossiers'), grille=elt('div','','liste-dossiers');
+   for(const d of r.dossiers){
+    const carte=recap(d,true), ref=d.id.slice(0,8).toUpperCase();
+    const lien=a('/recette-stripe/tableau/?dossier='+d.id,'Voir le détail');
+    lien.setAttribute('aria-label','Voir le détail du dossier '+ref);
+    lien.className='bouton-lien';
+    carte.append(lien);grille.append(carte);
+   }
+   if(!r.dossiers.length)p.append(elt('p','Aucun dossier de test pour le moment.'));
+   p.append(grille);
+  }
  } else {
   const d=await charger('dossier?dossier='+encodeURIComponent(id));
   if(d.paye){location.replace('/recette-stripe/confirmation/?dossier='+d.id);return;}

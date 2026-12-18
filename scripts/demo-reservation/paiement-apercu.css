@@ -51,3 +51,5 @@ a:focus-visible,button:focus-visible{outline:2px solid #84491f;outline-offset:3p
 @media(max-width:670px){.confirmation .recap{grid-row:auto}}
 
 .regles-paiement{margin:1rem 0}.regles-paiement ul{margin:.5rem 0 0;padding-inline-start:1.2rem}.regles-paiement li+li{margin-top:.4rem}
+
+.liste-dossiers,.fiche-dossier{display:grid;gap:1rem;margin:1rem 0}.liste-dossiers .bouton-lien{margin-top:.7rem}.fiche-dossier dl>div{align-items:flex-start}.fiche-dossier dt{min-width:0;overflow-wrap:anywhere}.fiche-dossier dd{text-align:right;white-space:normal}.fiche-dossier>.recap{grid-row:auto}

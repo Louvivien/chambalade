@@ -51,11 +51,17 @@ export default {async fetch(req,env){
    const versement=jour(new Date())>=echeance?total:Math.floor((total+2)/4);
    if(versement<50||total>1000000)return reply({message:'Montant de test hors limites.'},422);
    const id=crypto.randomUUID();
+   // Cette fiche publique de recette ne stocke ni contact ni commentaire.
+   const details=JSON.stringify({
+    adultes:p.data.adultes,enfants:p.data.enfants,chevaux:p.data.chevaux,
+    chambres:p.data.chambres,lits:p.data.litsDortoir,
+    lignes:devis.lignes.map(l=>({id:l.id,unite:l.unite,quantite:l.quantite,montant:l.total_cents,date:l.date,repas:l.repas?.map(r=>({date:r.date,personnes:r.personnes}))})),
+   });
    // L’aperçu en accès libre ne conserve que des dossiers fictifs. Limite globale, sans stocker d’IP.
-   const cree=await db.prepare(`INSERT INTO dossiers_recette (id, arrivee, depart, total, versement, echeance)
-    SELECT ?, ?, ?, ?, ?, ?
+   const cree=await db.prepare(`INSERT INTO dossiers_recette (id, arrivee, depart, total, versement, echeance, details_json)
+    SELECT ?, ?, ?, ?, ?, ?, ?
     WHERE (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-24 hours')) < 40
-      AND (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute')) < 8`).bind(id,p.data.arrivee,p.data.depart,total,versement,echeance).run();
+      AND (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute')) < 8`).bind(id,p.data.arrivee,p.data.depart,total,versement,echeance,details).run();
    if(cree.meta.changes!==1)return reply({message:'La limite de tests est atteinte. Réessayez plus tard ; aucun paiement n’a été lancé.'},429);
    return reply({id,total,versement,echeance},201);
   }
@@ -65,7 +71,7 @@ export default {async fetch(req,env){
   }
   const id=u.searchParams.get('dossier')??'';
   const d=await trouver(id);if(!d)return reply({message:'Dossier de test introuvable.'},404);
-  if(req.method==='GET'&&route==='dossier')return reply(courant(d));
+  if(req.method==='GET'&&route==='dossier')return reply({...courant(d),details:d.details_json?JSON.parse(d.details_json):null});
   if(req.method==='POST'&&route==='demarrer'){
    if(d.paye||Date.now()-Date.parse(d.cree)>12*60*60*1000)return reply({message:'Dossier réglé ou expiré.'},409);
    const params=new URLSearchParams({
