@@ -114,17 +114,45 @@ async function afficher(){
    const d=await charger('dossier?dossier='+encodeURIComponent(id));
    p.append(a('/recette-stripe/tableau/','← Tous les dossiers'),elt('h1','Détail de la réservation'),detailsDossier(d));
   }else{
-   p.append(elt('h1','Tableau de bord Stripe de test'),elt('p','Ouvrez une réservation pour voir son séjour et ses paiements. Aucun client ni débit réel.','lead'));
-   const r=await charger('dossiers'), grille=elt('div','','liste-dossiers');
-   for(const d of r.dossiers){
-    const carte=recap(d,true), ref=d.id.slice(0,8).toUpperCase();
-    const lien=a('/recette-stripe/tableau/?dossier='+d.id,'Voir le détail');
-    lien.setAttribute('aria-label','Voir le détail du dossier '+ref);
-    lien.className='bouton-lien';
-    carte.append(lien);grille.append(carte);
+
+   document.title='Gestion des réservations · Chambalade';
+   p.append(elt('h1','Réservations et paiements'),elt('p','Suivez les réservations Chambalade, les acomptes et les soldes au même endroit.','lead'));
+   const r=await charger('dossiers'), dossiers=r.dossiers;
+   const confirmes=dossiers.filter(d=>d.paye>0);
+   const stats=elt('div','','dashboard-stats');
+   for(const [label,val] of [
+    ['Réservations confirmées',String(confirmes.length)],
+    ['Encaissé en test',eur(confirmes.reduce((sum,d)=>sum+d.paye,0))],
+    ['Soldes des réservations confirmées',eur(confirmes.reduce((sum,d)=>sum+d.solde,0))],
+   ]){
+    const c=elt('div','','panel dashboard-total');
+    c.append(elt('span',label),elt('strong',val));stats.append(c);
    }
-   if(!r.dossiers.length)p.append(elt('p','Aucun dossier de test pour le moment.'));
-   p.append(grille);
+   const controle=elt('div','','dashboard-filtres'), choix=elt('select','','dashboard-select');
+   choix.id='filtre-dossiers';
+   const label=elt('label','Afficher les dossiers');label.htmlFor=choix.id;
+   for(const [value,name] of [['tous','Tous'],['confirmes','Réservations confirmées'],['en-attente','Paiement initial en attente'],['solde','Solde restant après acompte']]){
+    const option=elt('option',name);option.value=value;choix.append(option);
+   }
+   controle.append(label,choix);
+   const grille=elt('div','','liste-dossiers');
+   function dessiner(){
+    grille.replaceChildren();
+    const selection=dossiers.filter(d=>choix.value==='tous'||choix.value==='confirmes'&&d.paye>0||choix.value==='en-attente'&&!d.paye||choix.value==='solde'&&d.paye>0&&d.solde>0);
+    for(const d of selection){
+     const carte=recap(d,true), ref=d.id.slice(0,8).toUpperCase();
+     const lien=a('/recette-stripe/tableau/?dossier='+d.id,'Ouvrir la réservation');
+     lien.setAttribute('aria-label','Voir le détail du dossier '+ref);
+     lien.className='bouton-lien';
+     carte.prepend(elt('p',statutDossier(d),'mode dossier-statut'));
+     carte.append(lien);grille.append(carte);
+    }
+    if(!selection.length)grille.append(elt('p','Aucun dossier dans cette catégorie.'));
+   }
+   choix.addEventListener('change',dessiner);
+   dessiner();
+   p.append(stats,controle,grille);
+   if(dossiers.length===50)p.append(elt('p','Les indicateurs portent sur les 50 derniers dossiers de test.','note'));
   }
  } else {
   const d=await charger('dossier?dossier='+encodeURIComponent(id));
