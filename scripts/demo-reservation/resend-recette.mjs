@@ -1,3 +1,4 @@
+import { adresseReponse } from './notifications-recette.mjs';
 const destinataires = Object.freeze({
   confirmation: 'delivered+chambalade-confirmation@resend.dev',
   solde: 'delivered+chambalade-j30@resend.dev',
@@ -29,6 +30,7 @@ export async function transmettreRecette(config, dossier, message, transport = (
     body: JSON.stringify({
       from: 'Chambalade <bonjour@reservations.chambalade.fr>',
       to: [destinataire],
+      reply_to: [adresseReponse],
       subject: '[TEST] ' + message.sujet,
       text: 'Démonstration : aucun paiement réel.\n\n' + message.texte,
       ...(message.html ? { html: '<p>Démonstration : aucun paiement réel.</p>' + message.html } : {}),

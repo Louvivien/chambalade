@@ -1,6 +1,7 @@
 const origineDemo = 'https://chambalade-reservation-demo.pages.dev';
 const euros = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n / 100);
 const dateFr = s => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(s + 'T12:00:00Z'));
+export const adresseReponse = 'chambalade@gmail.com';
 const expediteur = 'Chambalade <bonjour@reservations.chambalade.fr>';
 const echapper = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ligne = (titre, texte) => [titre, texte];
@@ -40,6 +41,7 @@ export function notificationsRecette(d, aujourd) {
     libelle: 'Confirmation de réservation',
     statut: 'Aperçu après paiement confirmé',
     expediteur,
+    repondreA: adresseReponse,
     sujet: 'Chambalade : votre réservation est confirmée (' + ref + ')',
     ...contenu({
       titre: 'Votre séjour à Chambalade est confirmé',
@@ -61,6 +63,7 @@ export function notificationsRecette(d, aujourd) {
     libelle: 'Rappel du solde',
     statut: aujourd < d.echeance ? 'Prévu le ' + dateFr(d.echeance) + ' (J−30)' : 'Solde arrivé à échéance',
     expediteur,
+    repondreA: adresseReponse,
     sujet: 'Chambalade : il vous reste ' + euros(solde) + ' à régler',
     ...contenu({
       titre: 'Régler le solde de votre séjour',

@@ -33,3 +33,7 @@ test('formulation finale, bouton HTML et version texte', () => {
  assert.match(total.texte, /réglé intégralement/);
  assert.doesNotMatch(total.texte, /Échéance du solde/);
 });
+
+test('réponses dirigées vers le Gmail public de Chambalade',()=> {
+ for (const message of notificationsRecette(d,'2027-04-30')) assert.equal(message.repondreA,'chambalade@gmail.com');
+});

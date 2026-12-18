@@ -134,7 +134,7 @@ function notificationsDossier(messages) {
  for(const m of messages){
   const fiche=elt('details');
   const texte=elt('p',m.texte);texte.style.whiteSpace='pre-line';texte.style.overflowWrap='anywhere';
-  fiche.append(elt('summary',m.libelle+' · '+m.statut),...(m.envoi?[elt('p',m.envoi==='accepte'?'Un envoi de test a déjà été accepté par Resend.':m.envoi==='en_cours'?'Envoi en cours':'Envoi non confirmé','note')]:[]),elt('p','De : '+m.expediteur,'note'),elt('p','Objet : '+m.sujet),texte,a(m.lien,m.action));
+  fiche.append(elt('summary',m.libelle+' · '+m.statut),...(m.envoi?[elt('p',m.envoi==='accepte'?'Un envoi de test a déjà été accepté par Resend.':m.envoi==='en_cours'?'Envoi en cours':'Envoi non confirmé','note')]:[]),elt('p','De : '+m.expediteur,'note'),...(m.repondreA?[elt('p','Répondre à : '+m.repondreA,'note')]:[]),elt('p','Objet : '+m.sujet),texte,a(m.lien,m.action));
   section.append(fiche);
  }
  return section;
