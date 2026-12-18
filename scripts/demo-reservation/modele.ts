@@ -106,30 +106,11 @@ window.fetch = async (entree, init) => {
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
 
   if (!soumission) return Response.json({ ok: true, devis });
-  if(location.pathname==='/recette-stripe/') {
-    const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sejour)});
-    const result=await rep.json();
-    if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??''))return Response.json({erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:422});
-    location.assign('/recette-stripe/paiement/?dossier='+result.id);
-    return new Promise<Response>(()=>{});
-  }
-  if (!devis.complet || !Number.isSafeInteger(devis.total_cents) || devis.total_cents <= 0) {
-    return Response.json({erreurs:[{code:'devis_incomplet',message:'Une option reste à confirmer. Retirez-la pour tester le paiement ; aucun montant n’a été encaissé.'}]},{status:422});
-  }
-  const id = crypto.randomUUID();
-  const date = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
-  const echeance = ajouterJours(sejour.arrivee, -30);
-  const versement = date >= echeance ? devis.total_cents : Math.floor((devis.total_cents + 2) / 4);
-  const dossier = {
-    id, arrivee: sejour.arrivee, depart: sejour.depart, adultes: sejour.adultes, enfants: sejour.enfants,
-    chevaux: sejour.chevaux, chambres: sejour.chambres.length, lits: sejour.litsDortoir,
-    total: devis.total_cents, versement, echeance, statut: 'a_payer', paye: 0,
-  };
-  try { sessionStorage.setItem('chambalade-recette-v1:'+id,JSON.stringify(dossier)); }
-  catch { return Response.json({erreurs:[{code:'recette_indisponible',message:'Ce navigateur bloque le stockage de cet aperçu. Aucun paiement lancé.'}]},{status:422}); }
-  location.assign('/paiement-test/?dossier='+id);
-  return new Promise<Response>(() => {});
-
+  const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sejour)});
+  const result=await rep.json();
+  if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??''))return Response.json({erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:422});
+  location.assign('/recette-stripe/paiement/?dossier='+result.id);
+  return new Promise<Response>(()=>{});
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -179,7 +160,6 @@ document.addEventListener('DOMContentLoaded', () => {
       el('demo-statut').textContent = solo ? 'Exemple solo chargé : 1 adulte, 1 lit.' : 'Exemple chargé : 2 personnes, 1 dîner et 2 pique-niques.';
     } catch { el('demo-statut').textContent = 'Rechargez la démo avant de réessayer cet exemple.'; }
   }
-  el('exemple').addEventListener('click', () => void exemple(false));
   el('exemple-solo').addEventListener('click', () => void exemple(true));
 });
 

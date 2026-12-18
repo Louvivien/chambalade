@@ -25,7 +25,7 @@ async function stripe(env,path='',options={}){
 }
 export default {async fetch(req,env){
  const u=new URL(req.url);
- const assets={'/recette-stripe/':'/reserver/','/recette-stripe/paiement/':'/stripe-ecran/','/recette-stripe/tableau/':'/stripe-ecran/'};
+ const assets={'/recette-stripe/':'/stripe-form-source/','/recette-stripe/paiement/':'/stripe-ecran/','/recette-stripe/tableau/':'/stripe-ecran/'};
  const page=Object.hasOwn(assets,u.pathname)?assets[u.pathname]:null;
  if(!page&&!u.pathname.startsWith('/recette-stripe/api/'))return env.ASSETS.fetch(req);
  if(u.hostname!==HOST||u.protocol!=='https:'||!env.DB_RECETTE||!/^(rk|sk)_test_[A-Za-z0-9]{12,200}$/.test(env.STRIPE_SANDBOX_KEY??''))return reply({message:'Bac à sable non configuré.'},503);
@@ -36,7 +36,6 @@ export default {async fetch(req,env){
     const csp=raw.headers.get('content-security-policy')??"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:";
     let html=await raw.text();
     html=html.replace(/connect-src 'none'/g,"connect-src 'self'");
-    if(page==='/reserver/')html=html.replace('CHAMBALADE · DÉMO','CHAMBALADE · STRIPE SANDBOX').replace('Aucune vraie réservation, aucun e-mail et aucun paiement.','Aucun vrai débit, aucun e-mail et aucune réservation réelle.').replace('/vue-gestion/','/recette-stripe/tableau/');
     return new Response(html,{headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':csp.includes('connect-src')?csp.replace("connect-src 'none'","connect-src 'self'"):csp+"; connect-src 'self'"}});
  }
  const db=env.DB_RECETTE, route=u.pathname.slice('/recette-stripe/api/'.length);

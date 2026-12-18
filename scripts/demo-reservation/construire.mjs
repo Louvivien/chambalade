@@ -53,7 +53,7 @@ for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.line
 settings.text.quote.balanceDue = 'Lien du solde à J−30 en conditions réelles';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
-$('title').text('Chambalade · Démo réservation');
+$('title').text('Chambalade · Réservation de test');
 $('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
 $('h1#reserver-titre').before(await readFile(new URL('bandeau.html', here), 'utf8'));
 $('#reserver-titre').text('Composer mon séjour');
@@ -168,20 +168,27 @@ $('noscript .pending').remove();
 const app = $('script[type="module"][src]').last();
 if (!app.length) throw Error('Module du formulaire introuvable');
 app.before('<script src="/demo.js"></script>');
-await mkdir(out + '/vue-gestion', { recursive: true });
 await mkdir(out + '/_astro', { recursive: true });
-await writeFile(out + '/index.html', $.html());
-await mkdir(out + '/reserver', {recursive:true});
-await writeFile(out + '/reserver/index.html', $.html());
+await mkdir(out + '/stripe-form-source', {recursive:true});
+await writeFile(out + '/stripe-form-source/index.html', $.html());
 for (const rel of ['equestre','hebergements','hebergements.css','favicon.svg']) await cp(base + '/' + rel, out + '/' + rel, { recursive: true, force: true });
 for (const name of await readdir(base + '/_astro')) {
   if (/\.(css|js|woff2?)$/.test(name)) await cp(base + '/_astro/' + name, out + '/_astro/' + name);
 }
-await mkdir(out + '/vue-gestion-exemple', {recursive:true});
-for (const name of ['index.html','gestion.css']) await cp(new URL(name, here), out + '/vue-gestion-exemple/' + name);
-await mkdir(out + '/paiement-test', {recursive:true});
-for (const route of ['paiement-test','vue-gestion']) await cp(new URL('recette.html',here), out+'/'+route+'/index.html');
-for (const name of ['paiement-apercu.css','recette.js']) await cp(new URL(name,here),out+'/'+name);
+await cp(new URL('paiement-apercu.css', here), out + '/paiement-apercu.css');
+await writeFile(out + '/_redirects', [
+  '/ /recette-stripe/ 302',
+  '/index.html /recette-stripe/ 302',
+  '/reserver /recette-stripe/ 302',
+  '/reserver/ /recette-stripe/ 302',
+  '/reserver/index.html /recette-stripe/ 302',
+  '/paiement-test /recette-stripe/ 302',
+  '/paiement-test/ /recette-stripe/ 302',
+  '/vue-gestion /recette-stripe/tableau/ 302',
+  '/vue-gestion/ /recette-stripe/tableau/ 302',
+  '/vue-gestion-exemple /recette-stripe/tableau/ 302',
+  '/vue-gestion-exemple/ /recette-stripe/tableau/ 302',
+].join('\n') + '\n');
 await cp(new URL('demo.css', here), out + '/demo.css');
 const bundles = await build({ configFile: false, publicDir: false, build: { write: false, minify: true, lib: { entry: 'scripts/demo-reservation/modele.ts', formats: ['iife'], name: 'ChambaladeDemo' } } });
 const js = (Array.isArray(bundles) ? bundles : [bundles])[0].output.find(x => x.type === 'chunk');
