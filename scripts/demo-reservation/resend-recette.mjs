@@ -31,6 +31,7 @@ export async function transmettreRecette(config, dossier, message, transport = (
       to: [destinataire],
       subject: '[TEST] ' + message.sujet,
       text: 'Démonstration : aucun paiement réel.\n\n' + message.texte,
+      ...(message.html ? { html: '<p>Démonstration : aucun paiement réel.</p>' + message.html } : {}),
     }),
   });
   const result = await r.json().catch(() => null);

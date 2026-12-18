@@ -20,3 +20,16 @@ test('aucun rappel après solde payé, paiement intégral ou arrivée',()=>{
  assert.equal(notificationsRecette({...d,versement:20000,paye:20000},'2027-05-02').length,1);
  assert.equal(notificationsRecette(d,'2027-05-31').length,1);
 });
+
+test('formulation finale, bouton HTML et version texte', () => {
+ const [confirmation, solde] = notificationsRecette(d, '2027-04-30');
+ assert.match(confirmation.texte, /Acompte reçu/);
+ assert.match(confirmation.html, /Voir ma réservation<\/a>/);
+ assert.match(solde.texte, /au plus tard le 1 mai 2027/);
+ assert.match(solde.html, /Régler mon solde<\/a>/);
+ assert.match(solde.html, /&amp;type=solde/);
+ assert.doesNotMatch(confirmation.html + solde.html, /faux@example/);
+ const [total] = notificationsRecette({...d,paye:20000,versement:20000},'2027-04-30');
+ assert.match(total.texte, /réglé intégralement/);
+ assert.doesNotMatch(total.texte, /Échéance du solde/);
+});
