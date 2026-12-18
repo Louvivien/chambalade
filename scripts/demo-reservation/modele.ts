@@ -1,3 +1,4 @@
+import { conflitsStock } from './stock-recette.mjs';
 import tarifsDemo from './tarifs-demo.json';
 import donnees from '../../src/generated/reservation.json';
 import { parseReservationConfig } from '../../src/lib/reservation/config';
@@ -56,6 +57,22 @@ window.turnstile = {
   reset: () => queueMicrotask(() => fournirJeton?.('chambalade-demo')),
 };
 const reseauRecette=window.fetch.bind(window);
+
+type NuitStock={nuit:string,libres:Record<string,number>};
+const lecturesStock=new Map<string,{jusqua:number,donnees:Promise<NuitStock[]>}>();
+function lireStock(du:string,au:string){
+ const key=du+':'+au,now=Date.now();
+ for(const [k,v] of lecturesStock)if(v.jusqua<=now)lecturesStock.delete(k);
+ const v=lecturesStock.get(key);if(v)return v.donnees;
+ const donnees=reseauRecette('/recette-stripe/api/disponibilites?'+new URLSearchParams({du,au}),{cache:'no-store'}).then(async r=>{
+  if(!r.ok)throw Error('Disponibilités non vérifiables');
+  const data=await r.json();if(!Array.isArray(data.nuits))throw Error('Disponibilités non vérifiables');
+  return data.nuits as NuitStock[];
+ }).catch(e=>{if(lecturesStock.get(key)?.donnees===donnees)lecturesStock.delete(key);throw e;});
+ lecturesStock.set(key,{jusqua:now+5000,donnees});
+ return donnees;
+}
+
 window.fetch = async (entree, init) => {
   const url = new URL(typeof entree === 'string' || entree instanceof URL ? entree : entree.url, location.href);
   if (url.origin !== location.origin) return Response.json({}, { status: 404 });
@@ -99,10 +116,21 @@ window.fetch = async (entree, init) => {
   // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
 
-  if (!soumission) return Response.json({ ok: true, devis });
+  if (!soumission) {
+    try{
+      const data=await lireStock(sejour.arrivee,sejour.depart);
+      const erreurs=conflitsStock(sejour,data.map(({nuit,libres})=>({nuit,...libres})));
+      return Response.json({ok:true,devis,disponibilite:{erreurs}});
+    }catch{
+      return Response.json({ok:true,devis,disponibilite:{erreurs:[{code:'indisponible',message:'Disponibilités non vérifiées pour le moment. Elles seront contrôlées avant tout paiement.'}]}});
+    }
+  }
   const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sejour,aliasRecette:{prenom:body.contact?.prenom,nom:body.contact?.nom},contactRecette:{publicTest:body.consentement===true,email:body.contact?.email,telephone:body.contact?.telephone??'',message:body.contact?.message??''}})});
   const result=await rep.json();
-  if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??''))return Response.json({erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:rep.status===409?409:422});
+  if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??'')){
+    if(rep.status===409)lecturesStock.clear();
+    return Response.json({erreurs:Array.isArray(result.erreurs)?result.erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:rep.status===409?409:422});
+  }
   location.assign('/recette-stripe/paiement/?dossier='+result.id);
   return new Promise<Response>(()=>{});
 };

@@ -83,25 +83,21 @@ async function proposerGestionStripe(d,bloc){
     }
     if(!p.max){bloc.append(sec);continue;}
     const form=elt('form'), id='remboursement-'+p.phase;
-    const label=elt('label','Montant en euros');label.htmlFor=id;
+    const label=elt('label','Montant à rembourser (€)');label.htmlFor=id;
     const input=elt('input');input.id=id;input.inputMode='decimal';input.maxLength=12;
-    const plein=elt('button','Rembourser '+eur(p.max));plein.type='button';
-    const partiel=elt('button','Choisir un autre montant');partiel.type='button';
-    const saisie=elt('div');saisie.hidden=true;
-    const voir=elt('button','Continuer');voir.type='submit';
-    const boutons=elt('div','','actions-remboursement'), review=elt('div','','actions-remboursement');
-    saisie.append(label,input,voir);boutons.append(plein,partiel);form.append(boutons,saisie,review);sec.append(form);bloc.append(sec);
-    partiel.addEventListener('click',()=>{saisie.hidden=false;input.value='';review.replaceChildren();input.focus();});
-    input.addEventListener('input',()=>review.replaceChildren());
-    plein.addEventListener('click',()=>{input.value=(p.max/100).toFixed(2).replace('.',',');form.requestSubmit();});
+    input.value=(p.max/100).toFixed(2).replace('.',',');
+    const voir=elt('button','Rembourser');voir.type='submit';
+    const champs=elt('div'), review=elt('div','','actions-remboursement');
+    champs.append(label,input,voir);form.append(champs,review);sec.append(form);bloc.append(sec);
     form.addEventListener('submit',e=>{
-     e.preventDefault();review.replaceChildren();
+     e.preventDefault();review.replaceChildren();statut.textContent='';
      const montant=input.value.trim().replace(',','.');
      const cents=/^\d+(?:\.\d{1,2})?$/.test(montant)?Math.round(Number(montant)*100):0;
-     if(!Number.isSafeInteger(cents)||cents<1||cents>p.max){statut.textContent='Saisis un montant jusqu’à '+eur(p.max)+'.';return;}
+     if(!Number.isSafeInteger(cents)||cents<1||cents>p.max){statut.textContent='Saisis un montant entre 0,01 € et '+eur(p.max)+'.';input.focus();return;}
      const confirmer=elt('button','Confirmer '+eur(cents)+' dans Stripe test');confirmer.type='button';
-     const annuler=elt('button','Annuler');annuler.type='button';
-     annuler.addEventListener('click',()=>{review.replaceChildren();(saisie.hidden?plein:voir).focus();});
+     const annuler=elt('button','Modifier le montant');annuler.type='button';
+     champs.hidden=true;
+     annuler.addEventListener('click',()=>{review.replaceChildren();champs.hidden=false;input.focus();input.select();});
      review.append(elt('p','Stripe renverra '+eur(cents)+' sur le moyen de paiement utilisé. Le séjour restera réservé.'),confirmer,annuler);
      confirmer.focus();
      confirmer.addEventListener('click',async()=>{

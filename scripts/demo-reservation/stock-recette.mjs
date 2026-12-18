@@ -35,3 +35,32 @@ export const VERROUILLER = `UPDATE dossiers_recette
  WHERE id=? AND paye=0 AND session_id IS NULL AND details_json IS NOT NULL
  AND COALESCE(json_extract(details_json,'$.stockLibere'),0)=0
  AND cree>=strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes')`;
+
+const nomsChambres={chambre_3:'Chambre 1',chambre_2:'Chambre 2',chambre_privee:'Chambre 3'};
+const dateFr=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const suivant=jour=>new Date(Date.parse(jour+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+const fmt=jour=>dateFr.format(new Date(jour+'T12:00:00Z'));
+function plages(nuits){
+ const result=[];
+ for(const n of [...new Set(nuits)].sort()){
+  const dernier=result.at(-1);
+  if(dernier&&suivant(dernier.fin)===n)dernier.fin=n;
+  else result.push({debut:n,fin:n});
+ }
+ return result.map(({debut,fin})=>debut===fin?'nuit du '+fmt(debut):'nuits du '+fmt(debut)+' au '+fmt(fin)+' incluses').join(' ; ');
+}
+export function conflitsStock(sejour,nuits){
+ const demandes=[
+  ...sejour.chambres.map(unite=>({unite,demande:1,nom:nomsChambres[unite]})),
+  {unite:'dortoir',demande:sejour.litsDortoir,nom:'Dortoir'},
+  {unite:'paddocks',demande:sejour.chevaux,nom:'Paddock'},
+ ];
+ return demandes.flatMap(({unite,demande,nom})=>{
+  if(!demande)return [];
+  const bloquees=nuits.filter(n=>Number.isSafeInteger(n[unite])&&n[unite]<demande).map(n=>n.nuit);
+  if(!bloquees.length)return [];
+  const motif=unite==='dortoir'?(`${demande} ${demande===1?'lit demandé':'lits demandés'}, stock insuffisant`):
+    unite==='paddocks'?(`${demande} ${demande===1?'cheval demandé':'chevaux demandés'}, places insuffisantes`):'indisponible';
+  return [{code:'indisponible',unite,nuit:bloquees[0],message:nom+(unite in nomsChambres?' '+motif+' : ': ' : '+motif+'. Période concernée : ')+plages(bloquees)+'.'}];
+ });
+}

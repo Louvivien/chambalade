@@ -1,4 +1,4 @@
-import { LIRE_STOCK, INSERER, VERROUILLER } from './stock-recette.mjs';
+import { LIRE_STOCK, INSERER, VERROUILLER, conflitsStock } from './stock-recette.mjs';
 import {membreGestion,remboursementStripe,cookieDossier,peutTesterDossier} from './refund-recette.mjs';
 
 import { sejourSchema } from '../../src/lib/api/schemas';
@@ -137,8 +137,9 @@ export default {async fetch(req,env){
    const cree=await db.prepare(INSERER).bind(p.data.arrivee,p.data.depart,OUVERTURE,id,total,versement,echeance,details).run();
    if(cree.meta.changes!==1){
     const sc=await db.prepare(LIRE_STOCK).bind(p.data.arrivee,p.data.depart,OUVERTURE).all();
-    const perdu=sc.results.some(n=>p.data.chambres.some(ch=>n[ch]<1)||n.dortoir<p.data.litsDortoir||n.paddocks<p.data.chevaux);
-    return perdu?reply({message:'Cet hébergement ou ce paddock n’est plus disponible pour toutes les nuits choisies. Aucun paiement lancé.'},409)
+    const conflits=conflitsStock(p.data,sc.results);
+    return conflits.length?reply({message:'Modifiez l’hébergement ou les dates indiquées. Aucun paiement lancé.',
+     erreurs:[...conflits,{code:'paiement_non_disponible',message:'Modifiez l’hébergement ou les dates indiquées. Aucun paiement lancé.'}]},409)
      :reply({message:'La limite de tests est atteinte. Réessayez plus tard ; aucun paiement n’a été lancé.'},429);
    }
    return Response.json({id,total,versement,echeance},{status:201,headers:{...headers,'set-cookie':await cookieDossier(env.STRIPE_SANDBOX_KEY,id)}});
