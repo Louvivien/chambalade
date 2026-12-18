@@ -14,15 +14,6 @@ export function verifierSession(s,d){
  return s?.object==='checkout.session'&&s.livemode===false&&s.mode==='payment'&&
   sessionRe.test(s.id)&&s.client_reference_id===d.id&&s.amount_total===d.versement&&s.currency==='eur';
 }
-function autorise(req,env){
- const secret=env.ACCES_RECETTE_STRIPE;
- if(typeof secret!=='string'||!/^[A-Za-z0-9_-]{24,120}$/.test(secret))return false;
- const a=req.headers.get('authorization')??'';
- const b='Basic '+btoa('chambalade:'+secret);
- if(a.length!==b.length)return false;
- let d=0;for(let i=0;i<b.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);
- return d===0;
-}
 async function stripe(env,path='',options={}){
  const r=await fetch(stripeOrigin+path,{...options,redirect:'manual',headers:{...options.headers,authorization:'Bearer '+env.STRIPE_SANDBOX_KEY}});
  if(!r.ok){
@@ -38,7 +29,6 @@ export default {async fetch(req,env){
  const page=Object.hasOwn(assets,u.pathname)?assets[u.pathname]:null;
  if(!page&&!u.pathname.startsWith('/recette-stripe/api/'))return env.ASSETS.fetch(req);
  if(u.hostname!==HOST||u.protocol!=='https:'||!env.DB_RECETTE||!/^(rk|sk)_test_[A-Za-z0-9]{12,200}$/.test(env.STRIPE_SANDBOX_KEY??''))return reply({message:'Bac à sable non configuré.'},503);
- if(!autorise(req,env))return new Response('Accès réservé à la recette Chambalade.',{status:401,headers:{...headers,'www-authenticate':'Basic realm="Chambalade Sandbox", charset="UTF-8"'}});
  if(page){
     const assetsUrl=new URL(page,u.origin);
     const raw=await env.ASSETS.fetch(new Request(assetsUrl, {method:'GET'}));
@@ -62,7 +52,12 @@ export default {async fetch(req,env){
    const versement=jour(new Date())>=echeance?total:Math.floor((total+2)/4);
    if(versement<50||total>1000000)return reply({message:'Montant de test hors limites.'},422);
    const id=crypto.randomUUID();
-   await db.prepare('INSERT INTO dossiers_recette (id, arrivee, depart, total, versement, echeance) VALUES (?, ?, ?, ?, ?, ?)').bind(id,p.data.arrivee,p.data.depart,total,versement,echeance).run();
+   // L’aperçu en accès libre ne conserve que des dossiers fictifs. Limite globale, sans stocker d’IP.
+   const cree=await db.prepare(`INSERT INTO dossiers_recette (id, arrivee, depart, total, versement, echeance)
+    SELECT ?, ?, ?, ?, ?, ?
+    WHERE (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-24 hours')) < 40
+      AND (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute')) < 8`).bind(id,p.data.arrivee,p.data.depart,total,versement,echeance).run();
+   if(cree.meta.changes!==1)return reply({message:'La limite de tests est atteinte. Réessayez plus tard ; aucun paiement n’a été lancé.'},429);
    return reply({id,total,versement,echeance},201);
   }
   if(req.method==='GET'&&route==='dossiers'){
@@ -103,6 +98,6 @@ export default {async fetch(req,env){
    return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/tableau/?dossier='+id}});
   }
   return reply({message:'Page introuvable.'},404);
- }catch(e){const code=String(e instanceof Error?e.message:'');return reply({message:'Le bac à sable n’a pas confirmé cette action.',diagnostic:code.startsWith('stripe:')?code:code==='Conflicting session'?'session_conflit':code==='Inconsistent sandbox session'?'session_incoherente':code==='Unexpected checkout URL'?'url_inattendue':'serveur'},422);}
+ }catch{return reply({message:'Le bac à sable n’a pas confirmé cette action.'},422);}
 }};
 
