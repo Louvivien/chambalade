@@ -9,6 +9,7 @@ export function notificationsRecette(d, aujourd) {
   let details;
   try { details = JSON.parse(d.details_json); } catch { return []; }
   if (!details || !(details.chambres?.length || details.lits > 0)) return [];
+  const journal = details.notificationRecette ?? {};
   const solde = d.total - d.paye - (d.solde_paye ?? 0);
   const ref = d.id.slice(0, 8).toUpperCase();
   const sejour = 'Séjour du ' + dateFr(d.arrivee) + ' au ' + dateFr(d.depart) + '.';
@@ -19,6 +20,7 @@ export function notificationsRecette(d, aujourd) {
     : 'Votre séjour est réglé intégralement : ' + euros(d.total) + '.';
   const confirmation = {
     type: 'confirmation',
+    envoi: journal.confirmation?.etat ?? null,
     libelle: 'Confirmation de réservation',
     statut: 'Aperçu après paiement confirmé',
     expediteur,
@@ -30,6 +32,7 @@ export function notificationsRecette(d, aujourd) {
   if (d.versement >= d.total || solde <= 0 || aujourd >= d.arrivee) return [confirmation];
   return [confirmation, {
     type: 'solde',
+    envoi: journal.solde?.etat ?? null,
     libelle: 'Rappel du solde',
     statut: aujourd < d.echeance ? 'Prévu le ' + dateFr(d.echeance) + ' (J−30)' : 'Solde arrivé à échéance',
     expediteur,

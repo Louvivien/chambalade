@@ -129,12 +129,12 @@ function coordonneesDeTest(d){
 }
 function notificationsDossier(messages) {
  const section=elt('section','','panel notifications-demo');
- section.append(elt('h2','E-mails de réservation'),elt('p','Aperçus de test. Aucun e-mail n’est envoyé depuis ce tableau de bord.','note'));
+ section.append(elt('h2','E-mails de réservation'),elt('p','Aperçus de test. Les envois de recette sont réservés aux adresses de simulation.','note'));
  if(!messages.length) section.append(elt('p','Les aperçus apparaissent après confirmation du paiement d’un séjour renseigné.','note'));
  for(const m of messages){
   const fiche=elt('details');
   const texte=elt('p',m.texte);texte.style.whiteSpace='pre-line';texte.style.overflowWrap='anywhere';
-  fiche.append(elt('summary',m.libelle+' · '+m.statut),elt('p','De : '+m.expediteur,'note'),elt('p','Objet : '+m.sujet),texte,a(m.lien,m.action));
+  fiche.append(elt('summary',m.libelle+' · '+m.statut),...(m.envoi?[elt('p',m.envoi==='accepte'?'Accepté par Resend (test)':m.envoi==='en_cours'?'Envoi en cours':'Envoi non confirmé','note')]:[]),elt('p','De : '+m.expediteur,'note'),elt('p','Objet : '+m.sujet),texte,a(m.lien,m.action));
   section.append(fiche);
  }
  return section;

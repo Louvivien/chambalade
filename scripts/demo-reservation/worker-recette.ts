@@ -5,6 +5,7 @@ import { sejourSchema } from '../../src/lib/api/schemas';
 import { ajouterJours, estDateValide } from '../../src/lib/reservation/dates';
 import { devisRecette } from './devis-recette';
 import { notificationsRecette } from './notifications-recette.mjs';
+import { configurationRecette, autoriseRecette, transmettreRecette } from './resend-recette.mjs';
 const HOST='chambalade-reservation-demo.pages.dev';
 const sessionRe=/^cs_test_[a-zA-Z0-9]{6,160}$/;
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -20,7 +21,7 @@ const nomAlias=/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{0,59}$/u;
 const champsDetail=d=>{
  const details=d.details_json?JSON.parse(d.details_json):null;
  if(!details)return {details:null,contactTest:null};
- const {contactTest,...sejour}=details;
+ const {contactTest,notificationRecette,...sejour}=details;
  return {details:sejour,contactTest:contactTest??null};
 };
 const courant=(d)=>({id:d.id,nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
@@ -170,6 +171,42 @@ export default {async fetch(req,env){
    const rows=await db.prepare(selectDossiers+' ORDER BY d.cree DESC LIMIT 50').all();
    return reply({dossiers:rows.results.map(courant)});
   }
+  if(route==='notification-recette'){
+   const cfg=configurationRecette(env.RESEND_RECETTE_CONFIG);
+   const jeton=req.headers.get('x-chambalade-recette');
+   if(req.method!=='POST'||!cfg||!autoriseRecette(jeton,cfg.jeton))return reply({message:'Page introuvable.'},404);
+   const type=u.searchParams.get('type');
+   if(type!=='confirmation'&&type!=='solde')return reply({message:'Notification inconnue.'},422);
+   const id=u.searchParams.get('dossier')??'';
+   const d=await trouver(id);
+   if(!d)return reply({message:'Dossier introuvable.'},404);
+   // Le rappel de recette est exécuté à la date J−30 du dossier, jamais à une date fournie par le client.
+   const date=type==='solde'?d.echeance:jour(new Date());
+   const m=notificationsRecette(d,date).find(x=>x.type===type);
+   if(!m)return reply({message:'Aucune notification applicable à ce dossier.'},409);
+   const chemin='$.notificationRecette.'+type;
+   const courantEnvoi=async()=>db.prepare('SELECT json_extract(details_json, ?) AS notification FROM dossiers_recette WHERE id = ?').bind(chemin,id).first();
+   const claim=async()=>db.prepare(
+    'UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=? AND json_extract(details_json, ?) IS NULL AND paye>0'
+    +(type==='solde'?' AND total>paye+COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0)':'')
+   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin).run();
+   const garde=await claim();
+   if(garde.meta.changes!==1){
+    const val=await courantEnvoi();
+    const statut=val?.notification?JSON.parse(val.notification)?.etat:null;
+    return statut==='accepte'?reply({statut,dejaEnregistre:true}):reply({statut:statut??'non_applicable',message:'Aucun renvoi automatique.'},409);
+   }
+   const ecrire=async(obj)=>db.prepare('UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=?').bind(chemin,JSON.stringify({...obj,horodatage:new Date().toISOString()}),id).run();
+   try{
+    const code=await transmettreRecette(cfg,id,m);
+    await ecrire({etat:'accepte',code});
+    return reply({statut:'accepte'});
+   }catch{
+    await ecrire({etat:'non_confirme'}).catch(()=>{});
+    return reply({statut:'non_confirme',message:'Vérifiez Resend avant toute nouvelle tentative.'},502);
+   }
+  }
+
   const id=u.searchParams.get('dossier')??'';
   const d=await trouver(id);if(!d)return reply({message:'Dossier de test introuvable.'},404);
   if(req.method==='GET'&&route==='dossier')return reply({...courant(d),...champsDetail(d),notifications:notificationsRecette(d,jour(new Date()))});
