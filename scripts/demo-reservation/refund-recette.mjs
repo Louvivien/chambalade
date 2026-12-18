@@ -69,3 +69,28 @@ export function remboursementStripe(env,fetcher=fetch){
  }
  return {lire,lancer};
 }
+
+const empreinte=async (key,id,expire)=>{
+ const k=await crypto.subtle.importKey('raw',encoder.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+ return {k,message:encoder.encode('chambalade-recette:autorisation-remboursement:v1:'+id+':'+expire)};
+};
+const nomCookie=id=>'__Host-chambalade-remboursement-'+id;
+export async function cookieDossier(key,id,now=Date.now()){
+ if(!UUID.test(id))throw Error('Dossier inconnu');
+ const expire=Math.floor(now/1000)+86400, {k,message}=await empreinte(key,id,expire);
+ const s=new Uint8Array(await crypto.subtle.sign('HMAC',k,message));
+ const hex=Array.from(s,c=>c.toString(16).padStart(2,'0')).join('');
+ return nomCookie(id)+'='+expire+'.'+hex+'; Path=/; Max-Age=86400; Secure; HttpOnly; SameSite=Strict';
+}
+export async function peutTesterDossier(req,key,id,now=Date.now()){
+ if(!UUID.test(id))return false;
+ const cookies=req.headers.get('cookie')??'';
+ if(cookies.length>16000)return false;
+ const nom=nomCookie(id)+'=';
+ const token=cookies.split(';').map(x=>x.trim()).find(x=>x.startsWith(nom))?.slice(nom.length)??'';
+ if(!/^\d{10}\.[0-9a-f]{64}$/.test(token))return false;
+ const [expire,hex]=token.split('.'),sec=Math.floor(now/1000);
+ if(Number(expire)<=sec||Number(expire)>sec+86400)return false;
+ const {k,message}=await empreinte(key,id,expire);
+ return crypto.subtle.verify('HMAC',k,Uint8Array.from(hex.match(/../g),c=>parseInt(c,16)),message);
+}

@@ -1,4 +1,4 @@
-import {membreGestion,remboursementStripe} from './refund-recette.mjs';
+import {membreGestion,remboursementStripe,cookieDossier,peutTesterDossier} from './refund-recette.mjs';
 
 import { sejourSchema } from '../../src/lib/api/schemas';
 import { ajouterJours, estDateValide } from '../../src/lib/reservation/dates';
@@ -75,7 +75,7 @@ export default {async fetch(req,env){
     WHERE (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-24 hours')) < 40
       AND (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute')) < 8`).bind(id,p.data.arrivee,p.data.depart,total,versement,echeance,details).run();
    if(cree.meta.changes!==1)return reply({message:'La limite de tests est atteinte. Réessayez plus tard ; aucun paiement n’a été lancé.'},429);
-   return reply({id,total,versement,echeance},201);
+   return Response.json({id,total,versement,echeance},{status:201,headers:{...headers,'set-cookie':await cookieDossier(env.STRIPE_SANDBOX_KEY,id)}});
   }
   if(req.method==='GET'&&route==='planning'){
    const demande=u.searchParams.get('du');
@@ -100,7 +100,9 @@ export default {async fetch(req,env){
 
 
   if(route==='remboursements'){
-   if(!gestion)return reply({message:'Remboursement Stripe réservé à la gestion.'},403);
+   if(!gestion&&!await peutTesterDossier(req,env.STRIPE_SANDBOX_KEY,id))return reply({message:'Pour essayer un remboursement, crée un dossier de test dans ce navigateur.'},403);
+   if(!/^rk_test_[A-Za-z0-9]{12,200}$/.test(env.STRIPE_REFUND_SANDBOX_KEY??''))return reply({message:'Le remboursement Stripe Sandbox n’est pas encore connecté.'},503);
+   if(!d.paye)return reply({message:'Aucun paiement confirmé pour ce dossier.'},409);
    const transport=remboursementStripe(env);
    const paiements=[['initial','Premier paiement',d.payment_intent_id,d.paye],['solde','Solde',d.solde_payment_intent_id,d.solde_paye]].filter(x=>x[3]>0);
    if(req.method==='GET'){
