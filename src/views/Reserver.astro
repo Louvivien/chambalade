@@ -153,9 +153,10 @@ const prixChambre = (id: typeof chambres[number]) => config.prices[config.units[
               </figure>
               <div class="fiche-corps">
                 <label class="fiche-choix">
-                  <input type="checkbox" name="chambres" value={id} aria-describedby={`fiche-${id}-info fiche-${id}-prix`} />
+                  <input type="checkbox" name="chambres" value={id} aria-describedby={`fiche-${id}-info fiche-${id}-prix fiche-${id}-statut`} />
                   <strong>{fr ? `Chambre ${i + 1}` : `Room ${i + 1}`}</strong>
                 </label>
+                <p class="fiche-statut" id={`fiche-${id}-statut`} data-statut-hebergement aria-live="polite" hidden></p>
                 <p class="fiche-info" id={`fiche-${id}-info`}>{descriptions[id]}</p>
                 {tarif !== null && <p class="fiche-prix" id={`fiche-${id}-prix`}><strong>{formatEuros(tarif, locale)}</strong> {horsTaxe}</p>}
               </div>
@@ -168,11 +169,12 @@ const prixChambre = (id: typeof chambres[number]) => config.prices[config.units[
             </figure>
             <div class="fiche-corps">
               <strong>{fr ? 'Dortoir' : 'Dormitory'}</strong>
+              <p class="fiche-statut" id="fiche-dortoir-statut" data-statut-hebergement aria-live="polite" hidden></p>
               <p class="fiche-info" id="fiche-dortoir-info">{descriptions.dortoir}</p>
               <p class="fiche-prix" id="fiche-dortoir-prix"><strong>{formatEuros(config.prices.dortoir.amount_cents!, locale)}</strong> {fr ? '/ lit / nuit, hors taxe de séjour' : '/ bed / night, excluding visitor tax'}</p>
               <div class="champ fiche-lits">
                 <label for="lits">{text.lodging.dormitoryCount}</label>
-                <input id="lits" name="lits" type="number" inputmode="numeric" min="0" max={config.units.dortoir.capacity_beds} value="0" aria-label={`${text.lodging.dormitoryCount}${locale === 'fr' ? '\u00a0: ' : ': '}${text.lodging.dormitory}`} aria-describedby="fiche-dortoir-info fiche-dortoir-prix" />
+                <input id="lits" name="lits" type="number" inputmode="numeric" min="0" max={config.units.dortoir.capacity_beds} value="0" aria-label={`${text.lodging.dormitoryCount}${locale === 'fr' ? '\u00a0: ' : ': '}${text.lodging.dormitory}`} aria-describedby="fiche-dortoir-info fiche-dortoir-prix fiche-dortoir-statut" />
               </div>
             </div>
           </li>
@@ -331,6 +333,11 @@ const prixChambre = (id: typeof chambres[number]) => config.prices[config.units[
   .cal-grille th { font-size: var(--texte-petit); font-weight: 700; padding-block: var(--espace-2); }
   .cal-grille td { padding: 0; }
   .cal-jour { width: 100%; min-height: 44px; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 3px; background: color-mix(in srgb, var(--creme) 55%, white); color: var(--foret); font-weight: 700; cursor: pointer; }
+  .fiche-hebergement.fiche-indisponible { background: #efede8; border-color: #b6b1a6; }
+  .fiche-indisponible .fiche-photo { filter: grayscale(1); opacity: .68; }
+  .fiche-indisponible input:disabled { cursor: not-allowed; }
+  .fiche-corps .fiche-statut { color: #35523a; font-size: .88rem; font-weight: 650; margin: .25rem 0; }
+  .fiche-indisponible .fiche-statut { color: #4c453c; }
   .cal-jour.libre, .cal-jour.depart-possible { border-color: color-mix(in srgb, var(--foret) 45%, transparent); }
   /* Sur iPhone, :hover peut rester actif après le choix du départ. Le survol ne change jamais le fond. */
   .cal-jour:hover:not([aria-disabled="true"]) { border-color: var(--foret); }

@@ -148,6 +148,58 @@ async function chargerDisponibilites(du: string, au: string): Promise<LibresParN
 }
 
 
+let revisionDisponibilites = 0;
+/** Le calendrier aide à choisir une date ; les fiches comparent chaque hébergement sur tout le séjour. */
+async function afficherDisponibilitesHebergements() {
+  const revision = ++revisionDisponibilites;
+  const fr = donnees.locale === 'fr';
+  const liste = [...casesChambres(), champ<HTMLInputElement>('lits')];
+  const afficher = (input: HTMLInputElement, texte = '', indisponible = false) => {
+    const fiche = input.closest<HTMLElement>('.fiche-hebergement')!;
+    const statut = fiche.querySelector<HTMLElement>('[data-statut-hebergement]')!;
+    fiche.classList.toggle('fiche-indisponible', indisponible);
+    // Garder une sélection existante modifiable : l'utilisateur doit pouvoir la retirer.
+    input.disabled = indisponible && (input.type === 'checkbox' ? !input.checked : Number(input.value) === 0);
+    statut.hidden = !texte;
+    statut.textContent = texte;
+  };
+  const { arrivee, depart } = etat;
+  const dates = arrivee && depart ? nuits(arrivee, depart) : [];
+  if (!arrivee || !depart || dates.length === 0 || dates.length > regles.fenetreMax) {
+    for (const input of liste) afficher(input);
+    return;
+  }
+  for (const input of liste) afficher(input, fr ? 'Vérification des disponibilités…' : 'Checking availability…');
+  try {
+    const stock = await chargerDisponibilites(arrivee, depart);
+    if (revision !== revisionDisponibilites) return;
+    for (const input of liste) {
+      const id = input.type === 'checkbox' ? input.value as EtatFormulaire['chambres'][number] : 'dortoir';
+      const bloquees = dates.filter(n => stock[n]?.[id] === 0);
+      if (bloquees.length) {
+        const premier = dateComplete(bloquees[0]!);
+        const autres = bloquees.length - 1;
+        afficher(input, fr
+          ? `Indisponible · nuit du ${premier}${autres ? ` (+ ${autres} autre${autres === 1 ? '' : 's'})` : ''}`
+          : `Unavailable · night of ${premier}${autres ? ` (+ ${autres} more)` : ''}`, true);
+        continue;
+      }
+      const places = dates.map(n => stock[n]?.[id]);
+      if (places.some(n => typeof n !== 'number')) {
+        afficher(input, fr ? 'Disponibilité non vérifiée' : 'Availability not verified');
+      } else if (id === 'dortoir') {
+        const min = Math.min(...places.map(n => n ?? 0));
+        afficher(input, fr ? `${min} lit${min > 1 ? 's' : ''} disponible${min > 1 ? 's' : ''} sur ces dates` : `${min} bed${min > 1 ? 's' : ''} available for these dates`);
+      } else {
+        afficher(input, fr ? 'Disponible sur ces dates' : 'Available for these dates');
+      }
+    }
+  } catch {
+    if (revision !== revisionDisponibilites) return;
+    for (const input of liste) afficher(input, fr ? 'Disponibilité non vérifiée' : 'Availability not verified');
+  }
+}
+
 const calendrier = creerCalendrier({
   racine: champ('calendrier'),
   textes: text.dates,
@@ -162,12 +214,15 @@ const calendrier = creerCalendrier({
     for (const type of ['diners', 'dejeuners', 'piqueniques'] as const) for (const jour of Object.keys(quantites[type])) if (!(etat[type] ?? []).includes(jour)) delete quantites[type][jour];
     afficherDates();
     afficherRepas(); lireActivites();
+    void afficherDisponibilitesHebergements();
     signaler();
   },
 });
 
 formulaire.addEventListener('change', ev => {
   const cible = ev.target as HTMLInputElement;
+  if (cible.name === 'chambres' && !cible.checked && cible.closest('.fiche-indisponible')) cible.disabled = true;
+  if (cible.name === 'lits' && Number(cible.value) === 0 && cible.closest('.fiche-indisponible')) cible.disabled = true;
   if (cible.dataset.repas) {
     const type = cible.dataset.repas as 'dejeuners' | 'diners' | 'piqueniques';
     const jour = cible.dataset.date!;
@@ -206,11 +261,12 @@ champ('effacer-dates').addEventListener('click', () => {
   Object.assign(etat, nettoyerRepas(etat));
   quantites.diners = {}; quantites.dejeuners = {}; quantites.piqueniques = {};
   afficherDates(); afficherRepas(); lireActivites(); calendrier.rafraichir();
+  void afficherDisponibilitesHebergements();
   signaler();
 });
 
 lireChoix();
 lireActivites();
 afficherDates();
-brancherEnvoi({ etat, regles, text, siteKey: donnees.siteKey, nomsUnites, traduire, apresConflit: () => { calendrier.invalider(); devis.actualiser(); } });
+brancherEnvoi({ etat, regles, text, siteKey: donnees.siteKey, nomsUnites, traduire, apresConflit: () => { calendrier.invalider(); void afficherDisponibilitesHebergements(); devis.actualiser(); } });
 formulaire.hidden = false;
