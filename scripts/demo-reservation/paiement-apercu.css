@@ -68,3 +68,19 @@ a:focus-visible,button:focus-visible{outline:2px solid #84491f;outline-offset:3p
 .dossier-statut{margin:0 0 .45rem}
 
 .dossier-reference{margin:-.2rem 0 .45rem}.partage-paiement input{width:100%;margin-top:.7rem;padding:.65rem;font:inherit;border:1px solid var(--trait);border-radius:.5rem}.partage-paiement button{width:auto;max-width:100%}
+
+.tableau-nav{display:flex;flex-wrap:wrap;gap:.45rem;margin:1rem 0 1.2rem}
+.tableau-nav>a{display:inline-flex;align-items:center;min-height:44px;background:#fffdf8;border:1px solid var(--trait);padding:.35rem .7rem;border-radius:.65rem;text-decoration:none}
+.tableau-nav>a[aria-current=page]{background:var(--foret);color:#fff;border-color:var(--foret)}
+.plan-semaine{font-weight:680;margin-bottom:.6rem}
+.plan-plage{display:flex;gap:.65rem 1rem;align-items:center;flex-wrap:wrap}
+.plan-plage>a,.plan-plage>input{min-height:44px;display:inline-flex;align-items:center}
+.plan-plage>input{max-width:100%;font:inherit;border:1px solid var(--trait);border-radius:.5rem;padding:.3rem .6rem;color:var(--encre);background:#fffdf8}
+.agenda-semaine{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.75rem;margin-top:1rem;align-items:start}
+.jour-organisation h2{text-transform:capitalize}
+.jour-organisation h3{margin:.8rem 0 .25rem;font-size:1rem}
+.jour-liste{list-style:none;padding-inline-start:0;margin:.15rem 0}
+.jour-liste>li{border-top:1px solid var(--trait);padding:.45rem 0}
+.jour-liste span{display:block}
+.jour-organisation dl>div{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.65rem;padding:.55rem 0}
+@media(max-width:670px){.agenda-semaine{grid-template-columns:minmax(0,1fr)}}

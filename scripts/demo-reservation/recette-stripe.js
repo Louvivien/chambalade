@@ -131,6 +131,90 @@ function confirmation(d){
  p.append(intro,grille,suite);
 }
 
+
+const TABLEAU='/recette-stripe/tableau/';
+const joursAdecouper=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const libelleJour=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+const cleJour=iso=>libelleJour.format(new Date(iso+'T12:00:00Z'));
+function tableauNav(vue,du=''){
+ const e=elt('nav','','tableau-nav');e.setAttribute('aria-label','Vues du tableau de bord');
+ for(const [k,t] of [['reservations','Réservations'],['planning','Planning'],['repas','Repas']]){
+  const l=a(k==='reservations'?TABLEAU:TABLEAU+'?vue='+k+(du?'&du='+encodeURIComponent(du):''),t);
+  if(k===vue)l.setAttribute('aria-current','page');
+  e.append(l);
+ }
+ return e;
+}
+const versSemaine=(vue,du)=>TABLEAU+'?vue='+vue+'&du='+encodeURIComponent(du);
+const menus=[['petit_dejeuner','Petit-déjeuner'],['dejeuner','Déjeuner sur place'],['pique_nique','Pique-nique à emporter'],['diner','Dîner']];
+function nomHébergement(d){
+ if(!d.details)return 'Hébergement non enregistré';
+ return [...d.details.chambres.map(k=>nomChambre[k]||'Chambre'),
+  ...(d.details.lits?[d.details.lits+' lit'+(d.details.lits===1?'':'s')+' en dortoir']:[])].join(' · ')||'Hébergement non enregistré';
+}
+function lienDossier(d){return a(TABLEAU+'?dossier='+d.id,nomDossier(d)+' · '+d.id.slice(0,8).toUpperCase());}
+function clefsHébergement(d){return d.details?[...d.details.chambres,...(d.details.lits?['dortoir']:[])]:[];}
+function jourMénages(date,dossiers){
+ const filtres=[['Départs · à nettoyer',dossiers.filter(d=>d.depart===date)],['Arrivées · à préparer',dossiers.filter(d=>d.arrivee===date)]];
+ const card=elt('article','','panel jour-organisation');
+ card.append(elt('h2',cleJour(date)));
+ const departants=new Set(filtres[0][1].flatMap(clefsHébergement));
+ const rotations=[...new Set(filtres[1][1].flatMap(clefsHébergement).filter(k=>departants.has(k)))];
+ if(rotations.length)card.append(elt('p','Rotation le même jour : '+rotations.map(k=>k==='dortoir'?'dortoir (vérifier les lits)':nomChambre[k]||'chambre').join(', ')+'.','mode'));
+ if(filtres.every(([,liste])=>!liste.length)) card.append(elt('p','Aucune arrivée ni aucun départ.','note'));
+ for(const [titre,liste] of filtres){
+  if(!liste.length)continue;
+  const ul=elt('ul','','jour-liste');
+  card.append(elt('h3',titre+' ('+liste.length+')'),ul);
+  for(const d of liste){const li=elt('li');li.append(lienDossier(d),elt('span',nomHébergement(d),'note'));ul.append(li);}
+ }
+ return card;
+}
+function jourRepas(date,dossiers){
+ const card=elt('article','','panel jour-organisation');card.append(elt('h2',cleJour(date)));
+ const concernee=dossiers.filter(d=>d.arrivee<=date&&date<=d.depart);
+ const nonRenseignes=concernee.filter(d=>!d.details);
+ const compte=elt('dl');
+ for(const [key,label] of menus){
+  let nb=0;
+  for(const d of concernee){
+   if(!d.details)continue;
+   if(key==='petit_dejeuner'){
+    if(d.arrivee<date&&date<=d.depart)nb+=d.details.adultes+d.details.enfants;
+    continue;
+   }
+   for(const l of d.details.lignes){
+    if(l.id!==key)continue;
+    for(const r of l.repas??[])if(r.date===date)nb+=r.personnes;
+   }
+  }
+  dt(compte,label,nb+' '+(key==='petit_dejeuner'?'pers.':nb===1?'portion':'portions'));
+ }
+ card.append(compte);
+ if(nonRenseignes.length)card.append(elt('p',nonRenseignes.length+' '+(nonRenseignes.length===1?'dossier ancien sans détail repas':'dossiers anciens sans détail repas')+' : quantités non comptées.','note'));
+ return card;
+}
+async function afficherPlanning(vue,du){
+ const data=await charger('planning'+(du?'?du='+encodeURIComponent(du):''));
+ const menages=vue==='planning';
+ document.title=(menages?'Planning des séjours':'Repas à préparer')+' · Chambalade';
+ p.append(tableauNav(vue,data.du),elt('h1',menages?'Planning des séjours':'Repas à préparer'),
+  elt('p',menages?'Les arrivées et les départs des réservations confirmées, jour par jour.':'Les quantités par jour pour les séjours confirmés. Le petit-déjeuner est compté les matins suivant chaque nuit.','lead'));
+ const plage=elt('div','','plan-plage'), calendrier=elt('input');
+ calendrier.type='date';calendrier.id='plan-date';calendrier.value=data.du;
+ const label=elt('label','Choisir une date');label.htmlFor=calendrier.id;
+ calendrier.addEventListener('change',()=>{if(calendrier.value)location.assign(versSemaine(vue,calendrier.value));});
+ plage.append(a(versSemaine(vue,joursAdecouper(data.du,-7)),'← Semaine précédente'),a(versSemaine(vue,data.aujourdhui),'Aujourd’hui'),a(versSemaine(vue,joursAdecouper(data.du,7)),'Semaine suivante →'),label,calendrier);
+ p.append(elt('p','Semaine du '+df(data.du)+' au '+df(data.au),'plan-semaine'),plage);
+ if(data.tronque)p.append(elt('p','Plus de 100 réservations pour cette semaine : les résultats affichés ne sont pas exhaustifs.','note'));
+ const jours=elt('div','','agenda-semaine');
+ for(let i=0;i<7;i++){
+  const date=joursAdecouper(data.du,i);
+  jours.append(menages?jourMénages(date,data.dossiers):jourRepas(date,data.dossiers));
+ }
+ p.append(jours);
+}
+
 async function afficher(){
  if(location.pathname.endsWith('/confirmation/')){
   confirmation(await charger('dossier?dossier='+encodeURIComponent(id)));
@@ -138,6 +222,8 @@ async function afficher(){
  }
 
  if(location.pathname.endsWith('/tableau/')){
+  const q=new URLSearchParams(location.search), vue=q.get('vue');
+  if(!id&&(vue==='planning'||vue==='repas')){await afficherPlanning(vue,q.get('du'));return;}
 
   if(id){
    const d=await charger('dossier?dossier='+encodeURIComponent(id));
@@ -145,7 +231,7 @@ async function afficher(){
   }else{
 
    document.title='Gestion des réservations · Chambalade';
-   p.append(elt('h1','Réservations et paiements'),elt('p','Suivez les réservations Chambalade, les acomptes et les soldes au même endroit.','lead'));
+   p.append(tableauNav('reservations'),elt('h1','Réservations et paiements'),elt('p','Suivez les réservations Chambalade, les acomptes et les soldes au même endroit.','lead'));
    const r=await charger('dossiers'), dossiers=r.dossiers;
    const confirmes=dossiers.filter(d=>d.paye>0);
    const stats=elt('div','','dashboard-stats');

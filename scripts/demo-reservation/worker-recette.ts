@@ -1,6 +1,6 @@
 
 import { sejourSchema } from '../../src/lib/api/schemas';
-import { ajouterJours } from '../../src/lib/reservation/dates';
+import { ajouterJours, estDateValide } from '../../src/lib/reservation/dates';
 import { devisRecette } from './devis-recette';
 const HOST='chambalade-reservation-demo.pages.dev';
 const sessionRe=/^cs_test_[a-zA-Z0-9]{6,160}$/;
@@ -66,6 +66,19 @@ export default {async fetch(req,env){
       AND (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute')) < 8`).bind(id,p.data.arrivee,p.data.depart,total,versement,echeance,details).run();
    if(cree.meta.changes!==1)return reply({message:'La limite de tests est atteinte. Réessayez plus tard ; aucun paiement n’a été lancé.'},429);
    return reply({id,total,versement,echeance},201);
+  }
+  if(req.method==='GET'&&route==='planning'){
+   const demande=u.searchParams.get('du');
+   if(demande!==null&&!estDateValide(demande))return reply({message:'Date invalide.'},422);
+   const aujourd=jour(new Date());
+   const prochaine=demande===null?await db.prepare('SELECT MIN(arrivee) AS date FROM dossiers_recette WHERE paye>0 AND depart>=?').bind(aujourd).first():null;
+   const ancre=demande??(prochaine?.date&&prochaine.date>aujourd?prochaine.date:aujourd);
+   const decalage=(new Date(ancre+'T12:00:00Z').getUTCDay()+6)%7;
+   const du=ajouterJours(ancre,-decalage), au=ajouterJours(du,6);
+   const rows=await db.prepare('SELECT id,arrivee,depart,details_json FROM dossiers_recette WHERE paye>0 AND arrivee<=? AND depart>=? ORDER BY arrivee,id LIMIT 101').bind(au,du).all();
+   return reply({du,au,aujourdhui:aujourd,tronque:rows.results.length>100,dossiers:rows.results.slice(0,100).map(d=>({
+    id:d.id,arrivee:d.arrivee,depart:d.depart,details:d.details_json?JSON.parse(d.details_json):null
+   }))});
   }
   if(req.method==='GET'&&route==='dossiers'){
    const rows=await db.prepare(selectDossiers+' ORDER BY d.cree DESC LIMIT 50').all();
