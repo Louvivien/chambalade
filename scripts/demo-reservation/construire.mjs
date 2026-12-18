@@ -157,6 +157,7 @@ $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
 $('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée pour 2027 : 2 % du prix de la nuitée hors taxes par occupant, plus la part départementale et dans la limite du plafond local. Les prix affichés sont utilisés comme base HT dans cette démo. Les mineurs ne paient pas la taxe.</p>');
 $('#envoyer').text('Continuer vers le paiement de test');
+$('#envoyer').before('<section class="demo" aria-label="Règles de paiement"><strong>Règles de paiement</strong><ul><li><strong>Plus de 30 jours avant l’arrivée :</strong> 25 % à la réservation. Le lien pour régler le solde est envoyé 30 jours avant l’arrivée, sans prélèvement automatique.</li><li><strong>30 jours ou moins :</strong> la totalité est réglée à la réservation.</li></ul></section>');
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 $('#bloc-contact legend').text('Vos coordonnées');
 $('#bloc-contact label[for="message"]').text('Commentaire');

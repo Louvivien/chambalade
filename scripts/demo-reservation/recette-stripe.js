@@ -22,7 +22,53 @@ function recap(d,dashboard){
  recap.append(elt('h2','Dossier '+d.id.slice(0,8).toUpperCase()),infos);
  return recap;
 }
+
+const vitrine='https://vitrine-balades-et-sejours.chambalade-vitrine.pages.dev/';
+function confirmation(d){
+ if(!d.paye){
+  p.append(elt('h1','Paiement non confirmé'),
+    elt('p','Nous n’avons pas reçu de confirmation de Stripe pour ce dossier. Aucun paiement n’est indiqué comme encaissé.','lead'),
+    a('/recette-stripe/paiement/?dossier='+d.id,'Revenir au paiement'));
+  return;
+ }
+ document.title='Séjour confirmé · Chambalade';
+ p.classList.add('confirmation');
+ const intro=elt('section','','confirmation-intro');
+ const pastille=elt('span','✓','confirmation-coche');pastille.setAttribute('aria-hidden','true');
+ intro.append(pastille,elt('p','Paiement reçu','sur-titre'),elt('h1','Votre séjour est confirmé'),
+  elt('p','Merci d’avoir choisi Chambalade. Voici le récapitulatif de votre réservation.','lead'),
+  elt('p','Référence · '+d.id.slice(0,8).toUpperCase(),'reference'));
+ const grille=elt('div','','layout');
+ const dates=elt('section','','panel');
+ const nuits=Math.round((Date.parse(d.depart)-Date.parse(d.arrivee))/86400000);
+ const calendrier=elt('dl');
+ dt(calendrier,'Arrivée',df(d.arrivee));
+ dt(calendrier,'Départ',df(d.depart));
+ dt(calendrier,'Durée',nuits+' '+(nuits===1?'nuit':'nuits'));
+ dates.append(elt('h2','Votre séjour'),calendrier);
+ const paiement=elt('section','','panel recap'), lignes=elt('dl');
+ dt(lignes,'Total du séjour',eur(d.total));dt(lignes,d.solde?'Acompte payé':'Montant payé',eur(d.paye));
+ dt(lignes,d.solde?'Solde à régler':'Reste à payer',eur(d.solde));
+ paiement.append(elt('h2','Votre paiement'),lignes);
+ if(d.solde&&d.echeance) paiement.append(elt('p','Solde prévu le '+df(d.echeance)+'. En conditions réelles, un lien de paiement vous sera envoyé 30 jours avant l’arrivée, sans prélèvement automatique.','note'));
+ if(!d.solde) paiement.append(elt('p','Tout est réglé. Aucun autre paiement à prévoir.','note'));
+ grille.append(dates,paiement);
+ const suite=elt('section','','confirmation-suite');
+ suite.append(elt('h2','Une question avant votre séjour ?'),
+  elt('p','Gardez votre référence pour tout échange avec Chambalade.'));
+ const liens=elt('div','','confirmation-liens');
+ const accueil=a(vitrine,'Retour à la vitrine');accueil.className='bouton-lien';
+ liens.append(accueil,a(vitrine+'#contacts','Contacter Chambalade'));
+ suite.append(liens,elt('p','Aperçu de test : aucun séjour réel n’est réservé et aucun e-mail n’a été envoyé.','note'));
+ p.append(intro,grille,suite);
+}
+
 async function afficher(){
+ if(location.pathname.endsWith('/confirmation/')){
+  confirmation(await charger('dossier?dossier='+encodeURIComponent(id)));
+  return;
+ }
+
  if(location.pathname.endsWith('/tableau/')){
   p.append(elt('h1','Tableau de bord Stripe de test'),elt('p','Dossiers de test enregistrés sur le serveur. Aucun client ni débit réel.','lead'));
   const r=id?{dossiers:[await charger('dossier?dossier='+encodeURIComponent(id))]}:await charger('dossiers');
@@ -31,7 +77,9 @@ async function afficher(){
   if(id)p.append(a('/recette-stripe/tableau/','Voir tous les dossiers de test'));
  } else {
   const d=await charger('dossier?dossier='+encodeURIComponent(id));
-  p.append(elt('h1',d.paye?'Paiement confirmé':d.versement===d.total?'Régler votre séjour':'Régler votre acompte'));
+  if(d.paye){location.replace('/recette-stripe/confirmation/?dossier='+d.id);return;}
+  p.append(elt('h1',d.versement===d.total?'Régler votre séjour':'Régler votre acompte'));
+  if(new URL(location.href).searchParams.has('annule'))p.append(elt('p','Le paiement a été interrompu. Vous pouvez réessayer depuis cette page.','lead'));
   const grille=elt('div','','layout'), actions=elt('section','','panel pay'), btn=elt('button','Continuer vers le paiement Stripe');
   actions.append(elt('h2','Paiement sécurisé de test'));
   if(!d.paye){
@@ -43,9 +91,14 @@ async function afficher(){
     location.assign(r.checkout);
    }catch(e){actions.append(elt('p',e.message));btn.disabled=false}});
   }
-  actions.append(a('/recette-stripe/tableau/?dossier='+d.id,'Voir ce dossier dans le tableau de bord'));
+  const rappel=elt('section','','panel regles-paiement');
+  const regles=elt('ul');
+  regles.append(
+    elt('li','Plus de 30 jours avant l’arrivée : acompte de 25 %. Un lien est envoyé 30 jours avant l’arrivée pour régler le solde, sans prélèvement automatique.'),
+    elt('li','30 jours ou moins avant l’arrivée : paiement intégral à la réservation.'));
+  rappel.append(elt('h2','Règles de paiement'),regles);
   grille.append(actions,recap(d,false));
-  p.append(grille);
+  p.append(grille,rappel);
  }
  p.append(a('/recette-stripe/','Revenir au formulaire de test'));
 }

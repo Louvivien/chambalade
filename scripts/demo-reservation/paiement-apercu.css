@@ -36,3 +36,18 @@ a:focus-visible,button:focus-visible{outline:2px solid #84491f;outline-offset:3p
 @media(max-width:670px){.layout{grid-template-columns:1fr}.recap{grid-row:1}}
 
 .choices>button{margin-bottom:.55rem}.recette p{overflow-wrap:anywhere}dl>div:first-child{flex-wrap:wrap}a{overflow-wrap:anywhere}.pay>a{display:inline-block;margin-top:.7rem}
+
+.confirmation-intro{margin:1rem 0 1.65rem;max-width:48rem}
+.confirmation-coche{display:grid;place-items:center;background:var(--vert);color:var(--foret);border-radius:50%;width:2.75rem;height:2.75rem;font-weight:750;font-size:1.35rem;margin-bottom:.65rem}
+.sur-titre{margin:0;color:var(--foret);font-size:.875rem;letter-spacing:.035em;font-weight:700}
+.confirmation-intro .lead{margin-bottom:.8rem}
+.reference{background:#fffcf6;border:1px solid var(--trait);padding:.35rem .7rem;border-radius:.45rem;display:inline-block;margin:0;font:650 .83rem/1.35 system-ui,sans-serif;letter-spacing:.035em}
+.confirmation-suite{margin-top:1.4rem}
+.confirmation-suite h2{margin-bottom:.25rem}
+.confirmation-suite p{margin-top:.25rem}
+.confirmation-liens{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem 1rem;margin:.75rem 0 1rem}
+.bouton-lien{display:inline-flex;align-items:center;min-height:44px;background:var(--foret);color:#fff;text-decoration:none;padding:.55rem .95rem;border-radius:.65rem;font-weight:650}
+.bouton-lien:hover{background:#293826}
+@media(max-width:670px){.confirmation .recap{grid-row:auto}}
+
+.regles-paiement{margin:1rem 0}.regles-paiement ul{margin:.5rem 0 0;padding-inline-start:1.2rem}.regles-paiement li+li{margin-top:.4rem}

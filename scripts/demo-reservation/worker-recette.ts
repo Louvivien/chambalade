@@ -9,7 +9,7 @@ const stripeOrigin='https://api.stripe.com/v1/checkout/sessions';
 const headers={'cache-control':'private, no-store','x-robots-tag':'noindex,nofollow','referrer-policy':'no-referrer'};
 const reply=(body,status=200)=>Response.json(body,{status,headers});
 const jour=(now)=> new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(now);
-const courant=(d)=>({id:d.id,arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:d.paye,solde:d.total-d.paye});
+const courant=(d)=>({id:d.id,arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:d.paye,solde:d.total-d.paye,echeance:d.echeance});
 export function verifierSession(s,d){
  return s?.object==='checkout.session'&&s.livemode===false&&s.mode==='payment'&&
   sessionRe.test(s.id)&&s.client_reference_id===d.id&&s.amount_total===d.versement&&s.currency==='eur';
@@ -25,7 +25,7 @@ async function stripe(env,path='',options={}){
 }
 export default {async fetch(req,env){
  const u=new URL(req.url);
- const assets={'/recette-stripe/':'/stripe-form-source/','/recette-stripe/paiement/':'/stripe-ecran/','/recette-stripe/tableau/':'/stripe-ecran/'};
+ const assets={'/recette-stripe/':'/stripe-form-source/','/recette-stripe/paiement/':'/stripe-ecran/','/recette-stripe/tableau/':'/stripe-ecran/','/recette-stripe/confirmation/':'/stripe-ecran/'};
  const page=Object.hasOwn(assets,u.pathname)?assets[u.pathname]:null;
  if(!page&&!u.pathname.startsWith('/recette-stripe/api/'))return env.ASSETS.fetch(req);
  if(u.hostname!==HOST||u.protocol!=='https:'||!env.DB_RECETTE||!/^(rk|sk)_test_[A-Za-z0-9]{12,200}$/.test(env.STRIPE_SANDBOX_KEY??''))return reply({message:'Bac à sable non configuré.'},503);
@@ -94,7 +94,7 @@ export default {async fetch(req,env){
      p?.object!=='payment_intent'||p.livemode!==false||p.status!=='succeeded'||p.currency!=='eur'||
      p.amount!==d.versement||p.amount_received!==d.versement||!/^pi_[a-zA-Z0-9]{6,160}$/.test(p.id))return reply({message:'Aucun paiement confirmé.'},409);
    await db.prepare('UPDATE dossiers_recette SET paye = versement, payment_intent_id = ? WHERE id = ? AND session_id = ? AND paye = 0').bind(p.id,id,sid).run();
-   return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/tableau/?dossier='+id}});
+   return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/confirmation/?dossier='+id}});
   }
   return reply({message:'Page introuvable.'},404);
  }catch{return reply({message:'Le bac à sable n’a pas confirmé cette action.'},422);}
