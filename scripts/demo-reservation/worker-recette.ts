@@ -14,6 +14,12 @@ const paiementTotal=d=>d.paye+(d.solde_paye??0);
 const aliasPublic=(d)=>{try{return JSON.parse(d.details_json??'null')?.nomTest??null;}catch{return null;}};
 const partieAlias=(val)=>typeof val==='string'&&val.length<=100?val.normalize('NFC').trim().replace(/ +/g,' '):'';
 const nomAlias=/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{0,59}$/u;
+const champsDetail=d=>{
+ const details=d.details_json?JSON.parse(d.details_json):null;
+ if(!details)return {details:null,contactTest:null};
+ const {contactTest,...sejour}=details;
+ return {details:sejour,contactTest:contactTest??null};
+};
 const courant=(d)=>({id:d.id,nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
 const selectDossiers='SELECT d.*, COALESCE(s.paye,0) AS solde_paye, s.payment_intent_id AS solde_payment_intent_id, s.session_id AS solde_session_id, s.cree AS solde_cree FROM dossiers_recette d LEFT JOIN soldes_recette s ON s.id = d.id';
 export function verifierSession(s,d){
@@ -63,6 +69,22 @@ export default {async fetch(req,env){
    const alias=donnees?.aliasRecette;
    const nom=partieAlias(alias?.nom), prenom=partieAlias(alias?.prenom);
    if(alias!==undefined&&(!nomAlias.test(nom)||!nomAlias.test(prenom)))return reply({message:'Saisissez un prénom et un nom fictifs, sans e-mail ni numéro.'},422);
+   let contactTest;
+   if(donnees?.contactRecette!==undefined){
+    const c=donnees.contactRecette;
+    if(c?.publicTest!==true)return reply({message:'Confirmez que les informations sont fictives et publiques.'},422);
+    const email=typeof c?.email==='string'?c.email.trim():'';
+    const telephone=typeof c?.telephone==='string'?c.telephone.trim():'';
+    const message=typeof c?.message==='string'?c.message.trim():'';
+    const numero=telephone.replace(/[ .()-]/g,'').replace(/^\+33/,'0');
+    if(alias===undefined||email.length>100||!/^[a-z0-9._+-]+@(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:invalid|test)|example\.(?:com|net|org))$/i.test(email))
+     return reply({message:'Utilisez un e-mail fictif, par exemple camille@example.invalid.'},422);
+    if(telephone&&(telephone.length>28||!/^0(?:19900|26191|35301|46571|53649|63998)\d{4}$/.test(numero)))
+     return reply({message:'Utilisez un numéro fictif, par exemple 01 99 00 12 34, ou laissez ce champ vide.'},422);
+    if(message.length>350||/@|\d(?:[ -]?\d){7}/.test(message))
+     return reply({message:'Le commentaire fictif est limité à 350 caractères, sans adresse e-mail ni numéro de téléphone.'},422);
+    contactTest={email,telephone:telephone||null,message:message||null};
+   }
    const p=sejourSchema.safeParse(donnees);if(!p.success)return reply({message:'Séjour non reconnu en recette.'},422);
    const {devis,erreurs}=devisRecette(p.data);
    if(erreurs.length||!devis?.complet||!Number.isSafeInteger(devis.total_cents))return reply({message:'Une option reste à confirmer.',erreurs},422);
@@ -70,9 +92,10 @@ export default {async fetch(req,env){
    const versement=jour(new Date())>=echeance?total:Math.floor((total+2)/4);
    if(versement<50||total>1000000)return reply({message:'Montant de test hors limites.'},422);
    const id=crypto.randomUUID();
-   // Cette fiche publique de recette ne stocke ni contact ni commentaire.
+   // Démo publique : seuls les champs de contact fictifs explicitement identifiés sont conservés.
    const details=JSON.stringify({
     ...(alias!==undefined?{nomTest:prenom+' '+nom}:{}),
+    ...(contactTest?{contactTest}:{}),
     adultes:p.data.adultes,enfants:p.data.enfants,chevaux:p.data.chevaux,
     chambres:p.data.chambres,lits:p.data.litsDortoir,
     lignes:devis.lignes.map(l=>({id:l.id,unite:l.unite,quantite:l.quantite,montant:l.total_cents,date:l.date,repas:l.repas?.map(r=>({date:r.date,personnes:r.personnes}))})),
@@ -95,7 +118,7 @@ export default {async fetch(req,env){
    const du=ajouterJours(ancre,-decalage), au=ajouterJours(du,6);
    const rows=await db.prepare('SELECT id,arrivee,depart,details_json FROM dossiers_recette WHERE paye>0 AND arrivee<=? AND depart>=? ORDER BY arrivee,id LIMIT 101').bind(au,du).all();
    return reply({du,au,aujourdhui:aujourd,tronque:rows.results.length>100,dossiers:rows.results.slice(0,100).map(d=>({
-    id:d.id,nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,details:d.details_json?JSON.parse(d.details_json):null
+    id:d.id,nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,details:champsDetail(d).details
    }))});
   }
   if(req.method==='GET'&&route==='dossiers'){
@@ -104,7 +127,7 @@ export default {async fetch(req,env){
   }
   const id=u.searchParams.get('dossier')??'';
   const d=await trouver(id);if(!d)return reply({message:'Dossier de test introuvable.'},404);
-  if(req.method==='GET'&&route==='dossier')return reply({...courant(d),details:d.details_json?JSON.parse(d.details_json):null});
+  if(req.method==='GET'&&route==='dossier')return reply({...courant(d),...champsDetail(d)});
 
 
   if(route==='remboursements'){

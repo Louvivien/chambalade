@@ -106,7 +106,7 @@ window.fetch = async (entree, init) => {
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
 
   if (!soumission) return Response.json({ ok: true, devis });
-  const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sejour,aliasRecette:{prenom:body.contact?.prenom,nom:body.contact?.nom}})});
+  const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sejour,aliasRecette:{prenom:body.contact?.prenom,nom:body.contact?.nom},contactRecette:{publicTest:body.consentement===true,email:body.contact?.email,telephone:body.contact?.telephone??'',message:body.contact?.message??''}})});
   const result=await rep.json();
   if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??''))return Response.json({erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:422});
   location.assign('/recette-stripe/paiement/?dossier='+result.id);
@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
   input('nom').value = 'Exemple';
   input('prenom').value = 'Camille';
   input('email').value = 'camille@example.invalid';
-  input('consentement').checked = true;
+  input('consentement').checked = false;
   async function attendre(selecteur: string) {
     for (let i = 0; i < 80; i++) {
       const node = document.querySelector<HTMLElement>(selecteur);

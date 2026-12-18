@@ -119,11 +119,12 @@ async function proposerGestionStripe(d,bloc){
 function statutDossier(d){return d.paye===0?'Paiement en attente':d.solde===0?'Réglé intégralement':'Acompte encaissé'}
 function coordonneesDeTest(d){
  const bloc=elt('section','','panel coordonnees-test'), infos=elt('dl');
+ bloc.style.overflowWrap='anywhere';
  dt(infos,'Prénom et nom',nomDossier(d));
- dt(infos,'E-mail', 'reservation-'+d.id.slice(0,8)+'@example.invalid');
- dt(infos,'Téléphone', '+00 000 000 000');
- dt(infos,'Commentaire', 'Exemple : arrivée prévue vers 17 h.');
- bloc.append(elt('h2','Coordonnées et commentaire'),elt('p','E-mail, téléphone et commentaire fictifs d’exemple. Les valeurs saisies pour ces champs ne sont pas publiées.','note'),infos);
+ dt(infos,'E-mail',d.contactTest?.email??'Non renseigné');
+ dt(infos,'Téléphone',d.contactTest?.telephone??'Non renseigné');
+ dt(infos,'Commentaire',d.contactTest?.message??'Non renseigné');
+ bloc.append(elt('h2','Coordonnées et commentaire'),elt('p','Données fictives saisies pour ce dossier, visibles dans la démo publique.','note'),infos);
  return bloc;
 }
 function detailsDossier(d){
