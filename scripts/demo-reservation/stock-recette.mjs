@@ -9,8 +9,7 @@ export const INVENTAIRE = `WITH RECURSIVE nuits(nuit) AS (
    COALESCE(SUM(EXISTS(SELECT 1 FROM json_each(d.details_json,'$.chambres') WHERE value='chambre_privee')),0) AS privee,
    COALESCE(SUM(EXISTS(SELECT 1 FROM json_each(d.details_json,'$.chambres') WHERE value='chambre_2')),0) AS ch2,
    COALESCE(SUM(EXISTS(SELECT 1 FROM json_each(d.details_json,'$.chambres') WHERE value='chambre_3')),0) AS ch3,
-   COALESCE(SUM(json_extract(d.details_json,'$.lits')),0) AS lits,
-   COALESCE(SUM(json_extract(d.details_json,'$.chevaux')),0) AS chevaux
+   COALESCE(SUM(json_extract(d.details_json,'$.lits')),0) AS lits
  FROM nuits n LEFT JOIN dossiers_recette d ON d.arrivee<=n.nuit AND d.depart>n.nuit AND d.details_json IS NOT NULL
  AND (d.paye>0 OR (COALESCE(json_extract(d.details_json,'$.stockLibere'),0)=0
   AND (d.session_id IS NOT NULL OR json_extract(d.details_json,'$.stockVerrou')=1
@@ -19,13 +18,13 @@ export const INVENTAIRE = `WITH RECURSIVE nuits(nuit) AS (
 )`;
 export const LIRE_STOCK=INVENTAIRE+` SELECT nuit,
  max(0,ouvert-privee) AS chambre_privee,max(0,ouvert-ch2) AS chambre_2,max(0,ouvert-ch3) AS chambre_3,
- max(0,6*ouvert-lits) AS dortoir,max(0,2*ouvert-chevaux) AS paddocks FROM etat ORDER BY nuit`;
+ max(0,6*ouvert-lits) AS dortoir,NULL AS paddocks FROM etat ORDER BY nuit`;
 export const INSERER=INVENTAIRE+`
  INSERT INTO dossiers_recette(id,arrivee,depart,total,versement,echeance,details_json)
  SELECT ?4,?1,?2,?5,?6,?7,?8
  WHERE EXISTS(SELECT 1 FROM etat)
  AND NOT EXISTS(SELECT 1 FROM etat e WHERE e.ouvert=0
-  OR e.lits+json_extract(?8,'$.lits')>6 OR e.chevaux+json_extract(?8,'$.chevaux')>2
+  OR e.lits+json_extract(?8,'$.lits')>6
   OR EXISTS(SELECT 1 FROM json_each(?8,'$.chambres') ch WHERE
     (ch.value='chambre_privee' AND e.privee>0) OR (ch.value='chambre_2' AND e.ch2>0) OR (ch.value='chambre_3' AND e.ch3>0)))
  AND (SELECT COUNT(*) FROM dossiers_recette WHERE cree >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-24 hours')) < 40
@@ -53,14 +52,12 @@ export function conflitsStock(sejour,nuits){
  const demandes=[
   ...sejour.chambres.map(unite=>({unite,demande:1,nom:nomsChambres[unite]})),
   {unite:'dortoir',demande:sejour.litsDortoir,nom:'Dortoir'},
-  {unite:'paddocks',demande:sejour.chevaux,nom:'Paddock'},
  ];
  return demandes.flatMap(({unite,demande,nom})=>{
   if(!demande)return [];
   const bloquees=nuits.filter(n=>Number.isSafeInteger(n[unite])&&n[unite]<demande).map(n=>n.nuit);
   if(!bloquees.length)return [];
-  const motif=unite==='dortoir'?(`${demande} ${demande===1?'lit demandé':'lits demandés'}, stock insuffisant`):
-    unite==='paddocks'?(`${demande} ${demande===1?'cheval demandé':'chevaux demandés'}, places insuffisantes`):'indisponible';
+  const motif=unite==='dortoir'?(`${demande} ${demande===1?'lit demandé':'lits demandés'}, stock insuffisant`):'indisponible';
   return [{code:'indisponible',unite,nuit:bloquees[0],message:nom+(unite in nomsChambres?' '+motif+' : ': ' : '+motif+'. Période concernée : ')+plages(bloquees)+'.'}];
  });
 }

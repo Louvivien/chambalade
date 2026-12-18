@@ -150,7 +150,7 @@ export default {async fetch(req,env){
    if(!estDateValide(du??'')||!estDateValide(au??'')||au<=du||au>ajouterJours(du,62))return reply({message:'Plage de dates invalide.'},422);
    await verifierStockEnAttente(db,env,du,au);
    const {results}=await db.prepare(LIRE_STOCK).bind(du,au,OUVERTURE).all();
-   return reply({nuits:results.map(({nuit,...libres})=>({nuit,libres}))});
+   return reply({paddocksVerifies:false,nuits:results.map(({nuit,...libres})=>({nuit,libres}))});
   }
   if(req.method==='GET'&&route==='planning'){
    const demande=u.searchParams.get('du');

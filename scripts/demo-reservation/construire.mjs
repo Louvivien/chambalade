@@ -145,7 +145,7 @@ const champAliment = alimentCheval.closest('.champ');
 const champServiettes = serviettes.closest('.champ');
 if ([champChevaux, champChien, champAliment, champServiettes, optionGrille].some(c => c.length !== 1)) throw Error('Cartes options introuvables');
 $('#chevaux').attr('aria-describedby', 'chevaux-aide');
-champChevaux.find('label').after('<small class="aide" id="chevaux-aide">10 € par cheval et par nuit, paddock et foin compris.<br>Si vous venez avec un cheval entier, précisez-le en commentaire.</small>');
+champChevaux.find('label').after('<small class="aide" id="chevaux-aide">10 € par cheval et par nuit, paddock et foin compris.<br>Si vous venez avec un cheval entier, précisez-le en commentaire.<br>Capacité des paddocks non vérifiée dans cette démo.</small>');
 champChien.find('label').after(noteChien);
 optionGrille.addClass('demo-options-champs').append(champChevaux, champChien, champAliment, champServiettes);
 $('#chevaux-aide').after('<label class="aide demo-quantite" for="chevaux">Nombre de chevaux :</label>');

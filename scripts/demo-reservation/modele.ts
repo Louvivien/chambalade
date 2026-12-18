@@ -58,7 +58,7 @@ window.turnstile = {
 };
 const reseauRecette=window.fetch.bind(window);
 
-type NuitStock={nuit:string,libres:Record<string,number>};
+type NuitStock={nuit:string,libres:Record<string,number|null>};
 const lecturesStock=new Map<string,{jusqua:number,donnees:Promise<NuitStock[]>}>();
 function lireStock(du:string,au:string){
  const key=du+':'+au,now=Date.now();
@@ -77,7 +77,13 @@ window.fetch = async (entree, init) => {
   const url = new URL(typeof entree === 'string' || entree instanceof URL ? entree : entree.url, location.href);
   if (url.origin !== location.origin) return Response.json({}, { status: 404 });
   if (url.pathname === '/api/disponibilites') {
-    return reseauRecette('/recette-stripe/api/disponibilites'+url.search,{cache:'no-store'});
+    const r=await reseauRecette('/recette-stripe/api/disponibilites'+url.search,{cache:'no-store'});
+    if(!r.ok)return r;
+    const data=await r.json();
+    // Le calendrier partagé attend un nombre pour ne pas rendre la date non sélectionnable.
+    // 30 = borne technique de saisie du formulaire de test, pas une capacité de Chambalade.
+    if(data.paddocksVerifies===false)for(const n of data.nuits)n.libres.paddocks=30;
+    return Response.json(data);
   }
   if (url.pathname !== '/api/devis' && url.pathname !== '/api/demandes') return Response.json({}, { status: 404 });
   const soumission = url.pathname.endsWith('/demandes');
@@ -93,9 +99,6 @@ window.fetch = async (entree, init) => {
   }
   if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
   if (erreurs.length) return Response.json({ erreurs }, { status: 422 });
-  if (sejour.chevaux > 2) {
-    return Response.json({erreurs:[{code:'indisponible',message:'Il ne reste que deux places fictives en paddock pour cette recette.'}]},{status:409});
-  }
   const taxeSejourDemo = estimerTaxeRoybon(sejour);
   const devis = calculerDevis(config, {
     ...sejour,

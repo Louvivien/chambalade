@@ -56,9 +56,6 @@ export function devisRecette(demande: DemandeSejour) {
   }
   if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
   if (erreurs.length) return {erreurs, devis: null};
-  if (sejour.chevaux > 2) {
-    return {erreurs:[{code:'indisponible',message:'Il ne reste que deux places fictives en paddock pour cette recette.'}], devis:null};
-  }
   const taxeSejourDemo = estimerTaxeRoybon(sejour);
   const devis = calculerDevis(config, {
     ...sejour,
