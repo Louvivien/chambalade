@@ -1,0 +1,84 @@
+import tarifsDemo from './tarifs-demo.json';
+import donnees from '../../src/generated/reservation.json';
+import { parseReservationConfig } from '../../src/lib/reservation/config';
+import { calculerDevis } from '../../src/lib/reservation/devis';
+import { validerSejour } from '../../src/lib/reservation/disponibilites';
+import { nuits as nuitsDuSejour } from '../../src/lib/reservation/dates';
+import type { DemandeSejour } from '../../src/lib/reservation/types';
+
+const config = parseReservationConfig(donnees);
+// Démo isolée : ces réponses n'atteignent jamais un serveur.
+const premiere = '2027-05-01';
+const taxe = tarifsDemo.taxeSejourRoybon;
+function estimerTaxeRoybon(d: DemandeSejour) {
+  if (d.arrivee < taxe.du || d.depart > taxe.au || config.quote.room_pricing !== 'per_room_night') return undefined;
+  const nbNuits = nuitsDuSejour(d.arrivee, d.depart).length;
+  if (!nbNuits) return undefined;
+  const taxeOccupant = (prixCents: number, places: number) => {
+    if (prixCents < taxe.seuilNuiteeCents * places) return 0;
+    const part = Math.min(taxe.plafondCents, Math.round(prixCents * taxe.tauxPct / (100 * places)));
+    return part + Math.round(part * taxe.departementPct / 100);
+  };
+  const chambres = d.chambres.map(id => ({ capacite: config.units[id].capacity_people, prix: config.prices[config.units[id].price].amount_cents }));
+  const prixLit = config.prices.dortoir.amount_cents;
+  if (chambres.some(x => x.prix === null) || (d.litsDortoir && prixLit === null)) return undefined;
+  // Sans répartition adulte/mineur par chambre, ne chiffrer que si toute répartition possible donne le même total.
+  const montants = new Set<number>();
+  const repartir = (i: number, adultes: number, enfants: number, montant: number) => {
+    if (montants.size > 1) return;
+    if (i === chambres.length) {
+      if (adultes + enfants <= d.litsDortoir) montants.add(montant + adultes * (prixLit === null ? 0 : taxeOccupant(prixLit, 1)));
+      return;
+    }
+    const { capacite, prix } = chambres[i];
+    for (let a = 0; a <= Math.min(adultes, capacite); a++) {
+      for (let e = 0; e <= Math.min(enfants, capacite-a); e++) {
+        if (a+e < 1) continue;
+        repartir(i+1, adultes-a, enfants-e, montant + a * taxeOccupant(prix!, a+e));
+      }
+    }
+  };
+  repartir(0, d.adultes, d.enfants, 0);
+  if (montants.size !== 1) return undefined;
+  const parNuit = [...montants][0];
+  // Un tarif par adulte affiché n'est défendable que pour une chambre ou le dortoir seul.
+  const uniforme = chambres.length + Number(d.litsDortoir > 0) === 1;
+  return { totalCents: parNuit * nbNuits, prixUnitaireCents: uniforme && d.adultes > 0 ? parNuit / d.adultes : null };
+}
+export function devisRecette(demande: DemandeSejour) {
+  // La démo réutilise les trois champs existants ; le troisième représente une demande de bagages, jamais une livraison à 10 €.
+  const { courses_roybon = 0, courses_intermarche = 0, courses_superu = 0, ...autresOptions } = demande.options ?? {};
+  const avecBagages = courses_superu > 0;
+  const sejour: DemandeSejour = { ...demande, options: autresOptions, activites: demande.activites?.map(a => a.id === 'forfait_resident' ? { ...a, date: demande.arrivee } : a) };
+  const erreurs = validerSejour(config, sejour, '2026-12-14', { activitesDemo: tarifsDemo.activitesDemo }).filter(e => e.code !== 'trop_tot');
+  if ([[courses_roybon, 1], [courses_intermarche, 1], [courses_superu, 1]].some(([nombre, maximum]) => !Number.isInteger(nombre) || nombre < 0 || nombre > maximum)) {
+    erreurs.push({ code: 'option_invalide', message: 'Vérifiez le nombre de livraisons ou la demande de transfert.' });
+  }
+  if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
+  if (erreurs.length) return {erreurs, devis: null};
+  if (sejour.chevaux > 2) {
+    return {erreurs:[{code:'indisponible',message:'Il ne reste que deux places fictives en paddock pour cette recette.'}], devis:null};
+  }
+  const taxeSejourDemo = estimerTaxeRoybon(sejour);
+  const devis = calculerDevis(config, {
+    ...sejour,
+    options: { ...autresOptions, courses_roybon, courses_intermarche },
+    activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
+  }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_roybon', 'courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo, taxeSejourDemo });
+  if (avecBagages) {
+    const ligne = devis.lignes.find(l => l.id === 'bagages');
+    if (ligne) delete ligne.date;
+  }
+  // Tarif indicatif de la démo, sans confirmer automatiquement l’activité.
+  for (const ligne of devis.lignes) {
+    if (ligne.id === 'forfait_resident') {
+      ligne.prix_unitaire_cents = tarifsDemo.forfaitGiteCents;
+      delete ligne.date;
+    }
+  }
+  // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
+  devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
+
+  return {devis, erreurs: []};
+}
+

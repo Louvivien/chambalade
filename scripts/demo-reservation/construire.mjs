@@ -188,9 +188,19 @@ const js = (Array.isArray(bundles) ? bundles : [bundles])[0].output.find(x => x.
 if (!js) throw Error('Adaptateur de simulation absent');
 await writeFile(out + '/demo.js', js.code);
 await writeFile(out + '/_headers', '/*\n  Content-Security-Policy: ' + csp + '\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n');
+// La recette Stripe privée est isolée de la simulation publique.
+await mkdir(out+'/stripe-ecran',{recursive:true});
+await cp(new URL('recette-stripe.html',here),out+'/stripe-ecran/index.html');
+await cp(new URL('recette-stripe.js',here),out+'/recette-stripe.js');
+const worker = await build({ configFile: false, publicDir:false, build: {write:false, minify:true, lib:{entry:'scripts/demo-reservation/worker-recette.ts',formats:['es'],fileName:'worker'}}});
+const moduleWorker = (Array.isArray(worker)?worker:[worker])[0].output.find(x=>x.type==='chunk');
+if(!moduleWorker)throw Error('Module Stripe Sandbox absent');
+await writeFile(out+'/_worker.js',moduleWorker.code);
+await writeFile(out+'/_routes.json',JSON.stringify({version:1,include:['/recette-stripe/*'],exclude:[]}));
 const revision = process.env.CF_PAGES_COMMIT_SHA;
 if (/^[a-f0-9]{40}$/.test(revision ?? '')) {
   await writeFile(out + '/revision.json', JSON.stringify({ revision }) + '\n');
   await writeFile(out + '/_headers', '/revision.json\n  Cache-Control: no-store\n', { flag: 'a' });
 }
 console.log('Démo statique : ' + out);
+

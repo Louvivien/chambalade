@@ -55,6 +55,7 @@ window.turnstile = {
   },
   reset: () => queueMicrotask(() => fournirJeton?.('chambalade-demo')),
 };
+const reseauRecette=window.fetch.bind(window);
 window.fetch = async (entree, init) => {
   const url = new URL(typeof entree === 'string' || entree instanceof URL ? entree : entree.url, location.href);
   if (url.origin !== location.origin) return Response.json({}, { status: 404 });
@@ -105,6 +106,13 @@ window.fetch = async (entree, init) => {
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
 
   if (!soumission) return Response.json({ ok: true, devis });
+  if(location.pathname==='/recette-stripe/') {
+    const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sejour)});
+    const result=await rep.json();
+    if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??''))return Response.json({erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:422});
+    location.assign('/recette-stripe/paiement/?dossier='+result.id);
+    return new Promise<Response>(()=>{});
+  }
   if (!devis.complet || !Number.isSafeInteger(devis.total_cents) || devis.total_cents <= 0) {
     return Response.json({erreurs:[{code:'devis_incomplet',message:'Une option reste à confirmer. Retirez-la pour tester le paiement ; aucun montant n’a été encaissé.'}]},{status:422});
   }
@@ -174,3 +182,4 @@ document.addEventListener('DOMContentLoaded', () => {
   el('exemple').addEventListener('click', () => void exemple(false));
   el('exemple-solo').addEventListener('click', () => void exemple(true));
 });
+
