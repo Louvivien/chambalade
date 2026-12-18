@@ -29,3 +29,20 @@ test('aucun envoi en lecture seule ou avant J−30 ; un seul dossier éligible l
  assert.equal((await verifierEcheancesJ30(database,date,envoyer,false)).dossiersEligibles,0);
  }finally{db.close();}
 });
+
+import worker from './controle-j30-worker.mjs';
+
+test('le passage quotidien journalise le compte seul, sans modifier la base', async (t) => {
+ const journal = t.mock.method(console, 'info', () => {});
+ const { database, db } = fixtures();
+ try {
+  await worker.scheduled({ cron: '0 8 * * *', scheduledTime: Date.parse('2027-05-01T08:00:00Z') }, { DB_RECETTE: database });
+  assert.deepEqual(journal.mock.calls[0].arguments, ['chambalade-j30-recette', {date:'2027-05-01', dossiersEligibles:1}]);
+  assert.equal(db.prepare("SELECT details_json FROM dossiers_recette WHERE id='ok'").get().details_json, '{"lits":1,"chambres":[]}');
+ } finally { db.close(); }
+});
+
+test('ignore tout déclenchement inattendu avant de lire la base', async () => {
+ await assert.rejects(worker.scheduled({ cron:'* * * * *', scheduledTime:Date.now() }, {}), /Déclenchement/);
+ assert.equal(worker.fetch, undefined);
+});

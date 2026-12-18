@@ -1,0 +1,17 @@
+# Worker autonome : aucune route HTTP, aucun secret, aucune capacité d'envoi.
+name = "chambalade-j30-controle-recette"
+main = "controle-j30-worker.mjs"
+compatibility_date = "2026-12-15"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["0 8 * * *"]
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB_RECETTE"
+database_name = "chambalade-recette-sandbox"
+database_id = "ac126530-f663-49d9-b0dd-15c6649ff4ac"
