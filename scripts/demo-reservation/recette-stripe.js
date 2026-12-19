@@ -129,7 +129,7 @@ function coordonneesDeTest(d){
 }
 function notificationsDossier(messages) {
  const section=elt('section','','panel notifications-demo');
- section.append(elt('h2','E-mails de réservation'),elt('p','La confirmation peut être envoyée après paiement à une adresse autorisée. Le rappel automatique de solde n’est pas encore actif.','note'));
+ section.append(elt('h2','E-mails de réservation'),elt('p','La confirmation peut être envoyée après paiement à une adresse autorisée. Le rappel du solde est envoyé 30 jours avant l’arrivée aux adresses autorisées.','note'));
  if(!messages.length) section.append(elt('p','Les aperçus apparaissent après confirmation du paiement d’un séjour renseigné.','note'));
  for(const m of messages){
   const fiche=elt('details');
