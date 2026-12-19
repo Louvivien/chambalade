@@ -4,7 +4,7 @@ export function dateEcheancesParis(horloge) {
     timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(horloge);
 }
-export const selectionSoldesJ30 = `
+const selectionBase = `
  SELECT d.id FROM dossiers_recette d
  LEFT JOIN soldes_recette s ON s.id = d.id
  WHERE d.echeance = ? AND d.arrivee > ?
@@ -13,13 +13,13 @@ export const selectionSoldesJ30 = `
    AND d.details_json IS NOT NULL
    AND COALESCE(json_extract(d.details_json, '$.annule'), 0) = 0
    AND (COALESCE(json_array_length(d.details_json, '$.chambres'), 0) > 0 OR COALESCE(json_extract(d.details_json, '$.lits'), 0) > 0)
-   AND json_extract(d.details_json, '$.notificationRecette.solde') IS NULL
- ORDER BY d.id LIMIT 24
 `;
+export const selectionSoldesJ30=selectionBase+` AND json_extract(d.details_json, '$.notificationRecette.solde') IS NULL ORDER BY d.id LIMIT 24`;
+const selectionBoites=selectionBase+` AND json_extract(d.details_json, '$.notificationPrivee') IS NOT NULL AND json_extract(d.details_json, '$.notificationBoite.solde') IS NULL ORDER BY d.id LIMIT 12`;
 
-export async function verifierEcheancesJ30(db, maintenant, envoyer, lectureSeule = true) {
+export async function verifierEcheancesJ30(db, maintenant, envoyer, lectureSeule = true, boitesReelles = false) {
  const date = dateEcheancesParis(maintenant);
- const { results } = await db.prepare(selectionSoldesJ30).bind(date, date).all();
+ const { results } = await db.prepare(boitesReelles ? selectionBoites : selectionSoldesJ30).bind(date, date).all();
  const bilan = { date, dossiersEligibles: results.length, acceptes: 0, ignores: 0, echecs: 0 };
  if (lectureSeule) return bilan;
  for (const { id } of results) {

@@ -29,3 +29,17 @@ test('aucun envoi en lecture seule ou avant J−30 ; un seul dossier éligible l
  assert.equal((await verifierEcheancesJ30(database,date,envoyer,false)).dossiersEligibles,0);
  }finally{db.close();}
 });
+
+test('planification réelle limitée aux boîtes autorisées du jour, indépendante de la simulation',async()=>{
+ const {database,db}=fixtures();
+ try {
+  db.exec("UPDATE dossiers_recette SET details_json=json_set(details_json,'$.notificationPrivee','hmac') WHERE id IN ('deja','pas-encore')");
+  const appels=[];
+  const now=new Date('2027-05-01T08:00:00Z');
+  assert.equal((await verifierEcheancesJ30(database,now,async()=>assert.fail('lecture seule'),true,true)).dossiersEligibles,1);
+  await verifierEcheancesJ30(database,now,async id=>{appels.push(id);return 'accepte';},false,true);
+  assert.deepEqual(appels,['deja']);
+  db.exec("UPDATE dossiers_recette SET details_json=json_set(details_json,'$.notificationBoite.solde',json_object('etat','accepte')) WHERE id='deja'");
+  assert.equal((await verifierEcheancesJ30(database,now,async()=>assert.fail('déjà envoyé'),false,true)).dossiersEligibles,0);
+ }finally{db.close();}
+});

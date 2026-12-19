@@ -75,16 +75,16 @@ async function verifierStockEnAttente(db,env,du,au){
  }));
 }
 
- async function envoyerNotificationRecette(db,cfg,d,type,m,envoiReel=false){
+ async function envoyerNotificationRecette(db,cfg,d,type,m,envoiReel=false,planifie=false){
    const id=d.id;
    const cleBoite=envoiReel?await cleBoiteRecette(cfg.destinatairePrive,cfg.jeton):null;
    const chemin=(envoiReel?'$.notificationBoite.':'$.notificationRecette.')+type;
    const courantEnvoi=async()=>db.prepare('SELECT json_extract(details_json, ?) AS notification FROM dossiers_recette WHERE id = ?').bind(chemin,id).first();
    const claim=async()=>db.prepare(
     "UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=? AND paye>0 AND COALESCE(json_extract(details_json, '$.annule'),0)=0 AND (json_extract(details_json, ?) IS NULL OR (json_extract(details_json, ?)='non_confirme' AND json_extract(details_json, ?)>?))"
-    +(envoiReel? " AND json_extract(details_json,'$.notificationPrivee')=? AND NOT EXISTS (SELECT 1 FROM dossiers_recette recent WHERE recent.id<>dossiers_recette.id AND json_extract(recent.details_json,'$.notificationPrivee')=? AND json_extract(recent.details_json,?)>?)":'')
+    +(envoiReel? " AND json_extract(details_json,'$.notificationPrivee')=?"+(planifie?'':" AND NOT EXISTS (SELECT 1 FROM dossiers_recette recent WHERE recent.id<>dossiers_recette.id AND json_extract(recent.details_json,'$.notificationPrivee')=? AND json_extract(recent.details_json,?)>?)"):'')
     +(type==='solde'?' AND total>paye+COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0) AND COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0)=0':'')
-   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin,chemin+'.etat',chemin+'.horodatage',new Date(Date.now()-1800000).toISOString(),...(envoiReel?[cleBoite,cleBoite,chemin+'.horodatage',new Date(Date.now()-1800000).toISOString()]:[])).run();
+   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin,chemin+'.etat',chemin+'.horodatage',new Date(Date.now()-1800000).toISOString(),...(envoiReel?(planifie?[cleBoite]:[cleBoite,cleBoite,chemin+'.horodatage',new Date(Date.now()-1800000).toISOString()]):[])).run();
    const garde=await claim();
    if(garde.meta.changes!==1){
     const val=await courantEnvoi();
@@ -216,15 +216,18 @@ export default {async fetch(req,env){
    const jeton=req.headers.get('x-chambalade-recette');
    if(req.method!=='POST'||!cfg||!autoriseRecette(jeton,cfg.jeton))return reply({message:'Page introuvable.'},404);
    if(route==='echeances-recette'){
+    const programme=u.searchParams.get('mode')==='boites-planifiees';
     const bilan=await verifierEcheancesJ30(db,new Date(),async(id,date)=>{
      const d=await trouver(id);
      const m=d&&d.echeance===date?notificationsRecette(d,date).find(x=>x.type==='solde'):null;
      if(!m)return 'ignore';
-     const r=await envoyerNotificationRecette(db,cfg,d,'solde',m);
+     const boite=programme?await retrouverBoiteRecette(env,cfg,d):null;
+     if(programme&&!boite)return 'ignore';
+     const r=await envoyerNotificationRecette(db,{...cfg,destinatairePrive:boite},d,'solde',m,programme,programme);
      if(r.status===502)return 'echec';
      const resultat=await r.json();
      return resultat.statut==='accepte'&&!resultat.dejaEnregistre?'accepte':'ignore';
-    },u.searchParams.get('mode')!=='execution');
+    },(u.searchParams.get('mode')!=='execution'&&!programme)||u.searchParams.get('lecture')==='oui',programme);
     return reply(bilan);
    }
    const type=u.searchParams.get('type');
