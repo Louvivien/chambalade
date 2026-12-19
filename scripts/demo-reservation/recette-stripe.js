@@ -6,7 +6,7 @@ const origineClient='https://chambalade-reservation-demo.pages.dev';
 const id=new URL(location.href).searchParams.get('dossier');
 let anglais=false;
 const tr=(fr,en)=>anglais?en:fr;
-const chargerLangue=d=>{if(location.pathname.endsWith('/tableau/'))return;anglais=d.langue==='en';document.documentElement.lang=anglais?'en':'fr';if(anglais){const m=document.querySelector('.mast span');if(m)m.textContent='Equestrian guesthouse · Roybon';}};
+const chargerLangue=d=>{if(location.pathname.endsWith('/tableau/'))return;anglais=d.langue==='en';document.documentElement.lang=anglais?'en':'fr';if(anglais){const m=document.querySelector('.mast span');if(m)m.textContent='Equestrian guesthouse · Roybon';const marque=document.querySelector('.mast a.brand');if(marque)marque.href=vitrine+'en/';}};
 const suffixeLangue=()=>anglais?'&lang=en':'';
 const eur=n=>new Intl.NumberFormat(tr('fr-FR','en-GB'),{style:'currency',currency:'EUR'}).format(n/100);
 const df=d=>new Intl.DateTimeFormat(tr('fr-FR','en-GB'),{dateStyle:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
@@ -218,8 +218,8 @@ function confirmation(d){
  suite.append(elt('h2',tr('Une question avant votre séjour ?',"Questions before your stay?")),
   elt('p',tr('Gardez votre référence pour tout échange avec Chambalade.',"Keep your booking reference handy when you contact us.")));
  const liens=elt('div','','confirmation-liens');
- const accueil=a(vitrine,tr('Retour à l’accueil',"Back to the homepage"));accueil.className='bouton-lien';
- liens.append(accueil,a(vitrine+'#contacts',tr('Contacter Chambalade',"Contact Chambalade")));
+ const accueil=a(vitrine+(anglais?'en/':''),tr('Retour à l’accueil',"Back to the homepage"));accueil.className='bouton-lien';
+ liens.append(accueil,a(vitrine+(anglais?'en/':'')+'#contacts',tr('Contacter Chambalade',"Contact Chambalade")));
  suite.append(liens);
  if(d.confirmationARenvoyer){
   const conteneur=elt('div','','confirmation-email');
