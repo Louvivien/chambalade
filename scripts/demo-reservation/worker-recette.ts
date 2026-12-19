@@ -5,7 +5,7 @@ import { sejourSchema } from '../../src/lib/api/schemas';
 import { ajouterJours, estDateValide } from '../../src/lib/reservation/dates';
 import { devisRecette } from './devis-recette';
 import { notificationsRecette } from './notifications-recette.mjs';
-import { configurationRecette, autoriseRecette, transmettreRecette } from './resend-recette.mjs';
+import { configurationRecette, autoriseRecette, transmettreRecette, adresseReelleRecette, cleBoiteRecette } from './resend-recette.mjs';
 import { verifierEcheancesJ30 } from './solde-j30-recette.mjs';
 const HOST='chambalade-reservation-demo.pages.dev';
 const sessionRe=/^cs_test_[a-zA-Z0-9]{6,160}$/;
@@ -22,7 +22,7 @@ const nomAlias=/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{0,59}$/u;
 const champsDetail=d=>{
  const details=d.details_json?JSON.parse(d.details_json):null;
  if(!details)return {details:null,contactTest:null};
- const {contactTest,notificationRecette,...sejour}=details;
+ const {contactTest,notificationRecette,notificationPrivee,notificationBoite,...sejour}=details;
  return {details:sejour,contactTest:contactTest??null};
 };
 const courant=(d)=>({id:d.id,nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
@@ -68,14 +68,16 @@ async function verifierStockEnAttente(db,env,du,au){
  }));
 }
 
- async function envoyerNotificationRecette(db,cfg,d,type,m){
+ async function envoyerNotificationRecette(db,cfg,d,type,m,envoiReel=false){
    const id=d.id;
-   const chemin='$.notificationRecette.'+type;
+   const cleBoite=envoiReel?await cleBoiteRecette(cfg.destinatairePrive,cfg.jeton):null;
+   const chemin=(envoiReel?'$.notificationBoite.':'$.notificationRecette.')+type;
    const courantEnvoi=async()=>db.prepare('SELECT json_extract(details_json, ?) AS notification FROM dossiers_recette WHERE id = ?').bind(chemin,id).first();
    const claim=async()=>db.prepare(
     "UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=? AND paye>0 AND COALESCE(json_extract(details_json, '$.annule'),0)=0 AND (json_extract(details_json, ?) IS NULL OR (json_extract(details_json, ?)='non_confirme' AND json_extract(details_json, ?)>?))"
+    +(envoiReel? " AND json_extract(details_json,'$.notificationPrivee')=? AND NOT EXISTS (SELECT 1 FROM dossiers_recette recent WHERE recent.id<>dossiers_recette.id AND json_extract(recent.details_json,?)>?)":'')
     +(type==='solde'?' AND total>paye+COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0) AND COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0)=0':'')
-   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin,chemin+'.etat',chemin+'.horodatage',new Date(Date.now()-1800000).toISOString()).run();
+   ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin,chemin+'.etat',chemin+'.horodatage',new Date(Date.now()-1800000).toISOString(),...(envoiReel?[cleBoite,chemin+'.horodatage',new Date(Date.now()-1800000).toISOString()]:[])).run();
    const garde=await claim();
    if(garde.meta.changes!==1){
     const val=await courantEnvoi();
@@ -84,7 +86,7 @@ async function verifierStockEnAttente(db,env,du,au){
    }
    const ecrire=async(obj)=>db.prepare('UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=?').bind(chemin,JSON.stringify({...obj,horodatage:new Date().toISOString()}),id).run();
    try{
-    const code=await transmettreRecette(cfg,id,m);
+    const code=await transmettreRecette(cfg,id,m,undefined,envoiReel);
     await ecrire({etat:'accepte',code});
     return reply({statut:'accepte'});
    }catch(e){
@@ -128,21 +130,24 @@ export default {async fetch(req,env){
    const alias=donnees?.aliasRecette;
    const nom=partieAlias(alias?.nom), prenom=partieAlias(alias?.prenom);
    if(alias!==undefined&&(!nomAlias.test(nom)||!nomAlias.test(prenom)))return reply({message:'Saisissez un prénom et un nom fictifs, sans e-mail ni numéro.'},422);
-   let contactTest;
+   let contactTest, notificationPrivee=null;
    if(donnees?.contactRecette!==undefined){
     const c=donnees.contactRecette;
     if(c?.publicTest!==true)return reply({message:'Confirmez que les informations sont fictives et publiques.'},422);
     const email=typeof c?.email==='string'?c.email.trim():'';
+    const autorisee=adresseReelleRecette(env.RESEND_RECETTE_BOITE);
+    const configNotification=configurationRecette(env.RESEND_RECETTE_CONFIG);
+    if(autorisee&&configNotification&&adresseReelleRecette(email)===autorisee)notificationPrivee=await cleBoiteRecette(autorisee,configNotification.jeton);
     const telephone=typeof c?.telephone==='string'?c.telephone.trim():'';
     const message=typeof c?.message==='string'?c.message.trim():'';
     const numero=telephone.replace(/[ .()-]/g,'').replace(/^\+33/,'0');
-    if(alias===undefined||email.length>100||!/^[a-z0-9._+-]+@(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:invalid|test)|example\.(?:com|net|org))$/i.test(email))
-     return reply({message:'Utilisez un e-mail fictif, par exemple camille@example.invalid.'},422);
+    if(alias===undefined||email.length>100||!notificationPrivee&&!/^[a-z0-9._+-]+@(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:invalid|test)|example\.(?:com|net|org))$/i.test(email))
+     return reply({message:'Utilisez camille@example.invalid ou l’adresse autorisée pour ce test.'},422);
     if(telephone&&(telephone.length>28||!/^0(?:19900|26191|35301|46571|53649|63998)\d{4}$/.test(numero)))
      return reply({message:'Utilisez un numéro fictif, par exemple 01 99 00 12 34, ou laissez ce champ vide.'},422);
     if(message.length>350||/@|\d(?:[ -]?\d){7}/.test(message))
      return reply({message:'Le commentaire fictif est limité à 350 caractères, sans adresse e-mail ni numéro de téléphone.'},422);
-    contactTest={email,telephone:telephone||null,message:message||null};
+    contactTest={email:notificationPrivee?null:email,telephone:telephone||null,message:message||null};
    }
    const p=sejourSchema.safeParse(donnees);if(!p.success)return reply({message:'Séjour non reconnu en recette.'},422);
    const {devis,erreurs}=devisRecette(p.data);
@@ -155,6 +160,7 @@ export default {async fetch(req,env){
    const details=JSON.stringify({
     ...(alias!==undefined?{nomTest:prenom+' '+nom}:{}),
     ...(contactTest?{contactTest}:{}),
+    ...(notificationPrivee?{notificationPrivee}:{}),
     adultes:p.data.adultes,enfants:p.data.enfants,chevaux:p.data.chevaux,
     chambres:p.data.chambres,lits:p.data.litsDortoir,
     lignes:devis.lignes.map(l=>({id:l.id,unite:l.unite,quantite:l.quantite,montant:l.total_cents,date:l.date,repas:l.repas?.map(r=>({date:r.date,personnes:r.personnes}))})),
@@ -223,7 +229,10 @@ export default {async fetch(req,env){
    const date=type==='solde'?d.echeance:jour(new Date());
    const m=notificationsRecette(d,date).find(x=>x.type===type);
    if(!m)return reply({message:'Aucune notification applicable à ce dossier.'},409);
-   return envoyerNotificationRecette(db,cfg,d,type,m);
+   const envoiReel=u.searchParams.get('boite')==='oui';
+   const boite=adresseReelleRecette(env.RESEND_RECETTE_BOITE);
+   if(envoiReel&&(!boite||JSON.parse(d.details_json??'null')?.notificationPrivee!==await cleBoiteRecette(boite,cfg.jeton)))return reply({message:'Pas de boîte autorisée pour ce dossier.'},409);
+   return envoyerNotificationRecette(db,{...cfg,destinatairePrive:boite},d,type,m,envoiReel);
   }
 
   const id=u.searchParams.get('dossier')??'';
@@ -309,6 +318,17 @@ export default {async fetch(req,env){
    if(!paiementVerifie(s,attendu,sid))return reply({message:'Aucun paiement confirmé.'},409);
    if(solde)await db.prepare('UPDATE soldes_recette SET paye = ?, payment_intent_id = ? WHERE id = ? AND session_id = ? AND paye = 0').bind(montant,p.id,id,sid).run();
    else await db.prepare('UPDATE dossiers_recette SET paye = versement, payment_intent_id = ? WHERE id = ? AND session_id = ? AND paye = 0').bind(p.id,id,sid).run();
+   if(!solde&&JSON.parse(d.details_json??'null')?.notificationPrivee){
+    const config=configurationRecette(env.RESEND_RECETTE_CONFIG);
+    const boite=adresseReelleRecette(env.RESEND_RECETTE_BOITE);
+    if(config&&boite){
+     try {
+      const actualise=await trouver(id);
+      const m=actualise&&notificationsRecette(actualise,jour(new Date())).find(x=>x.type==='confirmation');
+      if(m)await envoyerNotificationRecette(db,{...config,destinatairePrive:boite},actualise,'confirmation',m,true);
+     } catch {/* La confirmation de paiement reste disponible même si l’e-mail échoue. */}
+    }
+   }
    return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/confirmation/?dossier='+id}});
   }
   return reply({message:'Page introuvable.'},404);
