@@ -212,7 +212,7 @@ en('select[data-activite-id] option[value="bagages"]').remove();
 en('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 en('#bloc-contact #consentement').siblings('span').text('I have checked my contact details.');
 en('#bloc-contact #consentement-aide').text('Your booking confirmation will be sent to this address after payment.');
-en('#envoyer').attr('hidden','').before('<section class="bloc" aria-label="Payment terms"><strong>Payment terms</strong><ul><li>More than 30 days before arrival: 25% deposit when you book. We email a link to pay the balance 30 days before arrival. There is no automatic charge.</li><li>30 days or less before arrival: full payment when you book.</li></ul></section>');
+en('#envoyer').text('Continue to payment').attr('hidden','').before('<section class="bloc" aria-label="Payment terms"><strong>Payment terms</strong><ul><li>More than 30 days before arrival: 25% deposit when you book. We email a link to pay the balance 30 days before arrival. There is no automatic charge.</li><li>30 days or less before arrival: full payment when you book.</li></ul></section>');
 const enSettings = JSON.parse(en('#reserver-donnees').text());
 Object.assign(enSettings, {siteKey:'demonstration-locale',sansDejeunerSurPlace:true,plafondsOptionsDemo:settings.plafondsOptionsDemo,activitesDemo:settings.activitesDemo,activitesSansDate:settings.activitesSansDate});
 Object.assign(enSettings.regles, settings.regles);

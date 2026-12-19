@@ -110,9 +110,10 @@ export default {async fetch(req,env){
  const hostGestion=env.REFUND_ADMIN_HOST;
  const gestion=/^[a-z0-9-]+\.chambalade-reservation-demo\.pages\.dev$/.test(hostGestion??'')&&u.hostname===hostGestion;
  const anglais=u.pathname==='/recette-stripe/'&&u.searchParams.get('lang')==='en';
+ const anglaisActif=u.hostname===HOST&&env.EN_BOOKING==='enabled';
  const page=anglais?'/stripe-form-en/':Object.hasOwn(assets,u.pathname)?assets[u.pathname]:null;
  if(!page&&!u.pathname.startsWith('/recette-stripe/api/'))return env.ASSETS.fetch(req);
- if(anglais&&req.method==='GET'&&(u.hostname===HOST||u.hostname==='proposition-anglais.chambalade-reservation-demo.pages.dev'))return env.ASSETS.fetch(new Request(new URL(page,u.origin),{method:'GET'}));
+ if(anglais&&!anglaisActif&&req.method==='GET'&&(u.hostname===HOST||u.hostname==='proposition-anglais.chambalade-reservation-demo.pages.dev'))return env.ASSETS.fetch(new Request(new URL(page,u.origin),{method:'GET'}));
  if((u.hostname!==HOST&&!gestion)||u.protocol!=='https:'||!env.DB_RECETTE||!/^(rk|sk)_test_[A-Za-z0-9]{12,200}$/.test(env.STRIPE_SANDBOX_KEY??''))return reply({message:'Bac à sable non configuré.'},503);
  if(gestion){
   if(!await membreGestion(req,env))return reply({message:'Accès de gestion requis.'},403);
@@ -124,6 +125,7 @@ export default {async fetch(req,env){
     if(!raw.ok)return raw;
     const csp=raw.headers.get('content-security-policy')??"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:";
     let html=await raw.text();
+    if(anglais&&anglaisActif) html=html.replace(/ data-quote-preview="en"/,'').replace(/<p class="aide">English preview\.[\s\S]*?<\/p>/,'').replace(/(<button[^>]*\bid="envoyer"[^>]*?) hidden=""/,'$1').replace(/(<button[^>]*\bid="envoyer"[^>]*?) hidden(?=[\s>])/,'$1');
     html=html.replace(/connect-src 'none'/g,"connect-src 'self'");
     return new Response(html,{headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':csp.includes('connect-src')?csp.replace("connect-src 'none'","connect-src 'self'"):csp+"; connect-src 'self'"}});
  }
@@ -136,6 +138,7 @@ export default {async fetch(req,env){
   if(req.method==='POST'&&route==='dossiers'){
    const raw=await req.text();if(raw.length>16000)return reply({message:'Demande trop longue.'},413);
    const donnees=JSON.parse(raw);
+   if(donnees?.langue==='en'&&!anglaisActif)return reply({message:'English booking is not active.'},409);
    const alias=donnees?.aliasRecette;
    const nom=partieAlias(alias?.nom), prenom=partieAlias(alias?.prenom);
    if(!nomAlias.test(nom)||!nomAlias.test(prenom)||donnees?.contactRecette===undefined)return reply({message:'Saisissez un prénom et un nom, sans e-mail ni numéro.'},422);
@@ -319,7 +322,7 @@ export default {async fetch(req,env){
    const params=new URLSearchParams({
     mode:'payment','allowed_payment_method_types[0]':'card', client_reference_id:id,
     'line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':String(montant),
-    'line_items[0][price_data][product_data][name]':solde?'Chambalade · Solde du séjour':d.versement===d.total?'Chambalade · Paiement du séjour':'Chambalade · Acompte du séjour','line_items[0][quantity]':'1',
+    'line_items[0][price_data][product_data][name]':courant(d).langue==='en'?(solde?'Chambalade · Balance for your stay':d.versement===d.total?'Chambalade · Payment for your stay':'Chambalade · Booking deposit'):solde?'Chambalade · Solde du séjour':d.versement===d.total?'Chambalade · Paiement du séjour':'Chambalade · Acompte du séjour','line_items[0][quantity]':'1',
     'branding_settings[display_name]':'Chambalade','branding_settings[background_color]':'#f7f2e9',
     'branding_settings[button_color]':'#394c34','branding_settings[border_style]':'rounded',
     locale:JSON.parse(d.details_json??'null')?.langue==='en'?'en':'fr',

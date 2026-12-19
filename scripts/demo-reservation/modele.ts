@@ -58,6 +58,7 @@ window.turnstile = {
 };
 const reseauRecette=window.fetch.bind(window);
 const devisAnglais=document.documentElement.dataset.quotePreview==='en';
+const langueReservation=document.documentElement.lang==='en'?'en':'fr';
 
 type NuitStock={nuit:string,libres:Record<string,number|null>};
 const lecturesStock=new Map<string,{jusqua:number,donnees:Promise<NuitStock[]>}>();
@@ -101,7 +102,7 @@ window.fetch = async (entree, init) => {
     erreurs.push({ code: 'option_invalide', message: 'Vérifiez le nombre de livraisons ou la demande de transfert.' });
   }
   if (sejour.arrivee < premiere) erreurs.push({ code: 'trop_tard', message: 'Date antérieure à l’ouverture fictive.' });
-  if (erreurs.length) return Response.json({ erreurs:devisAnglais?erreurs.map(e=>({...e,message:'Please check your dates, guest numbers and selected options.'})):erreurs }, { status: 422 });
+  if (erreurs.length) return Response.json({ erreurs:langueReservation==='en'?erreurs.map(e=>({...e,message:'Please check your dates, guest numbers and selected options.'})):erreurs }, { status: 422 });
   const taxeSejourDemo = estimerTaxeRoybon(sejour);
   const devis = calculerDevis(config, {
     ...sejour,
@@ -132,13 +133,13 @@ window.fetch = async (entree, init) => {
       return Response.json({ok:true,devis,disponibilite:{erreurs:[{code:'indisponible',message:'Disponibilités non vérifiées pour le moment. Elles seront contrôlées avant tout paiement.'}]}});
     }
   }
-  const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sejour,aliasRecette:{prenom:body.contact?.prenom,nom:body.contact?.nom},contactRecette:{publicTest:body.consentement===true,email:body.contact?.email,telephone:body.contact?.telephone??'',message:body.contact?.message??''}})});
+  const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sejour,langue:langueReservation,aliasRecette:{prenom:body.contact?.prenom,nom:body.contact?.nom},contactRecette:{publicTest:body.consentement===true,email:body.contact?.email,telephone:body.contact?.telephone??'',message:body.contact?.message??''}})});
   const result=await rep.json();
   if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??'')){
     if(rep.status===409)lecturesStock.clear();
     return Response.json({erreurs:Array.isArray(result.erreurs)?result.erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:rep.status===409?409:422});
   }
-  location.assign('/recette-stripe/paiement/?dossier='+result.id);
+  location.assign('/recette-stripe/paiement/?dossier='+result.id+(langueReservation==='en'?'&lang=en':''));
   return new Promise<Response>(()=>{});
 };
 
