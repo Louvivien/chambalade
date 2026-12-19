@@ -191,9 +191,10 @@ en('#reserver-titre').before('<p><a href="/recette-stripe/" lang="fr" hreflang="
 en('#reserver-titre').text('Plan your stay');
 en('#reserver-titre + div > p').first().text('Choose your dates, accommodation, meals and activities. Your estimate updates as you make changes.');
 en('.opening').text('Stays from 1 May 2027.');
-en('#fiche-chambre_privee-info').text((_, value) => value.replace(/,?\s*(and )?towels (are )?(provided|included)\.?/i, '.'));
+en('#fiche-chambre_privee-info').text('One double bed for two guests. Private bathroom and toilet.');
 en('#bloc-hebergement > p').filter((_, p) => en(p).text().trim() === JSON.parse(en('#reserver-donnees').text()).text.lodging.breakfast).append('<br>Towels are not included. The rooms have ceiling fans and the dormitory is air-conditioned.');
 en('label[for="option-serviettes"]').text('Towel hire · €2 per towel');
+en('#option-serviettes-aide').text('Choose how many hand or bath towels you need.');
 en('label[for="option-aliment_cheval"]').text('Supplementary horse feed · €5 per meal');
 en('label[for="chevaux"]').append('<small class="aide"> €10 per horse per night, including paddock and hay. If you are bringing a stallion, please tell us in the comments.</small>');
 en('#chevaux-aide').remove();
@@ -224,7 +225,7 @@ Object.assign(enSettings.text.quote, {
  taxPendingDetail:'To be confirmed once the dates and room or dormitory occupancy are known.',
  taxMixedDetail:'Based on the price and number of guests in each room.',
  deliveryPendingUnit:'per delivery', luggagePendingDetail:'€5 per trip plus €1.60 per kilometre, regardless of the number of bags.',
- giteEstimate:true, balanceDue:'Balance due on',
+ giteEstimate:true, balanceDue:'We’ll email you a link to pay the balance 30 days before arrival. Payment is due on {date}. There is no automatic charge.',
  groupLabels:{stay:'Stay',lodging:'Accommodation',meals:'Meals',options:'Extras',activities:'Activities',activityIds:Object.keys(activitesDemo)},
  activityEstimateIds:Object.keys(activitesDemo)
 });
