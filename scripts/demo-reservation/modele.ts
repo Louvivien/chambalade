@@ -138,10 +138,3 @@ window.fetch = async (entree, init) => {
   return new Promise<Response>(()=>{});
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-  const champs = { prenom: 'Camille', nom: 'Exemple', email: 'camille@example.invalid' };
-  for (const [id, valeur] of Object.entries(champs)) {
-    const input = document.getElementById(id) as HTMLInputElement | null;
-    if (input && !input.value) input.value = valeur;
-  }
-});

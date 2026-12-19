@@ -136,7 +136,7 @@ export default {async fetch(req,env){
    const donnees=JSON.parse(raw);
    const alias=donnees?.aliasRecette;
    const nom=partieAlias(alias?.nom), prenom=partieAlias(alias?.prenom);
-   if(alias!==undefined&&(!nomAlias.test(nom)||!nomAlias.test(prenom)))return reply({message:'Saisissez un prénom et un nom, sans e-mail ni numéro.'},422);
+   if(!nomAlias.test(nom)||!nomAlias.test(prenom)||donnees?.contactRecette===undefined)return reply({message:'Saisissez un prénom et un nom, sans e-mail ni numéro.'},422);
    let contactTest, notificationPrivee=null;
    if(donnees?.contactRecette!==undefined){
     const c=donnees.contactRecette;
@@ -148,7 +148,7 @@ export default {async fetch(req,env){
     const telephone=typeof c?.telephone==='string'?c.telephone.trim():'';
     const message=typeof c?.message==='string'?c.message.trim():'';
     const numero=telephone.replace(/[ .()-]/g,'').replace(/^\+33/,'0');
-    if(alias===undefined||email.length>100||!notificationPrivee&&!/^[a-z0-9._+-]+@(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:invalid|test)|example\.(?:com|net|org))$/i.test(email))
+    if(!notificationPrivee)
      return reply({message:'Saisissez l’adresse e-mail associée à votre invitation.'},422);
     if(telephone&&(telephone.length>28||!/^0(?:19900|26191|35301|46571|53649|63998)\d{4}$/.test(numero)))
      return reply({message:'Laissez le numéro de téléphone vide pour continuer.'},422);
