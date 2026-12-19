@@ -180,6 +180,59 @@ app.before('<script src="/demo.js"></script>');
 await mkdir(out + '/_astro', { recursive: true });
 await mkdir(out + '/stripe-form-source', {recursive:true});
 await writeFile(out + '/stripe-form-source/index.html', $.html());
+const en = load(await readFile(base + '/en/reserver/index.html', 'utf8'));
+if (en('#formulaire').length !== 1 || en('#reserver-donnees').length !== 1) throw Error('English booking source missing');
+en('header.site-header, footer.site-footer, script[src^="https:"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], meta[name="robots"], meta[name^="twitter:"]').remove();
+en('title').text('Plan your stay | Chambalade');
+en('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
+en('.anti-robot').attr('hidden', '');
+en('#reserver-titre').before('<p><a href="/recette-stripe/" lang="fr" hreflang="fr">Version française</a></p><p class="aide">English preview. You can try the estimate below, but live availability and payment are not available here.</p>');
+en('#reserver-titre').text('Plan your stay');
+en('#reserver-titre + div > p').first().text('Choose your dates, accommodation, meals and activities. Your estimate updates as you make changes.');
+en('.opening').text('Stays from 1 May 2027.');
+en('#fiche-chambre_privee-info').text((_, value) => value.replace(/,?\s*(and )?towels (are )?(provided|included)\.?/i, '.'));
+en('#bloc-hebergement > p').filter((_, p) => en(p).text().trim() === JSON.parse(en('#reserver-donnees').text()).text.lodging.breakfast).append('<br>Towels are not included. The rooms have ceiling fans and the dormitory is air-conditioned.');
+en('label[for="option-serviettes"]').text('Towel hire · €2 per towel');
+en('label[for="option-aliment_cheval"]').text('Supplementary horse feed · €5 per meal');
+en('label[for="chevaux"]').append('<small class="aide"> €10 per horse per night, including paddock and hay. If you are bringing a stallion, please tell us in the comments.</small>');
+en('#chevaux-aide').remove();
+en('#chevaux').removeAttr('aria-describedby');
+const englishOptions={courses_roybon:'Grocery or meal delivery from Roybon shops (free delivery)',courses_intermarche:'Grocery or meal delivery from Saint-Étienne-de-Saint-Geoirs or Saint-Siméon-de-Bressieux (€10 per delivery)',courses_superu:'Luggage transfer (€5 per trip plus €1.60 per kilometre)'};
+for(const [id,label] of Object.entries(englishOptions)){
+  en('label[for="option-'+id+'"]').text(label);
+  en('#option-'+id).attr({type:'checkbox',value:'1'}).removeAttr('min max inputmode');
+}
+for (const id of ['trec_weekend','trec_journee']) {
+  en('[data-choisir-activite="'+id+'"]').closest('.equestre-carte').remove();
+  en('select[data-activite-id] option[value="'+id+'"]').remove();
+}
+en('select[data-activite-id] option[value="bagages"]').remove();
+en('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
+en('#bloc-contact #consentement').siblings('span').text('I have checked my contact details.');
+en('#bloc-contact #consentement-aide').text('Your booking confirmation will be sent to this address after payment.');
+en('#envoyer').attr('hidden','').before('<section class="bloc" aria-label="Payment terms"><strong>Payment terms</strong><ul><li>More than 30 days before arrival: 25% deposit when you book. We email a link to pay the balance 30 days before arrival. There is no automatic charge.</li><li>30 days or less before arrival: full payment when you book.</li></ul></section>');
+const enSettings = JSON.parse(en('#reserver-donnees').text());
+Object.assign(enSettings, {siteKey:'demonstration-locale',sansDejeunerSurPlace:true,plafondsOptionsDemo:settings.plafondsOptionsDemo,activitesDemo:settings.activitesDemo,activitesSansDate:settings.activitesSansDate});
+Object.assign(enSettings.regles, settings.regles);
+Object.assign(enSettings.text.quote, {
+ dormNightUnits:{bed:'bed',beds:'beds',night:'night',nights:'nights'}, roomNightUnits:{one:'night',many:'nights'},
+ extraQuantityUnits:{serviettes:{one:'towel',many:'towels'},aliment_cheval:{one:'meal',many:'meals'}},
+ taxNightUnits:{adult:'adult',adults:'adults',night:'night',nights:'nights'},
+ horseNightUnits:{horse:'horse',horses:'horses',night:'night',nights:'nights'},
+ dogNightUnits:{dog:'dog',dogs:'dogs',night:'night',nights:'nights'},
+ taxPendingDetail:'To be confirmed once the dates and room or dormitory occupancy are known.',
+ taxMixedDetail:'Based on the price and number of guests in each room.',
+ deliveryPendingUnit:'per delivery', luggagePendingDetail:'€5 per trip plus €1.60 per kilometre, regardless of the number of bags.',
+ giteEstimate:true, balanceDue:'Balance due on',
+ groupLabels:{stay:'Stay',lodging:'Accommodation',meals:'Meals',options:'Extras',activities:'Activities',activityIds:Object.keys(activitesDemo)},
+ activityEstimateIds:Object.keys(activitesDemo)
+});
+Object.assign(enSettings.text.quote.lines,{courses_roybon:'Roybon grocery or meal delivery',courses_intermarche:'Grocery or meal delivery from nearby towns',bagages:'Luggage transfer',cheval:'Horse paddock, hay included',serviettes:'Towel hire',taxe_sejour:'Estimated visitor tax (under-18s exempt)',forfait_resident:'Guest package: riding arena and PTV course'});
+en('#reserver-donnees').text(JSON.stringify(enSettings).replaceAll('<','\\u003c'));
+en('html').attr('data-quote-preview','en');
+en('script[type="module"][src]').last().before('<script src="/demo.js"></script>');
+await mkdir(out + '/stripe-form-en', {recursive:true});
+await writeFile(out + '/stripe-form-en/index.html', en.html());
 for (const rel of ['equestre','hebergements','hebergements.css','favicon.svg']) await cp(base + '/' + rel, out + '/' + rel, { recursive: true, force: true });
 for (const name of await readdir(base + '/_astro')) {
   if (/\.(css|js|woff2?)$/.test(name)) await cp(base + '/_astro/' + name, out + '/_astro/' + name);

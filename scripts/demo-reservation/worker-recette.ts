@@ -109,8 +109,10 @@ export default {async fetch(req,env){
  // Pages Access protège les aperçus de branche, pas l’adresse publique principale.
  const hostGestion=env.REFUND_ADMIN_HOST;
  const gestion=/^[a-z0-9-]+\.chambalade-reservation-demo\.pages\.dev$/.test(hostGestion??'')&&u.hostname===hostGestion;
- const page=Object.hasOwn(assets,u.pathname)?assets[u.pathname]:null;
+ const anglais=u.pathname==='/recette-stripe/'&&u.searchParams.get('lang')==='en';
+ const page=anglais?'/stripe-form-en/':Object.hasOwn(assets,u.pathname)?assets[u.pathname]:null;
  if(!page&&!u.pathname.startsWith('/recette-stripe/api/'))return env.ASSETS.fetch(req);
+ if(anglais&&req.method==='GET'&&(u.hostname===HOST||u.hostname==='proposition-anglais.chambalade-reservation-demo.pages.dev'))return env.ASSETS.fetch(new Request(new URL(page,u.origin),{method:'GET'}));
  if((u.hostname!==HOST&&!gestion)||u.protocol!=='https:'||!env.DB_RECETTE||!/^(rk|sk)_test_[A-Za-z0-9]{12,200}$/.test(env.STRIPE_SANDBOX_KEY??''))return reply({message:'Bac à sable non configuré.'},503);
  if(gestion){
   if(!await membreGestion(req,env))return reply({message:'Accès de gestion requis.'},403);
