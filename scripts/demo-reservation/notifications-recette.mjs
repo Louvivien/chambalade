@@ -13,13 +13,16 @@ function contenu({ titre, paragraphes, lignes, action, lien, note = '' }) {
     action + ' : ' + lien, note, 'À bientôt à Chambalade,\nL’équipe Chambalade',
   ].filter(Boolean).join('\n\n');
   const paragraphe = x => '<p style="margin:0 0 16px">' + echapper(x) + '</p>';
-  const html = '<div lang="fr" style="font:16px/1.6 Arial,sans-serif;color:#243829;max-width:560px;margin:0 auto;padding:24px">'
-    + '<h1 style="font-size:25px;line-height:1.2;margin:0 0 20px">' + echapper(titre) + '</h1>'
+  const html = '<table role="presentation" lang="fr" width="100%" cellspacing="0" cellpadding="0" style="background:#f4ede1"><tr><td align="center" style="padding:16px 8px">'
+    + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border:1px solid #e8dfd0;border-radius:12px">'
+    + '<tr><td style="padding:20px 24px;background:#394c34;border-radius:11px 11px 0 0;color:#ffffff;font:26px/1.2 Georgia,serif">Chambalade</td></tr>'
+    + '<tr><td style="font:16px/1.6 Arial,sans-serif;color:#243829;padding:24px 20px">'
+    + '<h1 style="font:normal 27px/1.2 Georgia,serif;margin:0 0 18px">' + echapper(titre) + '</h1>'
     + paragraphe('Bonjour,') + paragraphes.map(paragraphe).join('')
     + '<table role="presentation" style="width:100%;margin:0 0 22px;background:#f7f3eb;padding:10px;border-radius:6px">'
     + lignes.map(([nom, valeur]) => '<tr><td style="padding:5px 8px;vertical-align:top">' + echapper(nom) + '</td><td style="padding:5px 8px;text-align:right"><strong>' + echapper(valeur) + '</strong></td></tr>').join('')
-    + '</table><p style="margin:0 0 20px"><a href="' + echapper(lien) + '" style="display:inline-block;background:#394c34;color:#fff;text-decoration:none;padding:11px 18px;border-radius:6px;font-weight:bold">' + echapper(action) + '</a></p>'
-    + (note ? paragraphe(note) : '') + '<p style="margin:0">À bientôt à Chambalade,<br>L’équipe Chambalade</p></div>';
+    + '</table><p style="margin:0 0 20px"><a href="' + echapper(lien) + '" style="display:inline-block;background:#394c34;color:#fff;text-decoration:none;padding:13px 20px;border-radius:6px;font-weight:bold">' + echapper(action) + '</a></p>'
+    + (note ? paragraphe(note) : '') + '<p style="margin:0">À bientôt à Chambalade,<br>L’équipe Chambalade</p></td></tr></table></td></tr></table>';
   return { texte, html, action, lien };
 }
 
