@@ -170,6 +170,7 @@ export default {async fetch(req,env){
     ...(alias!==undefined?{nomTest:prenom+' '+nom}:{}),
     ...(contactTest?{contactTest}:{}),
     ...(notificationPrivee?{notificationPrivee}:{}),
+    langue:donnees.langue==='en'?'en':'fr',
     adultes:p.data.adultes,enfants:p.data.enfants,chevaux:p.data.chevaux,
     chambres:p.data.chambres,lits:p.data.litsDortoir,
     lignes:devis.lignes.map(l=>({id:l.id,unite:l.unite,quantite:l.quantite,montant:l.total_cents,date:l.date,repas:l.repas?.map(r=>({date:r.date,personnes:r.personnes}))})),
@@ -321,6 +322,7 @@ export default {async fetch(req,env){
     'line_items[0][price_data][product_data][name]':solde?'Chambalade · Solde du séjour':d.versement===d.total?'Chambalade · Paiement du séjour':'Chambalade · Acompte du séjour','line_items[0][quantity]':'1',
     'branding_settings[display_name]':'Chambalade','branding_settings[background_color]':'#f7f2e9',
     'branding_settings[button_color]':'#394c34','branding_settings[border_style]':'rounded',
+    locale:JSON.parse(d.details_json??'null')?.langue==='en'?'en':'fr',
     success_url:u.origin+'/recette-stripe/api/retour?dossier='+id+(solde?'&type=solde':'')+'&session_id={CHECKOUT_SESSION_ID}',
     cancel_url:u.origin+'/recette-stripe/paiement/?dossier='+id+(solde?'&type=solde':'')+'&annule=1',
    });

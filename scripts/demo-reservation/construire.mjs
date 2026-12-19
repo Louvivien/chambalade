@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, writeFile, cp, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { load } from 'cheerio';
 import { build } from 'vite';
+import { notificationsRecette } from './notifications-recette.mjs';
 
 const out = '.audit/reservation-demo';
 const base = '.audit/reservation-base';
@@ -186,7 +187,7 @@ en('header.site-header, footer.site-footer, script[src^="https:"], link[rel="can
 en('title').text('Plan your stay | Chambalade');
 en('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
 en('.anti-robot').attr('hidden', '');
-en('#reserver-titre').before('<p><a href="/recette-stripe/" lang="fr" hreflang="fr">Version française</a></p><p class="aide">English preview. You can try the estimate below, but live availability and payment are not available here.</p>');
+en('#reserver-titre').before('<p><a href="/recette-stripe/" lang="fr" hreflang="fr">Version française</a></p><p class="aide">English preview. You can try the estimate below, but live availability and payment are not available here. <a href="/en/booking-review.html">Preview the payment and confirmation screens</a>.</p>');
 en('#reserver-titre').text('Plan your stay');
 en('#reserver-titre + div > p').first().text('Choose your dates, accommodation, meals and activities. Your estimate updates as you make changes.');
 en('.opening').text('Stays from 1 May 2027.');
@@ -231,6 +232,15 @@ Object.assign(enSettings.text.quote.lines,{courses_roybon:'Roybon grocery or mea
 en('#reserver-donnees').text(JSON.stringify(enSettings).replaceAll('<','\\u003c'));
 en('html').attr('data-quote-preview','en');
 en('script[type="module"][src]').last().before('<script src="/demo.js"></script>');
+await mkdir(out+'/en',{recursive:true});
+await cp(new URL('booking-review-en.html',here),out+'/en/booking-review.html');
+const fixture={id:'sample000',details_json:JSON.stringify({langue:'en',lits:1}),paye:894,versement:894,total:3577,arrivee:'2027-06-14',depart:'2027-06-15',echeance:'2027-05-15',payment_intent_id:'sample'};
+for(const message of notificationsRecette(fixture,'2027-05-15')){
+  const name=message.type==='solde'?'balance':'confirmation';
+  const display=load('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Booking email | Chambalade</title></head><body><p><a href="/en/booking-review.html">Back to booking screens</a></p><p>Sample email. No message is sent.</p>'+message.html+'</body></html>');
+  display('table a').attr('href','/en/booking-review.html');
+  await writeFile(out+'/en/email-'+name+'.html',display.html());
+}
 await mkdir(out + '/stripe-form-en', {recursive:true});
 await writeFile(out + '/stripe-form-en/index.html', en.html());
 for (const rel of ['equestre','hebergements','hebergements.css','favicon.svg']) await cp(base + '/' + rel, out + '/' + rel, { recursive: true, force: true });
