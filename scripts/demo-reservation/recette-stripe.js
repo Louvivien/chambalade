@@ -129,12 +129,12 @@ function coordonneesDeTest(d){
 }
 function notificationsDossier(messages) {
  const section=elt('section','','panel notifications-demo');
- section.append(elt('h2','E-mails de réservation'),elt('p','Aperçus de test. Les envois de recette sont réservés aux adresses de simulation.','note'));
+ section.append(elt('h2','E-mails de réservation'),elt('p','La confirmation peut être envoyée après paiement à une adresse autorisée. Le rappel automatique de solde n’est pas encore actif.','note'));
  if(!messages.length) section.append(elt('p','Les aperçus apparaissent après confirmation du paiement d’un séjour renseigné.','note'));
  for(const m of messages){
   const fiche=elt('details');
   const texte=elt('p',m.texte);texte.style.whiteSpace='pre-line';texte.style.overflowWrap='anywhere';
-  fiche.append(elt('summary',m.libelle+' · '+m.statut),...(m.envoi?[elt('p',m.envoi==='accepte'?'Un envoi de test a déjà été accepté par Resend.':m.envoi==='en_cours'?'Envoi en cours':'Envoi non confirmé','note')]:[]),elt('p','De : '+m.expediteur,'note'),...(m.repondreA?[elt('p','Répondre à : '+m.repondreA,'note')]:[]),elt('p','Objet : '+m.sujet),texte,a(m.lien,m.action));
+  fiche.append(elt('summary',m.libelle+' · '+m.statut),...(m.envoi?[elt('p',m.envoi==='accepte'?'Simulation : envoi accepté par Resend.':m.envoi==='en_cours'?'Envoi en cours':'Envoi non confirmé','note')]:[]),...(m.envoiBoite?[elt('p',m.envoiBoite==='accepte'?'Boîte réelle : envoi accepté par Resend.':m.envoiBoite==='en_cours'?'Boîte réelle : envoi en cours.':'Boîte réelle : envoi non confirmé.','note')]:[]),elt('p','De : '+m.expediteur,'note'),...(m.repondreA?[elt('p','Répondre à : '+m.repondreA,'note')]:[]),elt('p','Objet : '+m.sujet),texte,a(m.lien,m.action));
   section.append(fiche);
  }
  return section;

@@ -37,3 +37,14 @@ test('formulation finale, bouton HTML et version texte', () => {
 test('réponses dirigées vers le Gmail public de Chambalade',()=> {
  for (const message of notificationsRecette(d,'2027-04-30')) assert.equal(message.repondreA,'chambalade@gmail.com');
 });
+
+test('journal de vraie boîte séparé de la simulation, sans aucune coordonnée', () => {
+ const source={...d,details_json:JSON.stringify({lits:1,notificationPrivee:'secret',notificationBoite:{confirmation:{etat:'accepte',code:'id-resend-prive'}},notificationRecette:{confirmation:{etat:'non_confirme'}}})};
+ const [c,s]=notificationsRecette(source,'2027-05-01');
+ assert.equal(c.envoi,'non_confirme');
+ assert.equal(c.envoiBoite,'accepte');
+ assert.equal(s.envoiBoite,null);
+ assert.doesNotMatch(JSON.stringify([c,s]),/id-resend-prive|secret/);
+ assert.equal(new URL(s.lien).searchParams.get('type'),'solde');
+ assert.deepEqual(notificationsRecette({...source,details_json:'{"lits":1,"annule":1}'},'2027-05-01'),[]);
+});

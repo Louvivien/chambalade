@@ -32,7 +32,10 @@ export function notificationsRecette(d, aujourd) {
   let details;
   try { details = JSON.parse(d.details_json); } catch { return []; }
   if (!details || !(details.chambres?.length || details.lits > 0)) return [];
+  if (details.annule) return [];
   const journal = details.notificationRecette ?? {};
+  const journalBoite = details.notificationBoite ?? {};
+  const etatBoite = x => ['accepte','en_cours','non_confirme'].includes(x?.etat) ? x.etat : null;
   const solde = d.total - d.paye - (d.solde_paye ?? 0);
   const ref = d.id.slice(0, 8).toUpperCase();
   const dates = [ligne('Référence', ref), ligne('Arrivée', dateFr(d.arrivee)), ligne('Départ', dateFr(d.depart))];
@@ -41,6 +44,7 @@ export function notificationsRecette(d, aujourd) {
   const confirmation = {
     type: 'confirmation',
     envoi: journal.confirmation?.etat ?? null,
+    envoiBoite: etatBoite(journalBoite.confirmation),
     libelle: 'Confirmation de réservation',
     statut: 'Aperçu après paiement confirmé',
     expediteur,
@@ -63,6 +67,7 @@ export function notificationsRecette(d, aujourd) {
   return [confirmation, {
     type: 'solde',
     envoi: journal.solde?.etat ?? null,
+    envoiBoite: etatBoite(journalBoite.solde),
     libelle: 'Rappel du solde',
     statut: aujourd < d.echeance ? 'Prévu le ' + dateFr(d.echeance) + ' (J−30)' : 'Solde arrivé à échéance',
     expediteur,
