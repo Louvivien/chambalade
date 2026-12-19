@@ -217,6 +217,21 @@ function confirmation(d){
  const accueil=a(vitrine,'Retour à l’accueil');accueil.className='bouton-lien';
  liens.append(accueil,a(vitrine+'#contacts','Contacter Chambalade'));
  suite.append(liens);
+ if(d.confirmationARenvoyer){
+  const conteneur=elt('div','','confirmation-email');
+  const btn=elt('button','Recevoir la confirmation par e-mail');
+  btn.type='button';
+  const etat=elt('p','','note');etat.setAttribute('role','status');
+  btn.addEventListener('click',async()=>{
+   btn.disabled=true;
+   try {
+    await charger('confirmation-email?dossier='+encodeURIComponent(d.id),{method:'POST'});
+    etat.textContent='Confirmation envoyée.';
+    btn.hidden=true;
+   } catch(e) {etat.textContent=e.message;btn.disabled=false;}
+  });
+  conteneur.append(btn,etat);suite.append(conteneur);
+ }
  p.append(intro,grille,suite);
 }
 

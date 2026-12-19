@@ -82,7 +82,7 @@ async function verifierStockEnAttente(db,env,du,au){
    const courantEnvoi=async()=>db.prepare('SELECT json_extract(details_json, ?) AS notification FROM dossiers_recette WHERE id = ?').bind(chemin,id).first();
    const claim=async()=>db.prepare(
     "UPDATE dossiers_recette SET details_json=json_set(details_json, ?, json(?)) WHERE id=? AND paye>0 AND COALESCE(json_extract(details_json, '$.annule'),0)=0 AND (json_extract(details_json, ?) IS NULL OR (json_extract(details_json, ?)='non_confirme' AND json_extract(details_json, ?)>?))"
-    +(envoiReel? " AND json_extract(details_json,'$.notificationPrivee')=?"+(planifie?'':" AND NOT EXISTS (SELECT 1 FROM dossiers_recette recent WHERE recent.id<>dossiers_recette.id AND json_extract(recent.details_json,'$.notificationPrivee')=? AND json_extract(recent.details_json,?)>?)"):'')
+    +(envoiReel? " AND json_extract(details_json,'$.notificationPrivee')=?"+(planifie?'':" AND (SELECT COUNT(*) FROM dossiers_recette recent WHERE recent.id<>dossiers_recette.id AND json_extract(recent.details_json,'$.notificationPrivee')=? AND json_extract(recent.details_json,?)>?)<4"):'')
     +(type==='solde'?' AND total>paye+COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0) AND COALESCE((SELECT paye FROM soldes_recette WHERE id=dossiers_recette.id),0)=0':'')
    ).bind(chemin,JSON.stringify({etat:'en_cours',horodatage:new Date().toISOString()}),id,chemin,chemin+'.etat',chemin+'.horodatage',new Date(Date.now()-1800000).toISOString(),...(envoiReel?(planifie?[cleBoite]:[cleBoite,cleBoite,chemin+'.horodatage',new Date(Date.now()-1800000).toISOString()]):[])).run();
    const garde=await claim();
@@ -247,7 +247,21 @@ export default {async fetch(req,env){
 
   const id=u.searchParams.get('dossier')??'';
   const d=await trouver(id);if(!d)return reply({message:'Dossier de test introuvable.'},404);
-  if(req.method==='GET'&&route==='dossier')return reply({...courant(d),...champsDetail(d),notifications:notificationsRecette(d,jour(new Date()))});
+  if(req.method==='GET'&&route==='dossier'){
+   const notifications=notificationsRecette(d,jour(new Date()));
+   const c=notifications.find(m=>m.type==='confirmation');
+   const cfg=configurationRecette(env.RESEND_RECETTE_CONFIG);
+   const confirmationARenvoyer=Boolean(!gestion&&c&&(!c.envoiBoite||c.envoiBoite==='non_confirme')&&cfg&&await peutTesterDossier(req,env.STRIPE_SANDBOX_KEY,id)&&await retrouverBoiteRecette(env,cfg,d));
+   return reply({...courant(d),...champsDetail(d),notifications,confirmationARenvoyer});
+  }
+  if(req.method==='POST'&&route==='confirmation-email'){
+   if(!await peutTesterDossier(req,env.STRIPE_SANDBOX_KEY,id))return reply({message:'Ouvrez la confirmation dans le navigateur utilisé pour réserver.'},403);
+   const cfg=configurationRecette(env.RESEND_RECETTE_CONFIG);
+   const boite=await retrouverBoiteRecette(env,cfg,d);
+   const m=notificationsRecette(d,jour(new Date())).find(x=>x.type==='confirmation');
+   if(!cfg||!boite||!m)return reply({message:'L’e-mail n’est pas disponible pour cette réservation.'},409);
+   return envoyerNotificationRecette(db,{...cfg,destinatairePrive:boite},d,'confirmation',m,true);
+  }
 
 
   if(route==='remboursements'){
