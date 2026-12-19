@@ -4,8 +4,12 @@ const p=document.querySelector('#stripe-recette');
 const prefix='/recette-stripe/api/';
 const origineClient='https://chambalade-reservation-demo.pages.dev';
 const id=new URL(location.href).searchParams.get('dossier');
-const eur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n/100);
-const df=d=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+let anglais=false;
+const tr=(fr,en)=>anglais?en:fr;
+const chargerLangue=d=>{if(location.pathname.endsWith('/tableau/'))return;anglais=d.langue==='en';document.documentElement.lang=anglais?'en':'fr';if(anglais){const m=document.querySelector('.mast span');if(m)m.textContent='Equestrian guesthouse · Roybon';}};
+const suffixeLangue=()=>anglais?'&lang=en':'';
+const eur=n=>new Intl.NumberFormat(tr('fr-FR','en-GB'),{style:'currency',currency:'EUR'}).format(n/100);
+const df=d=>new Intl.DateTimeFormat(tr('fr-FR','en-GB'),{dateStyle:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
 function elt(tag,txt='',cls){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
 function a(to,txt){const el=elt('a',txt);el.href=to;return el}
 function dt(list,title,val){const row=elt('div');row.append(elt('dt',title),elt('dd',val));list.append(row)}
@@ -171,10 +175,10 @@ function detailsDossier(d){
 function recap(d,dashboard){
  const recap=elt('section','','panel recap'), infos=elt('dl');
  dt(infos,'Séjour',df(d.arrivee)+' → '+df(d.depart));
- dt(infos,'Total',eur(d.total)); dt(infos,dashboard?'Encaissé dans Stripe Sandbox':'À régler maintenant',eur(dashboard?d.paye:d.versement));
- dt(infos,'Solde restant',eur(dashboard?d.solde:d.total-d.versement));
+ dt(infos,'Total',eur(d.total)); dt(infos,dashboard?'Encaissé dans Stripe Sandbox':tr('À régler maintenant',"Due now"),eur(dashboard?d.paye:d.versement));
+ dt(infos,tr('Solde restant',"Balance remaining"),eur(dashboard?d.solde:d.total-d.versement));
  if(dashboard && id){dt(infos,'Statut du paiement',statutDossier(d));if(d.solde && d.versement<d.total && d.echeance)dt(infos,'Date du solde',df(d.echeance));}
- recap.append(elt('h2',dashboard?nomDossier(d):'Dossier '+d.id.slice(0,8).toUpperCase()));
+ recap.append(elt('h2',dashboard?nomDossier(d):tr('Dossier ','Booking ')+d.id.slice(0,8).toUpperCase()));
  if(dashboard)recap.append(elt('p',(nomPublic(d)?'Nom saisi pour le test':'Nom fictif attribué')+' · Réf. '+d.id.slice(0,8).toUpperCase(),'note dossier-reference'));
  recap.append(infos);
  return recap;
@@ -183,50 +187,50 @@ function recap(d,dashboard){
 const vitrine='https://vitrine-balades-et-sejours.chambalade-vitrine.pages.dev/';
 function confirmation(d){
  if(!d.paye){
-  p.append(elt('h1','Paiement non confirmé'),
-    elt('p','Nous n’avons pas reçu de confirmation de Stripe pour ce dossier. Aucun paiement n’est indiqué comme encaissé.','lead'),
-    a('/recette-stripe/paiement/?dossier='+d.id,'Revenir au paiement'));
+  p.append(elt('h1',tr('Paiement non confirmé',"Payment not confirmed")),
+    elt('p',tr('Nous n’avons pas reçu de confirmation de Stripe pour ce dossier. Aucun paiement n’est indiqué comme encaissé.',"We have not received confirmation from Stripe for this booking. No payment is recorded."),'lead'),
+    a('/recette-stripe/paiement/?dossier='+d.id,tr('Revenir au paiement',"Back to payment")));
   return;
  }
- document.title='Séjour confirmé · Chambalade';
+ document.title=tr('Séjour confirmé · Chambalade',"Stay confirmed | Chambalade");
  p.classList.add('confirmation');
  const intro=elt('section','','confirmation-intro');
  const pastille=elt('span','✓','confirmation-coche');pastille.setAttribute('aria-hidden','true');
- intro.append(pastille,elt('p','Paiement reçu','sur-titre'),elt('h1','Votre séjour est confirmé'),
-  elt('p','Merci d’avoir choisi Chambalade. Voici le récapitulatif de votre réservation.','lead'),
-  elt('p','Référence · '+d.id.slice(0,8).toUpperCase(),'reference'));
+ intro.append(pastille,elt('p',tr('Paiement reçu',"Payment received"),'sur-titre'),elt('h1',tr('Votre séjour est confirmé',"Your stay is confirmed")),
+  elt('p',tr('Merci d’avoir choisi Chambalade. Voici le récapitulatif de votre réservation.',"Thank you for choosing Chambalade. Here are the details of your booking."),'lead'),
+  elt('p',tr('Référence · ',"Reference · ")+d.id.slice(0,8).toUpperCase(),'reference'));
  const grille=elt('div','','layout');
  const dates=elt('section','','panel');
  const nuits=Math.round((Date.parse(d.depart)-Date.parse(d.arrivee))/86400000);
  const calendrier=elt('dl');
- dt(calendrier,'Arrivée',df(d.arrivee));
- dt(calendrier,'Départ',df(d.depart));
- dt(calendrier,'Durée',nuits+' '+(nuits===1?'nuit':'nuits'));
- dates.append(elt('h2','Votre séjour'),calendrier);
+ dt(calendrier,tr('Arrivée',"Check-in"),df(d.arrivee));
+ dt(calendrier,tr('Départ',"Check-out"),df(d.depart));
+ dt(calendrier,tr('Durée',"Length of stay"),nuits+' '+(nuits===1?tr('nuit',"night"):tr('nuits',"nights")));
+ dates.append(elt('h2',tr('Votre séjour',"Your stay")),calendrier);
  const paiement=elt('section','','panel recap'), lignes=elt('dl');
- dt(lignes,'Total du séjour',eur(d.total));dt(lignes,d.solde?'Acompte payé':'Montant payé',eur(d.paye));
- dt(lignes,d.solde?'Solde à régler':'Reste à payer',eur(d.solde));
- paiement.append(elt('h2','Votre paiement'),lignes);
- if(d.solde&&d.echeance) paiement.append(elt('p','Solde prévu le '+df(d.echeance)+'. Le solde se règle en ligne, sans prélèvement automatique.','note'));
- if(!d.solde) paiement.append(elt('p','Tout est réglé. Aucun autre paiement à prévoir.','note'));
+ dt(lignes,tr('Total du séjour',"Total for your stay"),eur(d.total));dt(lignes,d.solde?tr('Acompte payé',"Deposit paid"):tr('Montant payé',"Amount paid"),eur(d.paye));
+ dt(lignes,d.solde?tr('Solde à régler',"Balance due"):tr('Reste à payer',"Amount outstanding"),eur(d.solde));
+ paiement.append(elt('h2',tr('Votre paiement',"Your payment")),lignes);
+ if(d.solde&&d.echeance) paiement.append(elt('p',tr('Solde prévu le ',"Balance due on ")+df(d.echeance)+tr('. Le solde se règle en ligne, sans prélèvement automatique.',". Pay online using the link in your email. Nothing will be charged automatically."),'note'));
+ if(!d.solde) paiement.append(elt('p',tr('Tout est réglé. Aucun autre paiement à prévoir.',"You have paid in full. There is nothing else to pay."),'note'));
  grille.append(dates,paiement);
  const suite=elt('section','','confirmation-suite');
- suite.append(elt('h2','Une question avant votre séjour ?'),
-  elt('p','Gardez votre référence pour tout échange avec Chambalade.'));
+ suite.append(elt('h2',tr('Une question avant votre séjour ?',"Questions before your stay?")),
+  elt('p',tr('Gardez votre référence pour tout échange avec Chambalade.',"Keep your booking reference handy when you contact us.")));
  const liens=elt('div','','confirmation-liens');
- const accueil=a(vitrine,'Retour à l’accueil');accueil.className='bouton-lien';
- liens.append(accueil,a(vitrine+'#contacts','Contacter Chambalade'));
+ const accueil=a(vitrine,tr('Retour à l’accueil',"Back to the homepage"));accueil.className='bouton-lien';
+ liens.append(accueil,a(vitrine+'#contacts',tr('Contacter Chambalade',"Contact Chambalade")));
  suite.append(liens);
  if(d.confirmationARenvoyer){
   const conteneur=elt('div','','confirmation-email');
-  const btn=elt('button','Recevoir la confirmation par e-mail');
+  const btn=elt('button',tr('Recevoir la confirmation par e-mail',"Email me the booking confirmation"));
   btn.type='button';
   const etat=elt('p','','note');etat.setAttribute('role','status');
   btn.addEventListener('click',async()=>{
    btn.disabled=true;
    try {
     await charger('confirmation-email?dossier='+encodeURIComponent(d.id),{method:'POST'});
-    etat.textContent='Confirmation envoyée.';
+    etat.textContent=tr('Confirmation envoyée.',"Confirmation sent.");
     btn.hidden=true;
    } catch(e) {etat.textContent=e.message;btn.disabled=false;}
   });
@@ -321,7 +325,7 @@ async function afficherPlanning(vue,du){
 
 async function afficher(){
  if(location.pathname.endsWith('/confirmation/')){
-  confirmation(await charger('dossier?dossier='+encodeURIComponent(id)));
+  const d=await charger('dossier?dossier='+encodeURIComponent(id));chargerLangue(d);confirmation(d);
   return;
  }
 
@@ -375,15 +379,17 @@ async function afficher(){
   }
  } else {
   const d=await charger('dossier?dossier='+encodeURIComponent(id));
+  chargerLangue(d);
+  document.title=tr('Chambalade · Paiement','Payment | Chambalade');
   const solde=new URL(location.href).searchParams.get('type')==='solde';
   if(solde&&!d.initialPaye){location.replace(urlPaiement(d,false));return;}
-  if(solde?d.solde===0:d.initialPaye>0){location.replace('/recette-stripe/confirmation/?dossier='+d.id);return;}
-  p.append(elt('h1',solde?'Régler votre solde':d.versement===d.total?'Régler votre séjour':'Régler votre acompte'));
-  if(new URL(location.href).searchParams.has('annule'))p.append(elt('p','Le paiement a été interrompu. Vous pouvez réessayer depuis cette page.','lead'));
-  const grille=elt('div','','layout'), actions=elt('section','','panel pay'), btn=elt('button','Payer '+eur(solde?d.solde:d.versement));
-  actions.append(elt('h2','Paiement sécurisé'));
+  if(solde?d.solde===0:d.initialPaye>0){location.replace('/recette-stripe/confirmation/?dossier='+d.id+suffixeLangue());return;}
+  p.append(elt('h1',solde?tr('Régler votre solde',"Pay your balance"):d.versement===d.total?tr('Régler votre séjour',"Pay for your stay"):tr('Régler votre acompte',"Pay your deposit")));
+  if(new URL(location.href).searchParams.has('annule'))p.append(elt('p',tr('Le paiement a été interrompu. Vous pouvez réessayer depuis cette page.',"Payment was interrupted. You can try again from this page."),'lead'));
+  const grille=elt('div','','layout'), actions=elt('section','','panel pay'), btn=elt('button',tr('Payer ',"Pay ")+eur(solde?d.solde:d.versement));
+  actions.append(elt('h2',tr('Paiement sécurisé',"Secure payment")));
   if(solde?d.solde>0:!d.initialPaye){
-   actions.append(elt('p','Le formulaire Stripe propose la carte bancaire, et Apple Pay ou Google Pay sur les appareils compatibles.'),btn);
+   actions.append(elt('p',tr('Le formulaire Stripe propose la carte bancaire, et Apple Pay ou Google Pay sur les appareils compatibles.',"Pay by card, or use Apple Pay or Google Pay on compatible devices.")),btn);
    btn.addEventListener('click',async()=>{btn.disabled=true;try{
     const r=await charger('demarrer?dossier='+encodeURIComponent(id)+(solde?'&type=solde':''),{method:'POST'});
     location.assign(r.checkout);
@@ -392,17 +398,17 @@ async function afficher(){
   const rappel=elt('section','','panel regles-paiement');
   const regles=elt('ul');
   regles.append(
-    elt('li','Plus de 30 jours avant l’arrivée : acompte de 25 %. Un lien est envoyé 30 jours avant l’arrivée pour régler le solde, sans prélèvement automatique.'),
-    elt('li','30 jours ou moins avant l’arrivée : paiement intégral à la réservation.'));
-  rappel.append(elt('h2','Règles de paiement'),regles);
+    elt('li',tr('Plus de 30 jours avant l’arrivée : acompte de 25 %. Un lien est envoyé 30 jours avant l’arrivée pour régler le solde, sans prélèvement automatique.',"More than 30 days before arrival: pay a 25% deposit now. We email a link to pay the balance 30 days before arrival. Nothing is charged automatically.")),
+    elt('li',tr('30 jours ou moins avant l’arrivée : paiement intégral à la réservation.',"30 days or less before arrival: pay in full when booking.")));
+  rappel.append(elt('h2',tr('Règles de paiement',"Payment terms")),regles);
   if(solde){
    const rec=elt('section','','panel recap'), infos=elt('dl');
-   dt(infos,'Total du séjour',eur(d.total));dt(infos,'Déjà réglé',eur(d.paye));dt(infos,'Solde à régler',eur(d.solde));dt(infos,'Échéance',df(d.echeance));
-   rec.append(elt('h2','Votre paiement'),infos);grille.append(actions,rec);
+   dt(infos,tr('Total du séjour',"Total for your stay"),eur(d.total));dt(infos,tr('Déjà réglé',"Already paid"),eur(d.paye));dt(infos,tr('Solde à régler',"Balance due"),eur(d.solde));dt(infos,tr('Échéance',"Due date"),df(d.echeance));
+   rec.append(elt('h2',tr('Votre paiement',"Your payment")),infos);grille.append(actions,rec);
   }else grille.append(actions,recap(d,false));
   p.append(grille,rappel);
  }
- p.append(a(origineClient+'/recette-stripe/','Revenir à la réservation'));
+ p.append(a(origineClient+tr('/recette-stripe/','/recette-stripe/?lang=en'),tr('Revenir à la réservation',"Back to booking")));
 }
 afficher().catch(e=>p.append(elt('p',e.message)));
 

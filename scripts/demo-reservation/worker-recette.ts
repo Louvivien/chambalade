@@ -32,7 +32,7 @@ const champsDetail=d=>{
  const {contactTest,notificationRecette,notificationPrivee,notificationBoite,...sejour}=details;
  return {details:sejour,contactTest:contactTest??null};
 };
-const courant=(d)=>({id:d.id,nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
+const courant=(d)=>({id:d.id,langue:JSON.parse(d.details_json??'null')?.langue==='en'?'en':'fr',nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
 const selectDossiers='SELECT d.*, COALESCE(s.paye,0) AS solde_paye, s.payment_intent_id AS solde_payment_intent_id, s.session_id AS solde_session_id, s.cree AS solde_cree FROM dossiers_recette d LEFT JOIN soldes_recette s ON s.id = d.id';
 export function verifierSession(s,d){
  return s?.object==='checkout.session'&&s.livemode===false&&s.mode==='payment'&&
@@ -324,7 +324,7 @@ export default {async fetch(req,env){
     'branding_settings[button_color]':'#394c34','branding_settings[border_style]':'rounded',
     locale:JSON.parse(d.details_json??'null')?.langue==='en'?'en':'fr',
     success_url:u.origin+'/recette-stripe/api/retour?dossier='+id+(solde?'&type=solde':'')+'&session_id={CHECKOUT_SESSION_ID}',
-    cancel_url:u.origin+'/recette-stripe/paiement/?dossier='+id+(solde?'&type=solde':'')+'&annule=1',
+    cancel_url:u.origin+'/recette-stripe/paiement/?dossier='+id+(solde?'&type=solde':'')+(courant(d).langue==='en'?'&lang=en':'')+'&annule=1',
    });
    // L’ancienne clé reste utilisée pour le premier paiement ; le solde en a une distincte.
    const cle=solde?'chambalade-recette-solde-'+id:'chambalade-recette-'+id;
@@ -357,7 +357,7 @@ export default {async fetch(req,env){
      } catch {/* La confirmation de paiement reste disponible même si l’e-mail échoue. */}
     }
    }
-   return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/confirmation/?dossier='+id}});
+   return new Response(null,{status:303,headers:{...headers,location:'/recette-stripe/confirmation/?dossier='+id+(courant(d).langue==='en'?'&lang=en':'')}});
   }
   return reply({message:'Page introuvable.'},404);
  }catch{return reply({message:'Le bac à sable n’a pas confirmé cette action.'},422);}
