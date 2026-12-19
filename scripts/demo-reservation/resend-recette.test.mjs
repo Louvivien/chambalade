@@ -31,7 +31,8 @@ test('un vrai envoi utilise uniquement la boîte configurée et une clé sépar�
   const body=JSON.parse(opts.body);
   assert.deepEqual(body.to,['test@exemple.fr']);
   assert.deepEqual(body.reply_to,['chambalade@gmail.com']);
-  assert.match(body.subject,/^\[TEST\] /);
+  assert.equal(body.subject,'Confirmation');
+  assert.equal(body.text,'Texte');
   assert.equal(opts.headers['idempotency-key'],'chambalade-recette-boite/'+id+'/confirmation');
   return Response.json({id});
  },true);

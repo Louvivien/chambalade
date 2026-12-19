@@ -43,9 +43,9 @@ export async function transmettreRecette(config, dossier, message, transport = (
       from: 'Chambalade <bonjour@reservations.chambalade.fr>',
       to: [destinataire],
       reply_to: [adresseReponse],
-      subject: '[TEST] ' + message.sujet,
-      text: 'Démonstration : aucun paiement réel.\n\n' + message.texte,
-      ...(message.html ? { html: '<p>Démonstration : aucun paiement réel.</p>' + message.html } : {}),
+      subject: (envoiReel ? '' : '[TEST] ') + message.sujet,
+      text: (envoiReel ? '' : 'Démonstration : aucun paiement réel.\n\n') + message.texte,
+      ...(message.html ? { html: (envoiReel ? '' : '<p>Démonstration : aucun paiement réel.</p>') + message.html } : {}),
     }),
   });
   const result = await r.json().catch(() => null);
