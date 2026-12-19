@@ -187,7 +187,7 @@ en('header.site-header, footer.site-footer, script[src^="https:"], link[rel="can
 en('title').text('Plan your stay | Chambalade');
 en('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
 en('.anti-robot').attr('hidden', '');
-en('#reserver-titre').before('<p><a href="/recette-stripe/" lang="fr" hreflang="fr">Version française</a></p><p class="aide">English preview. You can try the estimate below, but live availability and payment are not available here. <a href="/en/booking-review.html">Preview the payment and confirmation screens</a>.</p>');
+en('#reserver-titre').before('<p><a href="https://chambalade-reservation-demo.pages.dev/recette-stripe/" lang="fr" hreflang="fr">Version française</a></p><p class="aide">English preview. You can try the estimate below, but live availability and payment are not available here. <a href="/en/booking-review.html">Preview the payment and confirmation screens</a>.</p>');
 en('#reserver-titre').text('Plan your stay');
 en('#reserver-titre + div > p').first().text('Choose your dates, accommodation, meals and activities. Your estimate updates as you make changes.');
 en('.opening').text('Stays from 1 May 2027.');
