@@ -26,18 +26,17 @@ export function estimerRemboursementRecette(d, annulation, reloue) {
  if (reloue && j <= 30) return { montant: d.paye };
  const pourcentage = j > 30 ? 100 : j >= 15 ? 50 : 0;
  if (!pourcentage) return { montant: 0 };
- // À J30 ou moins à la réservation, il n’existe pas de versement d’acompte distinct.
- if (d.versement === d.total) return { montant: null };
- return { montant: Math.min(d.initialPaye, Math.floor((d.versement*pourcentage + 50)/100)) };
+ const base = j <= 30 ? d.paye : Math.min(d.initialPaye, d.versement);
+ return { montant: Math.floor((base*pourcentage + 50)/100) };
 }
 
 export const reglesRecette = {
  fr: {
   paiement: ['Plus de 30 jours avant l’arrivée : acompte de 50 % à la réservation. 30 jours avant l’arrivée, nous vous envoyons un lien pour confirmer la réservation et régler les 50 % restants, sans prélèvement automatique.', '30 jours ou moins avant l’arrivée : la totalité du séjour doit être réglée à la réservation.'],
-  annulation: ['Plus de 30 jours avant l’arrivée : 100 % de l’acompte est remboursé.', 'De 15 à 30 jours avant l’arrivée : 50 % de l’acompte est remboursé.', 'Moins de 15 jours avant l’arrivée : aucun remboursement.', 'À 30 jours ou moins, si nous parvenons à relouer votre hébergement pour les dates réservées, nous vous remboursons l’intégralité du paiement.'],
+  annulation: ['Plus de 30 jours avant l’arrivée : 100 % de l’acompte est remboursé.', 'De 15 à 30 jours avant l’arrivée : nous remboursons 50 % du montant versé : 50 % du prix du séjour s’il a été payé en totalité, ou 50 % de l’acompte si seul l’acompte a été versé.', 'Moins de 15 jours avant l’arrivée : aucun remboursement.', 'À 30 jours ou moins, si nous parvenons à relouer votre hébergement pour les dates réservées, nous vous remboursons l’intégralité du paiement.'],
  },
  en: {
   paiement: ['More than 30 days before arrival: 50% deposit when you book. We email a link to confirm your booking and pay the remaining 50% 30 days before arrival. There is no automatic charge.', '30 days or less before arrival: pay for the entire stay when you book.'],
-  annulation: ['More than 30 days before arrival: 100% of the deposit is refunded.', '15 to 30 days before arrival: 50% of the deposit is refunded.', 'Less than 15 days before arrival: no refund.', 'If we rebook the accommodation for your reserved dates, we refund your full payment when you cancel 30 days or less before arrival.'],
+  annulation: ['More than 30 days before arrival: 100% of the deposit is refunded.', '15 to 30 days before arrival: we refund 50% of the amount paid: 50% of the stay price if paid in full, or 50% of the deposit if only the deposit was paid.', 'Less than 15 days before arrival: no refund.', 'If we rebook the accommodation for your reserved dates, we refund your full payment when you cancel 30 days or less before arrival.'],
  },
 };
