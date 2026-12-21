@@ -24,7 +24,8 @@ test('annulation : seuils J−31, J−30, J−15 et J−14', () => {
  assert.deepEqual(estimerRemboursementRecette({...d,paye:20000},'2027-04-17',true), { montant:20000 });
  assert.deepEqual(estimerRemboursementRecette(d,'2027-04-17',true), { montant:10000 });
  const payeEnUneFois={...d,versement:20000,initialPaye:20000,paye:20000};
- assert.deepEqual(estimerRemboursementRecette(payeEnUneFois,'2027-04-01',false), { montant:null });
+ assert.deepEqual(estimerRemboursementRecette(payeEnUneFois,'2027-04-01',false), { montant:10000 });
+ assert.deepEqual(estimerRemboursementRecette({...d,paye:20000},'2027-04-16',false), { montant:10000 });
  assert.deepEqual(estimerRemboursementRecette(payeEnUneFois,'2027-04-17',true), { montant:20000 });
  assert.equal(estimerRemboursementRecette({...d,versionPolitique:undefined},'2027-04-17',true),null);
 });
