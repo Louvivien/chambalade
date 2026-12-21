@@ -53,6 +53,7 @@ settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
 settings.text.quote.balanceDue = 'Solde de 50 %{amount} : un lien de paiement vous sera envoyé par e-mail le {date} (30 jours avant votre arrivée).';
 settings.text.quote.deposit = 'À régler à la réservation';
+settings.text.quote.provisional = '';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
 $('title').text('Réservation · Chambalade');
@@ -260,6 +261,7 @@ en('#bloc-contact #consentement-aide').text('Your booking confirmation will be s
 en('#envoyer').text('Continue to payment').attr('hidden','').before(htmlRegles('en','Payment terms','paiement'),htmlRegles('en','Cancellation terms','annulation'));
 const enSettings = JSON.parse(en('#reserver-donnees').text());
 enSettings.text.quote.deposit = 'Due at booking';
+enSettings.text.quote.provisional = '';
 Object.assign(enSettings, {siteKey:'demonstration-locale',sansDejeunerSurPlace:true,plafondsOptionsDemo:settings.plafondsOptionsDemo,activitesDemo:settings.activitesDemo,activitesSansDate:settings.activitesSansDate});
 Object.assign(enSettings.regles, settings.regles);
 Object.assign(enSettings.text.quote, {
