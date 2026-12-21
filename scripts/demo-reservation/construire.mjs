@@ -96,7 +96,7 @@ if (!tarifChien?.includes('€')) throw Error('Tarif chiens introuvable');
 libelleChien.text('Chiens');
 noteChien.text(tarifChien.replace(/\s*\/\s*chien\s*\/\s*nuit/i, ' par chien et par nuit') + '. Deux chiens maximum par chambre, aucun chien en dortoir. Attention, des poules sont en liberté sur le site et nous avons des chiens.');
 grilleVoyageurs.append(champChien);
-const autresOptions = $('<fieldset class="demo-autres-options" aria-describedby="demo-autres-options-aide"><legend>Autres options</legend><p class="aide" id="demo-autres-options-aide">Sélectionnez les options demandées et précisez votre demande en commentaire.</p></fieldset>');
+const autresOptions = $('<fieldset class="demo-autres-options" aria-describedby="demo-autres-options-aide"><legend><strong>Autres options</strong></legend><p class="aide" id="demo-autres-options-aide">Sélectionnez les options demandées et précisez votre demande en commentaire.</p></fieldset>');
 const demandesOptions = {
   courses_roybon: 'Livraison de courses ou de repas depuis les commerces de Roybon (gratuit)',
   courses_intermarche: 'Livraison de courses ou de repas depuis les commerces de Saint-Étienne-de-Saint-Geoirs et Saint-Siméon-de-Bressieux (10 € par livraison)',
