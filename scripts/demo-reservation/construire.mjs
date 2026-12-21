@@ -223,7 +223,8 @@ await writeFile(out + '/stripe-form-source/index.html', $.html());
 // L’aperçu autonome ne dépend ni de Stripe ni du stock de la recette.
 $('html').attr('data-quote-preview','fr');
 $('.hero > div').append('<p class="aide">Aperçu interactif : dates fictives et estimation uniquement, sans envoi ni paiement.</p>');
-$('#bloc-contact, #envoyer').attr('hidden','');
+$('#bloc-contact').attr('disabled','');
+$('#envoyer').attr('hidden','');
 await mkdir(out + '/essai-reservation', {recursive:true});
 await writeFile(out + '/essai-reservation/index.html', $.html());
 
