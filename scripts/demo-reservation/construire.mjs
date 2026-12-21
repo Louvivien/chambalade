@@ -212,6 +212,13 @@ app.before('<script src="/demo.js"></script><script defer src="/choix-parcours.j
 await mkdir(out + '/_astro', { recursive: true });
 await mkdir(out + '/stripe-form-source', {recursive:true});
 await writeFile(out + '/stripe-form-source/index.html', $.html());
+// L’aperçu autonome ne dépend ni de Stripe ni du stock de la recette.
+$('html').attr('data-quote-preview','fr');
+$('#reserver-titre + div').append('<p class="aide">Aperçu interactif : dates fictives et estimation uniquement, sans envoi ni paiement.</p>');
+$('#bloc-contact, #envoyer, [aria-label="Règles de paiement"]').attr('hidden','');
+await mkdir(out + '/essai-reservation', {recursive:true});
+await writeFile(out + '/essai-reservation/index.html', $.html());
+
 const en = load(await readFile(base + '/en/reserver/index.html', 'utf8'));
 if (en('#formulaire').length !== 1 || en('#reserver-donnees').length !== 1) throw Error('English booking source missing');
 en('header.site-header, footer.site-footer, script[src^="https:"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], meta[name="robots"], meta[name^="twitter:"]').remove();
