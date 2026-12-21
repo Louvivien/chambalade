@@ -32,8 +32,8 @@ export function estimerRemboursementRecette(d, annulation, reloue) {
 
 export const reglesRecette = {
  fr: {
-  paiement: ['Plus de 30 jours avant l’arrivée : acompte de 50 % à la réservation. 30 jours avant l’arrivée, nous vous envoyons un lien pour confirmer la réservation et régler les 50 % restants, sans prélèvement automatique.', '30 jours ou moins avant l’arrivée : la totalité du séjour doit être réglée à la réservation.'],
-  annulation: ['Plus de 30 jours avant l’arrivée : 100 % de l’acompte est remboursé.', 'De 15 à 30 jours avant l’arrivée : nous remboursons 50 % du montant versé : 50 % du prix du séjour s’il a été payé en totalité, ou 50 % de l’acompte si seul l’acompte a été versé.', 'Moins de 15 jours avant l’arrivée : aucun remboursement.', 'À 30 jours ou moins, si nous parvenons à relouer votre hébergement pour les dates réservées, nous vous remboursons l’intégralité du paiement.'],
+  paiement: ['Plus de 30 jours avant l’arrivée : acompte de 50 % à la réservation. 30 jours avant l’arrivée, nous vous envoyons un lien pour confirmer la réservation et régler les 50 % restants.', '30 jours ou moins : la totalité du séjour doit être réglée à la réservation.'],
+  annulation: ['Plus de 30 jours avant l’arrivée : 100 % de l’acompte est remboursé.', 'De 15 à 30 jours avant l’arrivée : Nous vous remboursons 50 % du montant versé.*', 'Moins de 15 jours avant l’arrivée : aucun remboursement.*', '* Sauf si on arrive à relouer, auquel cas on vous rembourse intégralement.'],
  },
  en: {
   paiement: ['More than 30 days before arrival: 50% deposit when you book. We email a link to confirm your booking and pay the remaining 50% 30 days before arrival. There is no automatic charge.', '30 days or less before arrival: pay for the entire stay when you book.'],
