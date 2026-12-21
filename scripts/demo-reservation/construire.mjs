@@ -185,14 +185,14 @@ for (const [mode, nom] of [['gite', 'Gîte'], ['activites', 'Activités'], ['les
     $('<span>').text(nom)));
 }
 const journee = $('<form id="demo-activites-seules" class="bloc" hidden><h2>Choisir une activité</h2><p class="aide">Indiquez votre date et le nombre de participants. Cette démo ne transmet aucune réservation.</p><div class="extra-grid"><label class="champ">Activité<select required><option value="">Choisir une activité</option></select></label><label class="champ">Date souhaitée<input type="date" required></label><label class="champ">Participants<input type="number" min="1" max="30" value="1" required></label></div><button type="submit" class="button">Voir le récapitulatif</button><output hidden></output></form>');
-$('#modele-activite option').each((_, node) => {
-  const option = $(node);
-  const id = option.val();
+$('#equestre-cartes [data-choisir-activite]').each((_, node) => {
+  const bouton = $(node);
+  const id = bouton.attr('data-choisir-activite');
   if (id === 'forfait_resident') return;
   const fiche = activitesDemo[id] ?? catalogue[id];
-  const nom = fiche?.label ?? fiche?.fr ?? option.text().trim();
+  const nom = fiche?.label ?? fiche?.fr ?? bouton.closest('li').find('h3').text().trim();
   const estimation = !fiche?.unit || fiche.unit === 'person' ? fiche?.cents : null;
-  const tarif = $('#equestre-cartes [data-choisir-activite="' + id + '"]').prev('p').text().trim();
+  const tarif = bouton.prev('p').text().trim();
   // Seuls les tarifs explicitement par participant sont multipliés.
   journee.find('select').append($('<option>').attr({value:id,'data-nom':nom,'data-max':fiche?.max ?? 30,'data-tarif':tarif,
     ...(Number.isInteger(estimation) ? {'data-cents':estimation} : {})}).text(nom));
