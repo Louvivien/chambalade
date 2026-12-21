@@ -111,6 +111,7 @@ zoneActivites.addEventListener('click', ev => {
 /** Affiche les dates choisies. */
 function afficherDates() {
   champ('date-arrivee').textContent = etat.arrivee ? dateComplete(etat.arrivee) : text.dates.none;
+  champ('date-arrivee').dataset.iso = etat.arrivee ?? '';
   champ('date-depart').textContent = etat.depart ? dateComplete(etat.depart) : text.dates.none;
   const n = etat.arrivee && etat.depart ? nuits(etat.arrivee, etat.depart).length : 0;
   champ('nombre-nuits').textContent = n > 0 ? libelleNuits(n, text.dates.nightsOne, text.dates.nightsMany) : '';
