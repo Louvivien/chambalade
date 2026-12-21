@@ -1,3 +1,4 @@
+import { appliquerEcheancierRecette } from './politique-recette.mjs';
 import { conflitsStock } from './stock-recette.mjs';
 import tarifsDemo from './tarifs-demo.json';
 import donnees from '../../src/generated/reservation.json';
@@ -110,6 +111,7 @@ window.fetch = async (entree, init) => {
     options: { ...autresOptions, courses_roybon, courses_intermarche },
     activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
   }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_roybon', 'courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo, taxeSejourDemo });
+  appliquerEcheancierRecette(devis, sejour.arrivee);
   if (avecBagages) {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;

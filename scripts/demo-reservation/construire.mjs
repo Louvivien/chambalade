@@ -1,3 +1,4 @@
+import { reglesRecette } from './politique-recette.mjs';
 import { mkdir, readFile, readdir, writeFile, cp, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { load } from 'cheerio';
@@ -53,6 +54,7 @@ settings.text.quote.lines.pique_nique = 'Pique-nique';
 settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
 settings.text.quote.balanceDue = 'Solde à régler le';
+settings.text.quote.deposit = 'À régler à la réservation';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
 $('title').text('Réservation · Chambalade');
@@ -159,7 +161,8 @@ $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
 $('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée pour 2027 : 2 % du prix de la nuitée hors taxes par occupant, plus la part départementale et dans la limite du plafond local. Les mineurs ne paient pas la taxe.</p>');
 $('#envoyer').text('Continuer vers le paiement');
-$('#envoyer').before('<section class="bloc" aria-label="Règles de paiement"><strong>Règles de paiement</strong><ul><li><strong>Plus de 30 jours avant l’arrivée :</strong> 25 % à la réservation. Le lien pour régler le solde est envoyé 30 jours avant l’arrivée, sans prélèvement automatique.</li><li><strong>30 jours ou moins :</strong> la totalité est réglée à la réservation.</li></ul></section>');
+const htmlRegles=(langue,titre,regles)=>'<section class="bloc" aria-label="'+titre+'"><strong>'+titre+'</strong><ul>'+reglesRecette[langue][regles].map(texte=>'<li>'+texte+'</li>').join('')+'</ul></section>';
+$('#envoyer').before(htmlRegles('fr','Règles de paiement','paiement'),htmlRegles('fr','Conditions d’annulation','annulation'));
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 $('#bloc-contact legend').text('Vos coordonnées');
 $('#bloc-contact label[for="nom"]').text('Nom');
@@ -222,7 +225,7 @@ await writeFile(out + '/stripe-form-source/index.html', $.html());
 // L’aperçu autonome ne dépend ni de Stripe ni du stock de la recette.
 $('html').attr('data-quote-preview','fr');
 $('.hero > div').append('<p class="aide">Aperçu interactif : dates fictives et estimation uniquement, sans envoi ni paiement.</p>');
-$('#bloc-contact, #envoyer, [aria-label="Règles de paiement"]').attr('hidden','');
+$('#bloc-contact, #envoyer').attr('hidden','');
 await mkdir(out + '/essai-reservation', {recursive:true});
 await writeFile(out + '/essai-reservation/index.html', $.html());
 
@@ -257,8 +260,9 @@ en('select[data-activite-id] option[value="bagages"]').remove();
 en('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 en('#bloc-contact #consentement').siblings('span').text('I have checked my contact details.');
 en('#bloc-contact #consentement-aide').text('Your booking confirmation will be sent to this address after payment.');
-en('#envoyer').text('Continue to payment').attr('hidden','').before('<section class="bloc" aria-label="Payment terms"><strong>Payment terms</strong><ul><li>More than 30 days before arrival: 25% deposit when you book. We email a link to pay the balance 30 days before arrival. There is no automatic charge.</li><li>30 days or less before arrival: full payment when you book.</li></ul></section>');
+en('#envoyer').text('Continue to payment').attr('hidden','').before(htmlRegles('en','Payment terms','paiement'),htmlRegles('en','Cancellation terms','annulation'));
 const enSettings = JSON.parse(en('#reserver-donnees').text());
+enSettings.text.quote.deposit = 'Due at booking';
 Object.assign(enSettings, {siteKey:'demonstration-locale',sansDejeunerSurPlace:true,plafondsOptionsDemo:settings.plafondsOptionsDemo,activitesDemo:settings.activitesDemo,activitesSansDate:settings.activitesSansDate});
 Object.assign(enSettings.regles, settings.regles);
 Object.assign(enSettings.text.quote, {
@@ -318,6 +322,7 @@ await writeFile(out + '/_headers', '/*\n  Content-Security-Policy: ' + csp + '\n
 await mkdir(out+'/stripe-ecran',{recursive:true});
 await cp(new URL('recette-stripe.html',here),out+'/stripe-ecran/index.html');
 await cp(new URL('recette-stripe.js',here),out+'/recette-stripe.js');
+await cp(new URL('politique-recette.mjs',here),out+'/politique-recette.mjs');
 const worker = await build({ configFile: false, publicDir:false, build: {write:false, minify:true, lib:{entry:'scripts/demo-reservation/worker-recette.ts',formats:['es'],fileName:'worker'}}});
 const moduleWorker = (Array.isArray(worker)?worker:[worker])[0].output.find(x=>x.type==='chunk');
 if(!moduleWorker)throw Error('Module Stripe Sandbox absent');
