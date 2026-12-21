@@ -144,9 +144,26 @@ function coordonneesDeTest(d){
  bloc.append(elt('h2','Coordonnées et commentaire'),elt('p','Données fictives saisies pour ce dossier, visibles dans la démo publique.','note'),infos);
  return bloc;
 }
-function notificationsDossier(messages) {
+function notificationsDossier(d) {
+ const messages=d.notifications??[];
  const section=elt('section','','panel notifications-demo');
- section.append(elt('h2','E-mails de réservation'),elt('p','La confirmation peut être envoyée après paiement à une adresse autorisée. Le rappel du solde est envoyé 30 jours avant l’arrivée aux adresses autorisées.','note'));
+ section.append(elt('h2','E-mails de réservation'),elt('p','En mode test, la confirmation est prévue après validation du paiement et le rappel du solde à J−30. Un aperçu ne prouve pas qu’un e-mail a été envoyé.','note'));
+ const infos=elt('dl');
+ const suivi=messages.find(m=>m.type==='solde');
+ const aujourdHui=dateParisRecette(new Date());
+ if(d.paye>0&&d.solde===0)dt(infos,'Rappel du solde','Aucun : séjour réglé intégralement');
+ else if(d.paye===0)dt(infos,'Rappel du solde','En attente du premier paiement');
+ else if(d.echeance){
+  dt(infos,'Date prévue du rappel (J−30)',df(d.echeance));
+  const etat=suivi?.envoiBoite==='accepte'?'Accepté par Resend (recette)'
+   :suivi?.envoiBoite==='en_cours'?'Envoi en cours (recette)'
+   :suivi?.envoiBoite==='non_confirme'?'Envoi non confirmé (recette)'
+   :d.echeance>aujourdHui?'Planifié dans le parcours de test'
+   :d.echeance===aujourdHui?'Échéance aujourd’hui · envoi non confirmé'
+   :'Échéance passée · envoi non confirmé';
+  dt(infos,'Statut du rappel',etat);
+ }
+ if(infos.childElementCount) section.append(infos);
  if(!messages.length) section.append(elt('p','Les aperçus apparaissent après confirmation du paiement d’un séjour renseigné.','note'));
  for(const m of messages){
   const fiche=elt('details');
@@ -180,7 +197,7 @@ function detailsDossier(d){
   }
   prix.append(lignes);fiche.append(prix);
  }
- fiche.append(notificationsDossier(d.notifications??[]));
+ fiche.append(notificationsDossier(d));
  if(d.solde>0)fiche.append(partagePaiement(d));
  if(d.paye)fiche.append(remboursementDemo(d),a(origineClient+'/recette-stripe/confirmation/?dossier='+d.id,'Voir la confirmation côté client'));
  return fiche;
@@ -189,8 +206,14 @@ function recap(d,dashboard){
  const recap=elt('section','','panel recap'), infos=elt('dl');
  dt(infos,'Séjour',df(d.arrivee)+' → '+df(d.depart));
  dt(infos,'Total',eur(d.total)); dt(infos,dashboard?'Encaissé dans Stripe Sandbox':tr('À régler maintenant',"Due now"),eur(dashboard?d.paye:d.versement));
- dt(infos,tr('Solde restant',"Balance remaining"),eur(dashboard?d.solde:d.total-d.versement));
- if(dashboard && id){dt(infos,'Statut du paiement',statutDossier(d));if(d.solde && d.versement<d.total && d.echeance)dt(infos,'Date du solde',df(d.echeance));}
+ if(dashboard){
+  if(id)dt(infos,'Statut du paiement',statutDossier(d));
+  if(!d.paye)dt(infos,d.versement<d.total?'Acompte à régler':'Paiement intégral à régler',eur(d.versement));
+  else if(d.solde>0){
+   dt(infos,'Solde restant',eur(d.solde));
+   if(d.echeance)dt(infos,'Échéance du solde (J−30)',df(d.echeance));
+  }
+ }else dt(infos,tr('Solde restant',"Balance remaining"),eur(d.total-d.versement));
  recap.append(elt('h2',dashboard?nomDossier(d):tr('Dossier ','Booking ')+d.id.slice(0,8).toUpperCase()));
  if(dashboard)recap.append(elt('p',(nomPublic(d)?'Nom saisi pour le test':'Nom fictif attribué')+' · Réf. '+d.id.slice(0,8).toUpperCase(),'note dossier-reference'));
  recap.append(infos);
