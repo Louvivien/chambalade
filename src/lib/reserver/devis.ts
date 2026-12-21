@@ -6,7 +6,7 @@ import type { ErreurApi } from './messages';
 export interface LigneApi { id: string; date?: string; repas?: { date: string; personnes: number }[]; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: 'calculee' | 'incluse' | 'a_confirmer' }
 export interface DevisApi { nuits: number; lignes: LigneApi[]; total_cents: number; complet: boolean; provisoire: boolean; acompte_cents: number | null; echeancier?: { pourcentage_acompte: number; solde_cents: number | null; demande_manuelle_le: string } }
 
-export interface TextesDevis { pending: string; included: string; lines: Record<string, string>; roomNightUnits?: { one: string; many: string }; taxPendingDetail?: string; taxMixedDetail?: string; taxNightUnits?: { adult: string; adults: string; night: string; nights: string }; extraQuantityUnits?: Record<string, { one: string; many: string }>; dormNightUnits?: { bed: string; beds: string; night: string; nights: string }; luggageUnits?: { one: string; many: string }; luggagePendingDetail?: string; giteEstimate?: boolean; activityEstimateIds?: readonly string[]; deliveryPendingUnit?: string; dogNightUnits?: { dog: string; dogs: string; night: string; nights: string }; horseNightUnits?: { horse: string; horses: string; night: string; nights: string } }
+export interface TextesDevis { taxSummaryOnly?: boolean; pending: string; included: string; lines: Record<string, string>; roomNightUnits?: { one: string; many: string }; taxPendingDetail?: string; taxMixedDetail?: string; taxNightUnits?: { adult: string; adults: string; night: string; nights: string }; extraQuantityUnits?: Record<string, { one: string; many: string }>; dormNightUnits?: { bed: string; beds: string; night: string; nights: string }; luggageUnits?: { one: string; many: string }; luggagePendingDetail?: string; giteEstimate?: boolean; activityEstimateIds?: readonly string[]; deliveryPendingUnit?: string; dogNightUnits?: { dog: string; dogs: string; night: string; nights: string }; horseNightUnits?: { horse: string; horses: string; night: string; nights: string } }
 export interface LigneVue { cle: string; libelle: string; detail: string | null; montant: string; aConfirmer: boolean }
 
 /** Les lignes à afficher : libellé tiré du contenu, jamais un prix décidé ici. */
@@ -50,7 +50,7 @@ export function lignesVue(devis: DevisApi, textes: TextesDevis, nomsUnites: Reco
     return {
       cle: `${l.id}-${l.unite ?? i}`,
       libelle,
-      detail,
+      detail: l.id === 'taxe_sejour' && textes.taxSummaryOnly ? null : detail,
       montant: l.statut === 'incluse' ? textes.included : l.statut === 'a_confirmer' || l.total_cents === null ? textes.pending : euros(l.total_cents),
       aConfirmer: l.statut === 'a_confirmer',
     };
