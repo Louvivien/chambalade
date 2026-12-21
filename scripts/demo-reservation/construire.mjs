@@ -153,7 +153,7 @@ optionGrille.addClass('demo-options-champs').append(champChevaux, champChien, ch
 $('#chevaux-aide').after('<label class="aide demo-quantite" for="chevaux">Nombre de chevaux :</label>');
 $('#option-chiens-aide').after('<label class="aide demo-quantite" for="option-chiens">Nombre de chiens :</label>');
 if ($('#bloc-options #option-chiens-aide').length !== 1 || $('#bloc-options #chevaux-aide').length !== 1) throw Error('Notes animaux absentes des options');
-$('.opening').text('Séjours à partir du 1er mai 2027.');
+$('#bloc-dates > legend').after($('.hero .opening').remove().text('Séjour à partir du 1er mai 2027.'));
 $('#confirmation-titre').text('Demande simulée');
 $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
@@ -212,7 +212,7 @@ parcours.attr('aria-describedby', 'demo-parcours-aide').find('legend').after(not
 $('#reserver-titre + div > p').first().remove();
 const titreParcours = $('#reserver-titre').remove();
 $('.hero').removeAttr('aria-labelledby');
-$('head').append('<style>.demo-parcours-titre{grid-column:1/-1;margin:0}html[data-demo-parcours=""] .demo-parcours-titre{display:none}</style>');
+$('head').append('<style>html[data-demo-parcours] .hero{padding-block:.75rem!important;gap:.3rem!important}html[data-demo-parcours] .hero p{margin-block:.2rem}.demo-parcours-titre{grid-column:1/-1;margin:.7rem 0 0;max-width:none;white-space:nowrap;font-size:clamp(1.45rem,6vw,3rem);line-height:1.13}#bloc-dates .opening{margin:.15rem 0 .45rem}html[data-demo-parcours=""] .demo-parcours-titre{display:none}</style>');
 journee.attr('aria-labelledby','reserver-titre').find('h2').remove();
 $('#formulaire').before(parcours, titreParcours.addClass('demo-parcours-titre'), journee);
 app.before('<script src="/demo.js"></script><script defer src="/choix-parcours.js"></script>');
