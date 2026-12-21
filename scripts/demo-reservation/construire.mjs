@@ -212,7 +212,7 @@ parcours.attr('aria-describedby', 'demo-parcours-aide').find('legend').after(not
 $('#reserver-titre + div > p').first().remove();
 const titreParcours = $('#reserver-titre').remove();
 $('.hero').removeAttr('aria-labelledby');
-$('head').append('<style>html[data-demo-parcours] .hero{padding-block:.75rem!important;gap:.3rem!important}html[data-demo-parcours] .hero p{margin-block:.2rem}.demo-parcours-titre{grid-column:1/-1;margin:.7rem 0 0;max-width:none;white-space:nowrap;font-size:clamp(1.45rem,6vw,3rem);line-height:1.13}html[data-demo-parcours] .hero .opening{margin:.2rem 0}html[data-demo-parcours=""] .demo-parcours-titre{display:none}</style>');
+$('head').append('<style>html[data-demo-parcours] .hero{padding-block:.75rem!important;gap:.3rem!important}html[data-demo-parcours] .hero p{margin-block:.2rem}html[data-demo-parcours] .reserver{padding-block-start:clamp(.7rem,2vw,1.15rem)}.reserver>.demo-parcours{padding-block-start:.85rem;gap:.7rem}.reserver>h1.demo-parcours-titre{grid-column:1/-1;margin:clamp(1.8rem,4vw,2.75rem) 0 clamp(1.25rem,3vw,1.9rem);max-width:none;white-space:nowrap;font-size:clamp(1.45rem,6vw,3rem);line-height:1.16}.reserver>#demo-activites-seules{gap:1rem}html[data-demo-parcours] .hero .opening{margin:.2rem 0}html[data-demo-parcours=""] .demo-parcours-titre{display:none}</style>');
 journee.attr('aria-labelledby','reserver-titre').find('h2').remove();
 $('#formulaire').before(parcours, titreParcours.addClass('demo-parcours-titre'), journee);
 app.before('<script src="/demo.js"></script><script defer src="/choix-parcours.js"></script>');
