@@ -53,7 +53,7 @@ settings.text.quote.groupLabels = { stay: 'Séjour', lodging: 'Hébergement', me
 settings.text.quote.lines.pique_nique = 'Pique-nique';
 settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
-settings.text.quote.balanceDue = 'Solde à régler le';
+settings.text.quote.balanceDue = 'Solde de 50 % : un lien de paiement vous sera envoyé par e-mail le {date} (30 jours avant votre arrivée).';
 settings.text.quote.deposit = 'À régler à la réservation';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
@@ -284,7 +284,7 @@ en('html').attr('data-quote-preview','en');
 en('script[type="module"][src]').last().before('<script src="/demo.js"></script>');
 await mkdir(out+'/en',{recursive:true});
 await cp(new URL('booking-review-en.html',here),out+'/en/booking-review.html');
-const fixture={id:'sample000',details_json:JSON.stringify({langue:'en',lits:1}),paye:894,versement:894,total:3577,arrivee:'2027-06-14',depart:'2027-06-15',echeance:'2027-05-15',payment_intent_id:'sample'};
+const fixture={id:'sample000',details_json:JSON.stringify({langue:'en',lits:1}),paye:1789,versement:1789,total:3577,arrivee:'2027-06-14',depart:'2027-06-15',echeance:'2027-05-15',payment_intent_id:'sample'};
 for(const message of notificationsRecette(fixture,'2027-05-15')){
   const name=message.type==='solde'?'balance':'confirmation';
   const display=load('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Booking email | Chambalade</title></head><body><p><a href="/en/booking-review.html">Back to booking screens</a></p><p>Sample email. No message is sent.</p>'+message.html+'</body></html>');

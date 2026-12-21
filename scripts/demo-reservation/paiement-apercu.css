@@ -4,13 +4,13 @@ body{margin:0;background:var(--papier);color:var(--encre);font:1rem/1.55 system-
 .mast{background:#fffaf2;border-bottom:1px solid var(--trait)}
 .mast>div,main{max-width:70rem;margin:auto;padding-inline:clamp(1rem,5vw,3rem)}
 .mast>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.2rem 1rem;padding-block:1rem}
-.brand{font:1.75rem/1 Georgia,serif;color:var(--foret);text-decoration:none}
+.brand{font:700 1.75rem/1 system-ui,sans-serif;color:var(--foret);text-decoration:none}
 .mast span{font-size:.875rem;color:var(--muet)}
 main{padding-block:clamp(1.3rem,5vw,3rem)}
 .steps{display:flex;gap:.75rem;align-items:center;color:var(--muet);font-size:.875rem;margin-bottom:1.25rem}
 a{color:var(--foret);text-underline-offset:.2em}
 .mode{display:inline-block;background:var(--vert);color:var(--foret);border-radius:1rem;padding:.3rem .75rem;margin:0;font-size:.8rem;font-weight:650}
-h1,h2,.amount{font-family:Georgia,serif;font-weight:normal}
+h1,h2,.amount{font-family:inherit;font-weight:700}
 h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.08;margin:.6rem 0 .7rem;letter-spacing:-.03em}
 h2{font-size:1.55rem;line-height:1.2;margin:0 0 .6rem}
 .lead{max-width:62ch;color:var(--muet);margin:0 0 1.6rem}
@@ -61,7 +61,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #84491f;outline-offset:3p
 .dashboard-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem;margin:1.25rem 0}
 .dashboard-total{display:flex;flex-direction:column;justify-content:space-between;gap:.45rem}
 .dashboard-total span{font-size:.875rem;color:var(--muet)}
-.dashboard-total strong{font:650 clamp(1.45rem,4vw,2rem)/1.1 Georgia,serif;color:var(--foret);font-variant-numeric:tabular-nums}
+.dashboard-total strong{font:650 clamp(1.45rem,4vw,2rem)/1.1 system-ui,sans-serif;color:var(--foret);font-variant-numeric:tabular-nums}
 .dashboard-filtres{display:flex;align-items:center;gap:.6rem 1rem;flex-wrap:wrap;margin-top:1.25rem}
 .dashboard-filtres label{font-weight:650}
 .dashboard-select{max-width:100%;font:inherit;min-height:44px;background:#fffdf8;color:var(--encre);border:1px solid var(--trait);border-radius:.55rem;padding:.4rem .65rem}
