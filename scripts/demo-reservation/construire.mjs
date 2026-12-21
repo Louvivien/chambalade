@@ -29,7 +29,7 @@ Object.assign(settings.text.quote.lines, {
   bagages: 'Transfert de bagages',
   cheval: 'Cheval en paddock, foin compris',
   serviettes: 'Location de serviettes',
-  taxe_sejour: 'Taxe de séjour estimée (mineurs exonérés)',
+  taxe_sejour: 'Taxe de séjour estimée',
   forfait_resident: 'Forfait gîte : location carrière et PTV',
 });
 settings.regles.premiereNuit = '2027-05-01';
@@ -38,9 +38,7 @@ settings.regles.chevalSurDemande = false;
 settings.text.submit.label = 'Continuer vers le paiement';
 settings.text.quote.dormNightUnits = { bed: 'lit', beds: 'lits', night: 'nuit', nights: 'nuits' };
 settings.text.quote.extraQuantityUnits = { serviettes: { one: 'serviette', many: 'serviettes' }, aliment_cheval: { one: 'repas', many: 'repas' } };
-settings.text.quote.taxNightUnits = { adult: 'adulte', adults: 'adultes', night: 'nuit', nights: 'nuits' };
-settings.text.quote.taxPendingDetail = 'À confirmer selon les dates et, si nécessaire, la répartition par chambre ou dortoir.';
-settings.text.quote.taxMixedDetail = 'Montant selon le prix et le nombre d’occupants de chaque hébergement.';
+settings.text.quote.taxSummaryOnly = true;
 settings.text.quote.roomNightUnits = { one: 'nuit', many: 'nuits' };
 settings.text.quote.deliveryPendingUnit = 'par livraison';
 settings.text.quote.luggagePendingDetail = '5 € par trajet + 1,60 € par kilomètre. Prix au trajet, pas au bagage.';
@@ -53,7 +51,7 @@ settings.text.quote.groupLabels = { stay: 'Séjour', lodging: 'Hébergement', me
 settings.text.quote.lines.pique_nique = 'Pique-nique';
 settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
-settings.text.quote.balanceDue = 'Solde de 50 % : un lien de paiement vous sera envoyé par e-mail le {date} (30 jours avant votre arrivée).';
+settings.text.quote.balanceDue = 'Solde de 50 %{amount} : un lien de paiement vous sera envoyé par e-mail le {date} (30 jours avant votre arrivée).';
 settings.text.quote.deposit = 'À régler à la réservation';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
@@ -159,7 +157,6 @@ $('.hero .opening').text('Ouverture le 1er mai 2027');
 $('#confirmation-titre').text('Demande simulée');
 $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
-$('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée pour 2027 : 2 % du prix de la nuitée hors taxes par occupant, plus la part départementale et dans la limite du plafond local. Les mineurs ne paient pas la taxe.</p>');
 $('#envoyer').text('Continuer vers le paiement');
 const htmlRegles=(langue,titre,regles)=>'<section class="bloc" aria-label="'+titre+'"><strong>'+titre+'</strong><ul>'+reglesRecette[langue][regles].map(texte=>'<li>'+texte+'</li>').join('')+'</ul></section>';
 $('#envoyer').before(htmlRegles('fr','Conditions de réservation','paiement'),htmlRegles('fr','Conditions d’annulation','annulation'));
@@ -268,17 +265,15 @@ Object.assign(enSettings.regles, settings.regles);
 Object.assign(enSettings.text.quote, {
  dormNightUnits:{bed:'bed',beds:'beds',night:'night',nights:'nights'}, roomNightUnits:{one:'night',many:'nights'},
  extraQuantityUnits:{serviettes:{one:'towel',many:'towels'},aliment_cheval:{one:'meal',many:'meals'}},
- taxNightUnits:{adult:'adult',adults:'adults',night:'night',nights:'nights'},
+ taxSummaryOnly:true,
  horseNightUnits:{horse:'horse',horses:'horses',night:'night',nights:'nights'},
  dogNightUnits:{dog:'dog',dogs:'dogs',night:'night',nights:'nights'},
- taxPendingDetail:'To be confirmed once the dates and room or dormitory occupancy are known.',
- taxMixedDetail:'Based on the price and number of guests in each room.',
  deliveryPendingUnit:'per delivery', luggagePendingDetail:'€5 per trip plus €1.60 per kilometre, regardless of the number of bags.',
  giteEstimate:true, balanceDue:'We’ll email you a link to pay the balance 30 days before arrival. Payment is due on {date}. There is no automatic charge.',
  groupLabels:{stay:'Stay',lodging:'Accommodation',meals:'Meals',options:'Extras',activities:'Activities',activityIds:Object.keys(activitesDemo)},
  activityEstimateIds:Object.keys(activitesDemo)
 });
-Object.assign(enSettings.text.quote.lines,{courses_roybon:'Roybon grocery or meal delivery',courses_intermarche:'Grocery or meal delivery from nearby towns',bagages:'Luggage transfer',cheval:'Horse paddock, hay included',serviettes:'Towel hire',taxe_sejour:'Estimated visitor tax (under-18s exempt)',forfait_resident:'Guest package: riding arena and PTV course'});
+Object.assign(enSettings.text.quote.lines,{courses_roybon:'Roybon grocery or meal delivery',courses_intermarche:'Grocery or meal delivery from nearby towns',bagages:'Luggage transfer',cheval:'Horse paddock, hay included',serviettes:'Towel hire',taxe_sejour:'Estimated visitor tax',forfait_resident:'Guest package: riding arena and PTV course'});
 en('#reserver-donnees').text(JSON.stringify(enSettings).replaceAll('<','\\u003c'));
 en('html').attr('data-quote-preview','en');
 en('script[type="module"][src]').last().before('<script src="/demo.js"></script>');

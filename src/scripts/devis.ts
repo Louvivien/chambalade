@@ -57,15 +57,16 @@ export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevis
   if (devis.echeancier) {
     const { pourcentage_acompte: pct, solde_cents: solde, demande_manuelle_le: date } = devis.echeancier;
     const fr = langue() === 'fr';
+    const soldeDansLeTexte = fr && Boolean(t.balanceDue?.includes('{amount}'));
     const texte = fr ? (t.balanceDue?.includes('{date}')
-      ? t.balanceDue.replace('{date}', dateComplete(date).replace(/^1(?= )/, '1er'))
+      ? t.balanceDue.replace('{date}', dateComplete(date)).replace('{amount}', solde === null ? '' : ` (${euros(solde)})`)
       : `${pct} % à la réservation. ${t.balanceDue ?? 'Solde demandé manuellement à J−30'} (${dateComplete(date)}).`)
       : t.balanceDue ? `${pct}% deposit. ${t.balanceDue.replace('{date}', dateComplete(date))}`
       : `${pct}% deposit. Balance requested manually 30 days before arrival (${dateComplete(date)}).`;
     const tardif = date < dateParis(new Date());
     zone.append(el('p', { class: 'aide' }, [tardif
       ? (fr ? 'Séjour dans moins de 30 jours : échéance de paiement à confirmer.' : 'Stay starts in less than 30 days: payment deadline to be confirmed.')
-      : texte, ...(solde === null ? [] : [` ${euros(solde)}`])]));
+      : texte, ...(solde === null || soldeDansLeTexte ? [] : [` ${euros(solde)}`])]));
   }
   if (devis.provisoire) zone.append(el('p', { class: 'aide alerte' }, [t.provisional]));
   if (!devis.complet) zone.append(el('p', { class: 'aide alerte' }, [t.incomplete]));
