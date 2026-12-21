@@ -1,3 +1,4 @@
+import { reglesRecette, dateParisRecette, estimerRemboursementRecette, versionPolitique } from './politique-recette.mjs';
 
 'use strict';
 const p=document.querySelector('#stripe-recette');
@@ -74,6 +75,18 @@ async function proposerGestionStripe(d,bloc){
   function dessiner(lignes,message=''){
    const statut=elt('p',message,'note');statut.setAttribute('role','status');
    bloc.replaceChildren(elt('h2','Remboursement Stripe'),elt('p','Mode test. Cette action ne débite rien et ne change pas la réservation.','note'),statut);
+   const date=elt('input');date.type='date';date.value=dateParisRecette(new Date());
+   const reloue=elt('input');reloue.type='checkbox';
+   const calcul=()=>estimerRemboursementRecette(d,date.value,reloue.checked);
+   if(calcul()){
+    const zone=elt('div','','note'),ld=elt('label','Date de l’annulation '),lr=elt('label','Hébergement reloué aux mêmes dates ');
+    ld.append(date);lr.append(reloue);
+    const resultat=elt('p');resultat.setAttribute('role','status');
+    const maj=()=>{const r=calcul();resultat.textContent=!r?'Indiquez la date réelle de l’annulation.':r.montant===null?'Aucun acompte distinct : montant à vérifier manuellement.':'Remboursement total selon le barème, avant déduction des remboursements déjà effectués : '+eur(r.montant)+'.';};
+    date.addEventListener('change',maj);reloue.addEventListener('change',maj);maj();
+    zone.append(ld,lr,resultat,elt('p','Estimation uniquement. Aucun remboursement automatique.'));
+    bloc.append(zone);
+   }
    for(const p of lignes){
     const sec=elt('section','','form-remboursement'), infos=elt('dl');
     dt(infos,'Encaissé',eur(p.encaisse));dt(infos,'Disponible à rembourser',eur(p.max));
@@ -89,7 +102,7 @@ async function proposerGestionStripe(d,bloc){
     const form=elt('form'), id='remboursement-'+p.phase;
     const label=elt('label','Montant à rembourser (€)');label.htmlFor=id;
     const input=elt('input');input.id=id;input.inputMode='decimal';input.maxLength=12;
-    input.value=(p.max/100).toFixed(2).replace('.',',');
+    input.placeholder='0,00';
     const voir=elt('button','Rembourser');voir.type='submit';
     const champs=elt('div'), review=elt('div','','actions-remboursement');
     champs.append(label,input,voir);form.append(champs,review);sec.append(form);bloc.append(sec);
@@ -396,11 +409,13 @@ async function afficher(){
    }catch(e){actions.append(elt('p',e.message));btn.disabled=false}});
   }
   const rappel=elt('section','','panel regles-paiement');
-  const regles=elt('ul');
-  regles.append(
-    elt('li',tr('Plus de 30 jours avant l’arrivée : acompte de 25 %. Un lien est envoyé 30 jours avant l’arrivée pour régler le solde, sans prélèvement automatique.',"More than 30 days before arrival: pay a 25% deposit now. We email a link to pay the balance 30 days before arrival. Nothing is charged automatically.")),
-    elt('li',tr('30 jours ou moins avant l’arrivée : paiement intégral à la réservation.',"30 days or less before arrival: pay in full when booking.")));
-  rappel.append(elt('h2',tr('Règles de paiement',"Payment terms")),regles);
+  const regles=reglesRecette[tr('fr','en')];
+  if(d.versionPolitique===versionPolitique)for(const [titre,lignes] of [[tr('Règles de paiement','Payment terms'),regles.paiement],[tr('Conditions d’annulation','Cancellation terms'),regles.annulation]]){
+   const liste=elt('ul');
+   liste.append(...lignes.map(texte=>elt('li',texte)));
+   rappel.append(elt('h2',titre),liste);
+  }
+  if(d.versionPolitique!==versionPolitique)rappel.append(elt('p',tr('Ce dossier conserve les conditions de paiement applicables à sa création.', 'This booking keeps the payment terms in force when it was created.')));
   if(solde){
    const rec=elt('section','','panel recap'), infos=elt('dl');
    dt(infos,tr('Total du séjour',"Total for your stay"),eur(d.total));dt(infos,tr('Déjà réglé',"Already paid"),eur(d.paye));dt(infos,tr('Solde à régler',"Balance due"),eur(d.solde));dt(infos,tr('Échéance',"Due date"),df(d.echeance));

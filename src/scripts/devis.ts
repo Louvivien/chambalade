@@ -57,7 +57,9 @@ export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevis
   if (devis.echeancier) {
     const { pourcentage_acompte: pct, solde_cents: solde, demande_manuelle_le: date } = devis.echeancier;
     const fr = langue() === 'fr';
-    const texte = fr ? `${pct} % à la réservation. ${t.balanceDue ?? 'Solde demandé manuellement à J−30'} (${dateComplete(date)}).`
+    const texte = fr ? (t.balanceDue?.includes('{date}')
+      ? t.balanceDue.replace('{date}', dateComplete(date).replace(/^1(?= )/, '1er'))
+      : `${pct} % à la réservation. ${t.balanceDue ?? 'Solde demandé manuellement à J−30'} (${dateComplete(date)}).`)
       : t.balanceDue ? `${pct}% deposit. ${t.balanceDue.replace('{date}', dateComplete(date))}`
       : `${pct}% deposit. Balance requested manually 30 days before arrival (${dateComplete(date)}).`;
     const tardif = date < dateParis(new Date());

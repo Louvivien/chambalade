@@ -1,3 +1,4 @@
+import { repartitionRecette, versionPolitique } from './politique-recette.mjs';
 import { LIRE_STOCK, INSERER, VERROUILLER, conflitsStock } from './stock-recette.mjs';
 import {membreGestion,remboursementStripe,cookieDossier,peutTesterDossier} from './refund-recette.mjs';
 
@@ -32,7 +33,7 @@ const champsDetail=d=>{
  const {contactTest,notificationRecette,notificationPrivee,notificationBoite,...sejour}=details;
  return {details:sejour,contactTest:contactTest??null};
 };
-const courant=(d)=>({id:d.id,langue:JSON.parse(d.details_json??'null')?.langue==='en'?'en':'fr',nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
+const courant=(d)=>({id:d.id,versionPolitique:JSON.parse(d.details_json??'null')?.versionPolitique,langue:JSON.parse(d.details_json??'null')?.langue==='en'?'en':'fr',nomTest:aliasPublic(d),arrivee:d.arrivee,depart:d.depart,total:d.total,versement:d.versement,paye:paiementTotal(d),initialPaye:d.paye,soldePaye:d.solde_paye??0,solde:d.total-paiementTotal(d),echeance:d.echeance});
 const selectDossiers='SELECT d.*, COALESCE(s.paye,0) AS solde_paye, s.payment_intent_id AS solde_payment_intent_id, s.session_id AS solde_session_id, s.cree AS solde_cree FROM dossiers_recette d LEFT JOIN soldes_recette s ON s.id = d.id';
 export function verifierSession(s,d){
  return s?.object==='checkout.session'&&s.livemode===false&&s.mode==='payment'&&
@@ -164,12 +165,13 @@ export default {async fetch(req,env){
    const p=sejourSchema.safeParse(donnees);if(!p.success)return reply({message:'Séjour non reconnu en recette.'},422);
    const {devis,erreurs}=devisRecette(p.data);
    if(erreurs.length||!devis?.complet||!Number.isSafeInteger(devis.total_cents))return reply({message:'Une option reste à confirmer.',erreurs},422);
-   const echeance=ajouterJours(p.data.arrivee,-30),total=devis.total_cents;
-   const versement=jour(new Date())>=echeance?total:Math.floor((total+2)/4);
+   const total=devis.total_cents;
+   const {echeance,versement}=repartitionRecette(total,p.data.arrivee,jour(new Date()));
    if(versement<50||total>1000000)return reply({message:'Montant de test hors limites.'},422);
    const id=crypto.randomUUID();
    // Démo publique : seuls les champs de contact fictifs explicitement identifiés sont conservés.
    const details=JSON.stringify({
+    versionPolitique,
     ...(alias!==undefined?{nomTest:prenom+' '+nom}:{}),
     ...(contactTest?{contactTest}:{}),
     ...(notificationPrivee?{notificationPrivee}:{}),

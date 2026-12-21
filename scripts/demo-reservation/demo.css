@@ -81,3 +81,8 @@ html[data-demo-parcours="gite"] #bloc-activites,
 #demo-activites-seules input, #demo-activites-seules select { min-width: 0; width: 100%; }
 #demo-activites-seules .button { margin-top: 1rem; }
 #demo-activites-seules output { display: block; margin-top: 1rem; }
+
+/* Une même police dans les formulaires et les devis, avec une hiérarchie par graisse et taille. */
+html body{--font-texte:system-ui,sans-serif;--font-titres:var(--font-texte);font-family:var(--font-texte)}
+.reserver :is(input,button,select,textarea,legend),.reserver :is(h1,h2,h3,h4),#devis :is(h2,h3,h4){font-family:inherit}
+#bloc-options .demo-autres-options>legend,#bloc-options .demo-autres-options>legend>strong{font-weight:700}

@@ -1,3 +1,4 @@
+import { appliquerEcheancierRecette, dateParisRecette, repartitionRecette } from './politique-recette.mjs';
 import { conflitsStock } from './stock-recette.mjs';
 import tarifsDemo from './tarifs-demo.json';
 import donnees from '../../src/generated/reservation.json';
@@ -110,6 +111,7 @@ window.fetch = async (entree, init) => {
     options: { ...autresOptions, courses_roybon, courses_intermarche },
     activites: [...(sejour.activites ?? []), ...(avecBagages ? [{ id: 'bagages' as const, date: sejour.arrivee, personnes: courses_superu }] : [])],
   }, { chiffrerChevauxSurDemande: true, optionsSurDemande: ['courses_roybon', 'courses_intermarche'], activitesDemo: tarifsDemo.activitesDemo, taxeSejourDemo });
+  appliquerEcheancierRecette(devis, sejour.arrivee);
   if (avecBagages) {
     const ligne = devis.lignes.find(l => l.id === 'bagages');
     if (ligne) delete ligne.date;
@@ -144,3 +146,44 @@ window.fetch = async (entree, init) => {
   return new Promise<Response>(()=>{});
 };
 
+
+
+// Les deux parcours avec hébergement partagent le même calendrier et la même règle.
+function afficherConditionSelonArrivee() {
+  const arrivee = document.querySelector<HTMLElement>('#date-arrivee');
+  const conditions = document.querySelector<HTMLElement>('#formulaire [aria-label="Conditions de réservation"]');
+  const regles = conditions?.querySelector('ul');
+  if (!arrivee || !conditions || !regles) return;
+  const texte = document.createElement('p');
+  texte.setAttribute('role', 'status');
+  texte.hidden = true;
+  regles.after(texte);
+  const format = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
+  const actualiser = () => {
+    const iso = arrivee.dataset.iso;
+    const date = iso && new Date(iso + 'T12:00:00Z');
+    if (!iso || !date || Number.isNaN(date.getTime())) {
+      regles.hidden = false;
+      texte.hidden = true;
+      texte.textContent = '';
+      return;
+    }
+    const aujourdhui = dateParisRecette(new Date());
+    const { echeance } = repartitionRecette(0, iso, aujourdhui);
+    regles.hidden = true;
+    texte.hidden = false;
+    texte.textContent = aujourdhui >= echeance
+      ? 'Vous réglez la totalité du prix du séjour au moment de réserver.'
+      : 'Vous payez 50 % du prix du séjour au moment de la réservation. Le ' +
+        format.format(new Date(echeance + 'T12:00:00Z')).replace(/^1(?= )/, '1er') +
+        ' (30 jours avant votre arrivée), vous recevrez un lien par e-mail pour régler le solde de 50 %.';
+  };
+  new MutationObserver(actualiser).observe(arrivee, { attributes: true, attributeFilter: ['data-iso'] });
+  window.addEventListener('focus', actualiser);
+  actualiser();
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', afficherConditionSelonArrivee, { once: true });
+} else {
+  afficherConditionSelonArrivee();
+}

@@ -1,3 +1,4 @@
+import { reglesRecette } from './politique-recette.mjs';
 import { mkdir, readFile, readdir, writeFile, cp, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { load } from 'cheerio';
@@ -52,7 +53,8 @@ settings.text.quote.groupLabels = { stay: 'Séjour', lodging: 'Hébergement', me
 settings.text.quote.lines.pique_nique = 'Pique-nique';
 settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
-settings.text.quote.balanceDue = 'Solde à régler le';
+settings.text.quote.balanceDue = 'Solde de 50 % : un lien de paiement vous sera envoyé par e-mail le {date} (30 jours avant votre arrivée).';
+settings.text.quote.deposit = 'À régler à la réservation';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
 $('title').text('Réservation · Chambalade');
@@ -94,7 +96,7 @@ if (!tarifChien?.includes('€')) throw Error('Tarif chiens introuvable');
 libelleChien.text('Chiens');
 noteChien.text(tarifChien.replace(/\s*\/\s*chien\s*\/\s*nuit/i, ' par chien et par nuit') + '. Deux chiens maximum par chambre, aucun chien en dortoir. Attention, des poules sont en liberté sur le site et nous avons des chiens.');
 grilleVoyageurs.append(champChien);
-const autresOptions = $('<fieldset class="demo-autres-options" aria-describedby="demo-autres-options-aide"><legend>Autres options</legend><p class="aide" id="demo-autres-options-aide">Sélectionnez les options demandées et précisez votre demande en commentaire.</p></fieldset>');
+const autresOptions = $('<fieldset class="demo-autres-options" aria-describedby="demo-autres-options-aide"><legend><strong>Autres options</strong></legend><p class="aide" id="demo-autres-options-aide">Sélectionnez les options demandées et précisez votre demande en commentaire.</p></fieldset>');
 const demandesOptions = {
   courses_roybon: 'Livraison de courses ou de repas depuis les commerces de Roybon (gratuit)',
   courses_intermarche: 'Livraison de courses ou de repas depuis les commerces de Saint-Étienne-de-Saint-Geoirs et Saint-Siméon-de-Bressieux (10 € par livraison)',
@@ -159,7 +161,8 @@ $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
 $('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée pour 2027 : 2 % du prix de la nuitée hors taxes par occupant, plus la part départementale et dans la limite du plafond local. Les mineurs ne paient pas la taxe.</p>');
 $('#envoyer').text('Continuer vers le paiement');
-$('#envoyer').before('<section class="bloc" aria-label="Règles de paiement"><strong>Règles de paiement</strong><ul><li><strong>Plus de 30 jours avant l’arrivée :</strong> 25 % à la réservation. Le lien pour régler le solde est envoyé 30 jours avant l’arrivée, sans prélèvement automatique.</li><li><strong>30 jours ou moins :</strong> la totalité est réglée à la réservation.</li></ul></section>');
+const htmlRegles=(langue,titre,regles)=>'<section class="bloc" aria-label="'+titre+'"><strong>'+titre+'</strong><ul>'+reglesRecette[langue][regles].map(texte=>'<li>'+texte+'</li>').join('')+'</ul></section>';
+$('#envoyer').before(htmlRegles('fr','Conditions de réservation','paiement'),htmlRegles('fr','Conditions d’annulation','annulation'));
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 $('#bloc-contact legend').text('Vos coordonnées');
 $('#bloc-contact label[for="nom"]').text('Nom');
@@ -222,7 +225,7 @@ await writeFile(out + '/stripe-form-source/index.html', $.html());
 // L’aperçu autonome ne dépend ni de Stripe ni du stock de la recette.
 $('html').attr('data-quote-preview','fr');
 $('.hero > div').append('<p class="aide">Aperçu interactif : dates fictives et estimation uniquement, sans envoi ni paiement.</p>');
-$('#bloc-contact, #envoyer, [aria-label="Règles de paiement"]').attr('hidden','');
+$('#bloc-contact, #envoyer').attr('hidden','');
 await mkdir(out + '/essai-reservation', {recursive:true});
 await writeFile(out + '/essai-reservation/index.html', $.html());
 
@@ -257,8 +260,9 @@ en('select[data-activite-id] option[value="bagages"]').remove();
 en('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 en('#bloc-contact #consentement').siblings('span').text('I have checked my contact details.');
 en('#bloc-contact #consentement-aide').text('Your booking confirmation will be sent to this address after payment.');
-en('#envoyer').text('Continue to payment').attr('hidden','').before('<section class="bloc" aria-label="Payment terms"><strong>Payment terms</strong><ul><li>More than 30 days before arrival: 25% deposit when you book. We email a link to pay the balance 30 days before arrival. There is no automatic charge.</li><li>30 days or less before arrival: full payment when you book.</li></ul></section>');
+en('#envoyer').text('Continue to payment').attr('hidden','').before(htmlRegles('en','Payment terms','paiement'),htmlRegles('en','Cancellation terms','annulation'));
 const enSettings = JSON.parse(en('#reserver-donnees').text());
+enSettings.text.quote.deposit = 'Due at booking';
 Object.assign(enSettings, {siteKey:'demonstration-locale',sansDejeunerSurPlace:true,plafondsOptionsDemo:settings.plafondsOptionsDemo,activitesDemo:settings.activitesDemo,activitesSansDate:settings.activitesSansDate});
 Object.assign(enSettings.regles, settings.regles);
 Object.assign(enSettings.text.quote, {
@@ -280,7 +284,7 @@ en('html').attr('data-quote-preview','en');
 en('script[type="module"][src]').last().before('<script src="/demo.js"></script>');
 await mkdir(out+'/en',{recursive:true});
 await cp(new URL('booking-review-en.html',here),out+'/en/booking-review.html');
-const fixture={id:'sample000',details_json:JSON.stringify({langue:'en',lits:1}),paye:894,versement:894,total:3577,arrivee:'2027-06-14',depart:'2027-06-15',echeance:'2027-05-15',payment_intent_id:'sample'};
+const fixture={id:'sample000',details_json:JSON.stringify({langue:'en',lits:1}),paye:1789,versement:1789,total:3577,arrivee:'2027-06-14',depart:'2027-06-15',echeance:'2027-05-15',payment_intent_id:'sample'};
 for(const message of notificationsRecette(fixture,'2027-05-15')){
   const name=message.type==='solde'?'balance':'confirmation';
   const display=load('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Booking email | Chambalade</title></head><body><p><a href="/en/booking-review.html">Back to booking screens</a></p><p>Sample email. No message is sent.</p>'+message.html+'</body></html>');
@@ -318,6 +322,7 @@ await writeFile(out + '/_headers', '/*\n  Content-Security-Policy: ' + csp + '\n
 await mkdir(out+'/stripe-ecran',{recursive:true});
 await cp(new URL('recette-stripe.html',here),out+'/stripe-ecran/index.html');
 await cp(new URL('recette-stripe.js',here),out+'/recette-stripe.js');
+await cp(new URL('politique-recette.mjs',here),out+'/politique-recette.mjs');
 const worker = await build({ configFile: false, publicDir:false, build: {write:false, minify:true, lib:{entry:'scripts/demo-reservation/worker-recette.ts',formats:['es'],fileName:'worker'}}});
 const moduleWorker = (Array.isArray(worker)?worker:[worker])[0].output.find(x=>x.type==='chunk');
 if(!moduleWorker)throw Error('Module Stripe Sandbox absent');
