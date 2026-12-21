@@ -21,6 +21,9 @@
       choix.find(input => input.checked)?.focus();
     }
     document.documentElement.dataset.demoParcours = mode ?? '';
+    const titre = document.querySelector('#reserver-titre');
+    if (titre) titre.textContent = mode === 'activites' ? 'Réserver une activité'
+      : mode === 'gite' || mode === 'les-deux' ? 'Composer mon séjour' : 'Réservation';
     activites.hidden = mode !== 'les-deux';
     journee.hidden = mode !== 'activites';
   }
