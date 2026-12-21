@@ -51,7 +51,7 @@ settings.text.quote.groupLabels = { stay: 'Séjour', lodging: 'Hébergement', me
 settings.text.quote.lines.pique_nique = 'Pique-nique';
 settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
-settings.text.quote.balanceDue = 'Solde de 50 % : un lien de paiement vous sera envoyé par e-mail le {date} (30 jours avant votre arrivée).';
+settings.text.quote.balanceDue = 'Solde de 50 %{amount} : un lien de paiement vous sera envoyé par e-mail le {date} (30 jours avant votre arrivée).';
 settings.text.quote.deposit = 'À régler à la réservation';
 $('#reserver-donnees').text(JSON.stringify(settings).replaceAll('<', '\\u003c'));
 $('.anti-robot').attr('hidden', '');
