@@ -206,15 +206,21 @@ cartesJournee.find('[data-choisir-activite]').each((_, node) => {
 });
 journee.find('.extra-grid').before(cartesJournee);
 $('html').attr('data-demo-parcours','');
-$('#formulaire').before(parcours, journee);
-$('#reserver-titre + div > p').first().text('Choisissez ce que vous souhaitez réserver pour afficher uniquement les étapes utiles.');
+const noteParcours = $('<p class="aide" id="demo-parcours-aide">Choisissez ce que vous souhaitez réserver pour afficher uniquement les étapes utiles.</p>');
+parcours.attr('aria-describedby', 'demo-parcours-aide').find('legend').after(noteParcours);
+$('#reserver-titre + div > p').first().remove();
+const titreParcours = $('#reserver-titre').remove();
+$('.hero').removeAttr('aria-labelledby');
+$('head').append('<style>.demo-parcours-titre{grid-column:1/-1;margin:0}html[data-demo-parcours=""] .demo-parcours-titre{display:none}</style>');
+journee.attr('aria-labelledby','reserver-titre').find('h2').remove();
+$('#formulaire').before(parcours, titreParcours.addClass('demo-parcours-titre'), journee);
 app.before('<script src="/demo.js"></script><script defer src="/choix-parcours.js"></script>');
 await mkdir(out + '/_astro', { recursive: true });
 await mkdir(out + '/stripe-form-source', {recursive:true});
 await writeFile(out + '/stripe-form-source/index.html', $.html());
 // L’aperçu autonome ne dépend ni de Stripe ni du stock de la recette.
 $('html').attr('data-quote-preview','fr');
-$('#reserver-titre + div').append('<p class="aide">Aperçu interactif : dates fictives et estimation uniquement, sans envoi ni paiement.</p>');
+$('.hero > div').append('<p class="aide">Aperçu interactif : dates fictives et estimation uniquement, sans envoi ni paiement.</p>');
 $('#bloc-contact, #envoyer, [aria-label="Règles de paiement"]').attr('hidden','');
 await mkdir(out + '/essai-reservation', {recursive:true});
 await writeFile(out + '/essai-reservation/index.html', $.html());
