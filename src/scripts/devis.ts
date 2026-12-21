@@ -68,7 +68,7 @@ export function dessinerDevis(zone: HTMLElement, devis: DevisApi, t: TextesDevis
       ? (fr ? 'Séjour dans moins de 30 jours : échéance de paiement à confirmer.' : 'Stay starts in less than 30 days: payment deadline to be confirmed.')
       : texte, ...(solde === null || soldeDansLeTexte ? [] : [` ${euros(solde)}`])]));
   }
-  if (devis.provisoire) zone.append(el('p', { class: 'aide alerte' }, [t.provisional]));
+  if (devis.provisoire && t.provisional) zone.append(el('p', { class: 'aide alerte' }, [t.provisional]));
   if (!devis.complet) zone.append(el('p', { class: 'aide alerte' }, [t.incomplete]));
   if (avertissements.length > 0) {
     zone.append(el('div', { class: 'alerte' }, [el('p', {}, [t.availabilityWarning]), el('ul', {}, avertissements.map(m => el('li', {}, [m])))]));
