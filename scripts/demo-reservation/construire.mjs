@@ -162,7 +162,7 @@ $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rie
 $('#devis .mention').after('<p class="aide demo-taxe">Taxe de séjour estimée pour 2027 : 2 % du prix de la nuitée hors taxes par occupant, plus la part départementale et dans la limite du plafond local. Les mineurs ne paient pas la taxe.</p>');
 $('#envoyer').text('Continuer vers le paiement');
 const htmlRegles=(langue,titre,regles)=>'<section class="bloc" aria-label="'+titre+'"><strong>'+titre+'</strong><ul>'+reglesRecette[langue][regles].map(texte=>'<li>'+texte+'</li>').join('')+'</ul></section>';
-$('#envoyer').before(htmlRegles('fr','Règles de paiement','paiement'),htmlRegles('fr','Conditions d’annulation','annulation'));
+$('#envoyer').before(htmlRegles('fr','Conditions de réservation','paiement'),htmlRegles('fr','Conditions d’annulation','annulation'));
 $('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 $('#bloc-contact legend').text('Vos coordonnées');
 $('#bloc-contact label[for="nom"]').text('Nom');
