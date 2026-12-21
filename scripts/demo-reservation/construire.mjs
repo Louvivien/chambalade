@@ -198,6 +198,7 @@ $('#equestre-cartes [data-choisir-activite]').each((_, node) => {
     ...(Number.isInteger(estimation) ? {'data-cents':estimation} : {})}).text(nom));
 });
 $('#bloc-activites .equestre-nav').remove();
+$('#equestre-cartes [data-choisir-activite]').text('Réserver cette activité');
 const cartesJournee = $('#equestre-cartes').clone().removeAttr('id');
 cartesJournee.find('[data-choisir-activite="forfait_resident"]').closest('li').remove();
 cartesJournee.find('[data-choisir-activite]').each((_, node) => {
