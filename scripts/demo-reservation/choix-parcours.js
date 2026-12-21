@@ -48,5 +48,7 @@
     resultat.textContent = option.dataset.nom + ' · '+ dates.format(new Date(jour.value+'T12:00Z'))+' · '+nombre.value+' participant(s). '+tarif+' Créneau à confirmer. Aucune réservation ni paiement.';
     resultat.hidden = false;
   });
+  const raccourci = new URLSearchParams(location.search).get('parcours');
+  if (raccourci === 'activites') choix.find(input => input.value === 'activites').checked = true;
   ouvrir();
 })();
