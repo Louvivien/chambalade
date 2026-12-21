@@ -174,9 +174,9 @@ function afficherConditionSelonArrivee() {
     texte.hidden = false;
     texte.textContent = aujourdhui >= echeance
       ? 'Vous réglez la totalité du prix du séjour au moment de réserver.'
-      : 'Vous payez la moitié du prix du séjour au moment de réserver. Le ' +
-        format.format(new Date(echeance + 'T12:00:00Z')) +
-        ', vous recevrez un lien par e-mail pour payer l’autre moitié.';
+      : 'Vous payez 50 % du prix du séjour au moment de la réservation. Le ' +
+        format.format(new Date(echeance + 'T12:00:00Z')).replace(/^1(?= )/, '1er') +
+        ' (30 jours avant votre arrivée), vous recevrez un lien par e-mail pour régler le solde de 50 %.';
   };
   new MutationObserver(actualiser).observe(arrivee, { attributes: true, attributeFilter: ['data-iso'] });
   window.addEventListener('focus', actualiser);
