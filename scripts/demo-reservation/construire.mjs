@@ -58,7 +58,7 @@ $('.anti-robot').attr('hidden', '');
 $('title').text('Réservation · Chambalade');
 $('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
 $('h1#reserver-titre').before(await readFile(new URL('bandeau.html', here), 'utf8'));
-$('#reserver-titre').text('Réservation').addClass('visuellement-cache');
+$('#reserver-titre').text('Réservation');
 $('#reserver-titre + div > p').first().text('Choisissez vos dates, votre chambre ou vos lits, puis vos repas, vos options et vos activités. Le devis se met à jour à chaque choix.');
 const libelleEnfants = $('label[for="enfants"]');
 if (libelleEnfants.length !== 1 || $('#chevaux-aide').length !== 1) throw Error('Libellés voyageurs introuvables');
