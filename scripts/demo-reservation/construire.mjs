@@ -75,7 +75,7 @@ introRepas.text('Réservez vos repas au gîte. Indiquez le nombre de personnes p
 const serviettes = $('label[for="option-serviettes"]');
 const alimentCheval = $('label[for="option-aliment_cheval"]');
 if (serviettes.length !== 1 || alimentCheval.length !== 1) throw Error('Options de séjour introuvables');
-serviettes.html('Location de serviettes<br><small class="aide demo-option-consigne">2 € par serviette.<br>Serviettes de toilette et/ou de bain.<br>Sélectionnez le nombre de serviettes demandées :</small>');
+serviettes.html('Location de serviettes <small class="aide demo-option-consigne">(2&nbsp;€ par serviette de toilette ou de bain)</small><br><small class="aide demo-option-consigne">Sélectionnez le nombre de serviettes demandées :</small>');
 $('#option-serviettes-aide').remove();
 $('#option-serviettes').removeAttr('aria-describedby');
 const chambre3 = $('#fiche-chambre_privee-info');
