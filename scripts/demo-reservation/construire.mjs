@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, writeFile, cp, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { load } from 'cheerio';
 import { build } from 'vite';
+import { activites as catalogue } from '../../src/lib/reservation/catalogue.ts';
 import { notificationsRecette } from './notifications-recette.mjs';
 
 const out = '.audit/reservation-demo';
@@ -57,7 +58,7 @@ $('.anti-robot').attr('hidden', '');
 $('title').text('Réservation · Chambalade');
 $('head').append('<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp.replace(/; frame-ancestors 'none'/, '') + '"><link rel="stylesheet" href="/demo.css">');
 $('h1#reserver-titre').before(await readFile(new URL('bandeau.html', here), 'utf8'));
-$('#reserver-titre').text('Composer mon séjour');
+$('#reserver-titre').text('Réservation');
 $('#reserver-titre + div > p').first().text('Choisissez vos dates, votre chambre ou vos lits, puis vos repas, vos options et vos activités. Le devis se met à jour à chaque choix.');
 const libelleEnfants = $('label[for="enfants"]');
 if (libelleEnfants.length !== 1 || $('#chevaux-aide').length !== 1) throw Error('Libellés voyageurs introuvables');
@@ -152,7 +153,7 @@ optionGrille.addClass('demo-options-champs').append(champChevaux, champChien, ch
 $('#chevaux-aide').after('<label class="aide demo-quantite" for="chevaux">Nombre de chevaux :</label>');
 $('#option-chiens-aide').after('<label class="aide demo-quantite" for="option-chiens">Nombre de chiens :</label>');
 if ($('#bloc-options #option-chiens-aide').length !== 1 || $('#bloc-options #chevaux-aide').length !== 1) throw Error('Notes animaux absentes des options');
-$('.opening').text('Séjours à partir du 1er mai 2027.');
+$('.hero .opening').text('Ouverture le 1er mai 2027');
 $('#confirmation-titre').text('Demande simulée');
 $('#confirmation > p').slice(1).remove();
 $('#confirmation > .reference-ligne').after('<p>La simulation est terminée. Rien n’a été transmis à Chambalade.</p><p>Aucune vraie date n’a été bloquée et aucun paiement n’a été effectué.</p>');
@@ -177,10 +178,54 @@ $('#bloc-contact a[href]').removeAttr('href');
 $('noscript .pending').remove();
 const app = $('script[type="module"][src]').last();
 if (!app.length) throw Error('Module du formulaire introuvable');
-app.before('<script src="/demo.js"></script>');
+const parcours = $('<fieldset class="bloc demo-parcours"><legend>Que souhaitez-vous réserver ?</legend><div class="demo-parcours-choix"></div></fieldset>');
+for (const [mode, nom] of [['gite', 'Gîte'], ['activites', 'Activités'], ['les-deux', 'Les deux']]) {
+  parcours.find('.demo-parcours-choix').append($('<label>').append(
+    $('<input type="radio" name="type-reservation">').attr({value:mode,'aria-controls':mode === 'activites' ? 'demo-activites-seules' : 'formulaire'}),
+    $('<span>').text(nom)));
+}
+const journee = $('<form id="demo-activites-seules" class="bloc" hidden><h2>Choisir une activité</h2><p class="aide">Indiquez votre date et le nombre de participants. Cette démo ne transmet aucune réservation.</p><div class="extra-grid"><label class="champ">Activité<select required><option value="">Choisir une activité</option></select></label><label class="champ">Date souhaitée<input type="date" required></label><label class="champ">Participants<input type="number" min="1" max="30" value="1" required></label></div><button type="submit" class="button">Voir le récapitulatif</button><output hidden></output></form>');
+$('#equestre-cartes [data-choisir-activite]').each((_, node) => {
+  const bouton = $(node);
+  const id = bouton.attr('data-choisir-activite');
+  if (id === 'forfait_resident') return;
+  const fiche = activitesDemo[id] ?? catalogue[id];
+  const nom = fiche?.label ?? fiche?.fr ?? bouton.closest('li').find('h3').text().trim();
+  const estimation = !fiche?.unit || fiche.unit === 'person' ? fiche?.cents : null;
+  const tarif = bouton.prev('p').text().trim();
+  // Seuls les tarifs explicitement par participant sont multipliés.
+  journee.find('select').append($('<option>').attr({value:id,'data-nom':nom,'data-max':fiche?.max ?? 30,'data-tarif':tarif,
+    ...(Number.isInteger(estimation) ? {'data-cents':estimation} : {})}).text(nom));
+});
+$('#bloc-activites .equestre-nav').remove();
+$('#equestre-cartes [data-choisir-activite]').text('Réserver cette activité');
+const cartesJournee = $('#equestre-cartes').clone().removeAttr('id');
+cartesJournee.find('[data-choisir-activite="forfait_resident"]').closest('li').remove();
+cartesJournee.find('[data-choisir-activite]').each((_, node) => {
+  const bouton = $(node);
+  bouton.attr('data-activite-seule', bouton.attr('data-choisir-activite')).removeAttr('data-choisir-activite aria-describedby');
+});
+journee.find('.extra-grid').before(cartesJournee);
+$('html').attr('data-demo-parcours','');
+const noteParcours = $('<p class="aide" id="demo-parcours-aide">Choisissez ce que vous souhaitez réserver pour afficher uniquement les étapes utiles.</p>');
+parcours.attr('aria-describedby', 'demo-parcours-aide').find('legend').after(noteParcours);
+$('#reserver-titre + div > p').first().remove();
+const titreParcours = $('#reserver-titre').remove();
+$('.hero').removeAttr('aria-labelledby');
+$('head').append('<style>html[data-demo-parcours] .hero{padding-block:.75rem!important;gap:.3rem!important}html[data-demo-parcours] .hero p{margin-block:.2rem}html[data-demo-parcours] .reserver{padding-block-start:clamp(.7rem,2vw,1.15rem)}.reserver>.demo-parcours{padding-block-start:.85rem;gap:.7rem}.reserver>h1.demo-parcours-titre{grid-column:1/-1;margin:clamp(1.8rem,4vw,2.75rem) 0 clamp(1.25rem,3vw,1.9rem);max-width:none;white-space:nowrap;font-size:clamp(1.45rem,6vw,3rem);line-height:1.16}.reserver>#demo-activites-seules{gap:1rem}html[data-demo-parcours] .hero .opening{margin:.2rem 0}html[data-demo-parcours=""] .demo-parcours-titre{display:none}</style>');
+journee.attr('aria-labelledby','reserver-titre').find('h2').remove();
+$('#formulaire').before(parcours, titreParcours.addClass('demo-parcours-titre'), journee);
+app.before('<script src="/demo.js"></script><script defer src="/choix-parcours.js"></script>');
 await mkdir(out + '/_astro', { recursive: true });
 await mkdir(out + '/stripe-form-source', {recursive:true});
 await writeFile(out + '/stripe-form-source/index.html', $.html());
+// L’aperçu autonome ne dépend ni de Stripe ni du stock de la recette.
+$('html').attr('data-quote-preview','fr');
+$('.hero > div').append('<p class="aide">Aperçu interactif : dates fictives et estimation uniquement, sans envoi ni paiement.</p>');
+$('#bloc-contact, #envoyer, [aria-label="Règles de paiement"]').attr('hidden','');
+await mkdir(out + '/essai-reservation', {recursive:true});
+await writeFile(out + '/essai-reservation/index.html', $.html());
+
 const en = load(await readFile(base + '/en/reserver/index.html', 'utf8'));
 if (en('#formulaire').length !== 1 || en('#reserver-donnees').length !== 1) throw Error('English booking source missing');
 en('header.site-header, footer.site-footer, script[src^="https:"], link[rel="canonical"], link[rel="alternate"], meta[property^="og:"], meta[name="robots"], meta[name^="twitter:"]').remove();
@@ -263,6 +308,7 @@ await writeFile(out + '/_redirects', [
   '/vue-gestion-exemple/ /recette-stripe/tableau/ 302',
 ].join('\n') + '\n');
 await cp(new URL('demo.css', here), out + '/demo.css');
+await cp(new URL('choix-parcours.js', here), out + '/choix-parcours.js');
 const bundles = await build({ configFile: false, publicDir: false, build: { write: false, minify: true, lib: { entry: 'scripts/demo-reservation/modele.ts', formats: ['iife'], name: 'ChambaladeDemo' } } });
 const js = (Array.isArray(bundles) ? bundles : [bundles])[0].output.find(x => x.type === 'chunk');
 if (!js) throw Error('Adaptateur de simulation absent');

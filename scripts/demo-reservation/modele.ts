@@ -57,7 +57,8 @@ window.turnstile = {
   reset: () => queueMicrotask(() => fournirJeton?.('chambalade-demo')),
 };
 const reseauRecette=window.fetch.bind(window);
-const devisAnglais=document.documentElement.dataset.quotePreview==='en';
+const modeApercu=document.documentElement.dataset.quotePreview;
+const devisLocal=modeApercu==='en'||modeApercu==='fr';
 const langueReservation=document.documentElement.lang==='en'?'en':'fr';
 
 type NuitStock={nuit:string,libres:Record<string,number|null>};
@@ -79,7 +80,7 @@ window.fetch = async (entree, init) => {
   const url = new URL(typeof entree === 'string' || entree instanceof URL ? entree : entree.url, location.href);
   if (url.origin !== location.origin) return Response.json({}, { status: 404 });
   if (url.pathname === '/api/disponibilites') {
-    if(devisAnglais)return Response.json({nuits:nuitsDuSejour(url.searchParams.get('du')??'',url.searchParams.get('au')??'').map(nuit=>({nuit,libres:{chambre_privee:1,chambre_2:1,chambre_3:1,dortoir:6,paddocks:30}}))});
+    if(devisLocal)return Response.json({nuits:nuitsDuSejour(url.searchParams.get('du')??'',url.searchParams.get('au')??'').map(nuit=>({nuit,libres:{chambre_privee:1,chambre_2:1,chambre_3:1,dortoir:6,paddocks:30}}))});
     const r=await reseauRecette('/recette-stripe/api/disponibilites'+url.search,{cache:'no-store'});
     if(!r.ok)return r;
     const data=await r.json();
@@ -90,7 +91,7 @@ window.fetch = async (entree, init) => {
   }
   if (url.pathname !== '/api/devis' && url.pathname !== '/api/demandes') return Response.json({}, { status: 404 });
   const soumission = url.pathname.endsWith('/demandes');
-  if(soumission&&devisAnglais)return Response.json({erreurs:[{code:'paiement_non_disponible',message:'Payment is not available in the English preview.'}]},{status:422});
+  if(soumission&&devisLocal)return Response.json({erreurs:[{code:'paiement_non_disponible',message:modeApercu==='en'?'Payment is not available in the English preview.':'Aucun envoi ni paiement dans cet aperçu.'}]},{status:422});
   const body = JSON.parse(String(init?.body));
   const demande: DemandeSejour = soumission ? body.sejour : body;
   // La démo réutilise les trois champs existants ; le troisième représente une demande de bagages, jamais une livraison à 10 €.
@@ -123,7 +124,7 @@ window.fetch = async (entree, init) => {
   // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
 
-  if (devisAnglais)return Response.json({ok:true,devis,disponibilite:{erreurs:[]}});
+  if (devisLocal)return Response.json({ok:true,devis,disponibilite:{erreurs:[]}});
   if (!soumission) {
     try{
       const data=await lireStock(sejour.arrivee,sejour.depart);
