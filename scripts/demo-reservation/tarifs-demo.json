@@ -1,15 +1,89 @@
 {
   "forfaitGiteCents": 3000,
   "activitesDemo": {
+    "decouverte_cheval": {
+      "label": "Découverte du cheval à pied · 1 h",
+      "en": "Meet the horse on foot · 1 hour",
+      "cents": 3000,
+      "max": null,
+      "unit": "person",
+      "photo": "amaelle-instinct"
+    },
+    "initiation_montee": {
+      "label": "Initiation montée en carrière · 1 h",
+      "en": "Introductory riding lesson · 1 hour",
+      "cents": 4500,
+      "max": 2,
+      "unit": "person",
+      "photo": "carriere"
+    },
+    "poney_30": {
+      "label": "Balade à poney en famille · 30 min",
+      "en": "Family pony ride · 30 minutes",
+      "cents": 1200,
+      "max": null,
+      "unit": "person"
+    },
+    "poney_60": {
+      "label": "Balade à poney en famille · 1 h",
+      "en": "Family pony ride · 1 hour",
+      "cents": 2000,
+      "max": null,
+      "unit": "person"
+    },
+    "plateau_vos_chevaux": {
+      "label": "Plateau des Chambarans · avec vos chevaux et notre guide",
+      "en": "Chambarans plateau · your horses and our guide",
+      "cents": 4000,
+      "max": null,
+      "unit": "person",
+      "photo": "amaelle-instinct"
+    },
+    "plateau_nos_chevaux": {
+      "label": "Plateau des Chambarans · avec nos chevaux et notre guide",
+      "en": "Chambarans plateau · our horses and guide",
+      "cents": 6000,
+      "max": null,
+      "unit": "person",
+      "photo": "amaelle-instinct"
+    },
+    "digonne_vos_chevaux": {
+      "label": "L’échappée de la Digonne · avec vos chevaux et notre guide",
+      "en": "Digonne trail · your horses and our guide",
+      "cents": 6000,
+      "max": null,
+      "unit": "person",
+      "photo": "amaelle-instinct"
+    },
+    "digonne_nos_chevaux": {
+      "label": "L’échappée de la Digonne · avec nos chevaux et notre guide",
+      "en": "Digonne trail · our horses and guide",
+      "cents": 8000,
+      "max": null,
+      "unit": "person",
+      "photo": "amaelle-instinct"
+    },
+    "ptv_coache": {
+      "label": "Séance coachée PTV avec votre cheval · 1 h",
+      "en": "Coached obstacle course session with your horse · 1 hour",
+      "cents": 4000,
+      "max": null,
+      "unit": "session",
+      "photo": "ptv"
+    },
     "trottinette_1h": {
       "label": "Balade accompagnée en trottinette électrique · 1 h",
       "cents": 3500,
-      "max": null
+      "max": null,
+      "en": "Guided electric scooter ride · 1 hour",
+      "unit": "person"
     },
     "trottinette_2h": {
       "label": "Balade accompagnée en trottinette électrique · 2 h",
       "cents": 5500,
-      "max": null
+      "max": null,
+      "en": "Guided electric scooter ride · 2 hours",
+      "unit": "person"
     }
   },
   "taxeSejourRoybon": {
