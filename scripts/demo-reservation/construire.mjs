@@ -10,6 +10,8 @@ const out = '.audit/reservation-demo';
 const base = '.audit/reservation-base';
 const here = new URL('./', import.meta.url);
 const { forfaitGiteCents, activitesDemo } = JSON.parse(await readFile(new URL('tarifs-demo.json', here), 'utf8'));
+const catalogueRetire = ['trec_weekend', 'trec_journee', 'initiation_carriere', 'initiation_balade', 'balade', 'rando_journee'];
+const estimationsActivites = [...Object.entries(activitesDemo).filter(([,item]) => item.unit !== 'session').map(([id]) => id), 'carriere', 'ptv'];
 const prixForfaitGite = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(forfaitGiteCents / 100);
 const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 await rm(base, { recursive: true, force: true });
@@ -49,7 +51,7 @@ settings.activitesDemo = activitesDemo;
 settings.activitesSansDate = ['forfait_resident'];
 settings.text.quote.groupLabels = { stay: 'Séjour', lodging: 'Hébergement', meals: 'Repas', options: 'Options du séjour', activities: 'Activités proposées', activityIds: Object.keys(activitesDemo) };
 settings.text.quote.lines.pique_nique = 'Pique-nique';
-settings.text.quote.activityEstimateIds = Object.keys(activitesDemo);
+settings.text.quote.activityEstimateIds = estimationsActivites;
 for (const [id, item] of Object.entries(activitesDemo)) settings.text.quote.lines[id] = item.label;
 settings.text.quote.balanceDue = 'Solde de 50 %{amount} : un lien de paiement vous sera envoyé par e-mail le {date} (30 jours avant votre arrivée).';
 settings.text.quote.deposit = 'À régler à la réservation';
@@ -109,7 +111,7 @@ for (const [id, libelle] of Object.entries(demandesOptions)) {
 }
 $('#bloc-options > .extra-grid').after(autresOptions);
 $('select[data-activite-id] option[value="bagages"]').remove();
-for (const id of ['trec_weekend', 'trec_journee']) {
+for (const id of catalogueRetire) {
   $('[data-choisir-activite="' + id + '"]').closest('.equestre-carte').remove();
   $('select[data-activite-id] option[value="' + id + '"]').remove();
 }
@@ -129,15 +131,27 @@ $('#activites-aide').text('Choisissez vos dates de séjour, puis une activité e
 $('#bloc-activites .equestre-carte').first().before(carteForfait.closest('.equestre-carte'));
 $('select[data-activite-id]').prepend(optionForfait);
 const illustrationTrottinette = '<svg viewBox="0 0 160 96" width="160" height="96" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="39" cy="74" r="11"/><circle cx="119" cy="74" r="11"/><path d="M39 74h70l-8-53h13m-13 0h-9M57 66h46"/><path d="m68 29-9 13h10l-6 12 16-17H68l5-8"/></svg>';
-for (const [id, item] of Object.entries(activitesDemo)) {
-  const prix = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(item.cents / 100);
-  const fiche = $('<li class="equestre-carte demo-trottinette">').append(
-    $('<div class="demo-trottinette-visuel" aria-hidden="true">').html(illustrationTrottinette),
-    $('<div>').append($('<h3>').text(item.label), $('<p>').text(prix + ' / personne'),
-      $('<button type="button" class="lien" aria-describedby="activites-aide">').attr('data-choisir-activite', id).text('Demander cette activité')));
-  $('#equestre-cartes').append(fiche);
-  $('select[data-activite-id]').append($('<option>').attr('value', id).text(item.label + ' · ' + prix + ' / personne'));
+function ajouterCartesCatalogue(html, langue) {
+  const fr = langue === 'fr';
+  for (const [id, item] of Object.entries(activitesDemo)) {
+    const prix = new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB', {style:'currency',currency:'EUR',maximumFractionDigits:0}).format(item.cents / 100);
+    const nom = fr ? item.label : item.en;
+    const unite = item.unit === 'session' ? (fr ? ' / heure' : ' / hour') : (fr ? ' / personne' : ' / person');
+    const visuel = item.photo ? html('<img loading="lazy" decoding="async" width="720" height="432" alt="">').attr('src', '/equestre/'+item.photo+'.webp') :
+      html('<div class="demo-trottinette-visuel" aria-hidden="true">').html(id.startsWith('trottinette_') ? illustrationTrottinette : '<span>🐴</span>');
+    const fiche = html('<li class="equestre-carte">').append(visuel,
+      html('<div>').append(html('<h3>').text(nom), html('<p>').text(prix + unite),
+        html('<button type="button" class="lien" aria-describedby="activites-aide">').attr('data-choisir-activite', id).text(fr ? 'Réserver cette activité' : 'Request this activity')));
+    html('#equestre-cartes').append(fiche);
+    html('select[data-activite-id]').append(html('<option>').attr('value',id).text(nom + ' · ' + prix + unite));
+  }
+  // La séance coachée en carrière reste une prise de contact, non réservable au tarif automatique.
+  const coach = html('<li class="equestre-carte">').append(html('<img src="/equestre/carriere.webp" width="720" height="432" alt="" loading="lazy">'),
+    html('<div>').append(html('<h3>').text(fr ? 'Séance coachée en carrière avec votre cheval' : 'Coached arena session with your horse'),
+      html('<a class="lien" href="https://vitrine-balades-et-sejours.chambalade-vitrine.pages.dev/#contacts">').text(fr ? 'Nous contacter' : 'Contact us')));
+  html('#equestre-cartes').append(coach);
 }
+ajouterCartesCatalogue($, 'fr');
 $('#ajouter-activite').text('Ajouter une activité');
 $('#dates-aide').text('Touchez ou cliquez sur votre jour d’arrivée, puis sur votre jour de départ.');
 $('#enfants-aide').text('Les enfants comptent dans le nombre de voyageurs.');
@@ -191,9 +205,9 @@ $('#equestre-cartes [data-choisir-activite]').each((_, node) => {
   if (id === 'forfait_resident') return;
   const fiche = activitesDemo[id] ?? catalogue[id];
   const nom = fiche?.label ?? fiche?.fr ?? bouton.closest('li').find('h3').text().trim();
-  const estimation = !fiche?.unit || fiche.unit === 'person' ? fiche?.cents : null;
+  const estimation = !fiche?.unit || ['person','rider_hour','rider_half_day'].includes(fiche.unit) ? fiche?.cents : null;
   const tarif = bouton.prev('p').text().trim();
-  // Seuls les tarifs explicitement par participant sont multipliés.
+  // Une demande de location représente un créneau d’une heure ou une demi-journée. Ne pas multiplier une séance coachée facturée à l’heure par les participants.
   journee.find('select').append($('<option>').attr({value:id,'data-nom':nom,'data-max':fiche?.max ?? 30,'data-tarif':tarif,
     ...(Number.isInteger(estimation) ? {'data-cents':estimation} : {})}).text(nom));
 });
@@ -254,6 +268,7 @@ for (const id of ['trec_weekend','trec_journee']) {
   en('select[data-activite-id] option[value="'+id+'"]').remove();
 }
 en('select[data-activite-id] option[value="bagages"]').remove();
+ajouterCartesCatalogue(en, 'en');
 en('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 en('#bloc-contact #consentement').siblings('span').text('I have checked my contact details.');
 en('#bloc-contact #consentement-aide').text('Your booking confirmation will be sent to this address after payment.');
@@ -271,9 +286,10 @@ Object.assign(enSettings.text.quote, {
  deliveryPendingUnit:'per delivery', luggagePendingDetail:'€5 per trip plus €1.60 per kilometre, regardless of the number of bags.',
  giteEstimate:true, balanceDue:'We’ll email you a link to pay the balance 30 days before arrival. Payment is due on {date}. There is no automatic charge.',
  groupLabels:{stay:'Stay',lodging:'Accommodation',meals:'Meals',options:'Extras',activities:'Activities',activityIds:Object.keys(activitesDemo)},
- activityEstimateIds:Object.keys(activitesDemo)
+ activityEstimateIds:estimationsActivites
 });
 Object.assign(enSettings.text.quote.lines,{courses_roybon:'Roybon grocery or meal delivery',courses_intermarche:'Grocery or meal delivery from nearby towns',bagages:'Luggage transfer',cheval:'Horse paddock, hay included',serviettes:'Towel hire',taxe_sejour:'Estimated visitor tax',forfait_resident:'Guest package: riding arena and PTV course'});
+for (const [id, item] of Object.entries(activitesDemo)) enSettings.text.quote.lines[id] = item.en;
 en('#reserver-donnees').text(JSON.stringify(enSettings).replaceAll('<','\\u003c'));
 en('html').attr('data-quote-preview','en');
 en('script[type="module"][src]').last().before('<script src="/demo.js"></script>');
