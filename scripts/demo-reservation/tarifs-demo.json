@@ -70,20 +70,6 @@
       "max": null,
       "unit": "session",
       "photo": "ptv"
-    },
-    "trottinette_1h": {
-      "label": "Balade accompagnée en trottinette électrique · 1 h",
-      "cents": 3500,
-      "max": null,
-      "en": "Guided electric scooter ride · 1 hour",
-      "unit": "person"
-    },
-    "trottinette_2h": {
-      "label": "Balade accompagnée en trottinette électrique · 2 h",
-      "cents": 5500,
-      "max": null,
-      "en": "Guided electric scooter ride · 2 hours",
-      "unit": "person"
     }
   },
   "taxeSejourRoybon": {
