@@ -37,7 +37,7 @@
       "cents": 4000,
       "max": null,
       "unit": "person",
-      "photo": "amaelle-instinct"
+      "photo": "plateau"
     },
     "plateau_nos_chevaux": {
       "label": "Plateau des Chambarans · avec nos chevaux et notre guide",
@@ -45,7 +45,7 @@
       "cents": 6000,
       "max": null,
       "unit": "person",
-      "photo": "amaelle-instinct"
+      "photo": "plateau"
     },
     "digonne_vos_chevaux": {
       "label": "L’échappée de la Digonne · avec vos chevaux et notre guide",
@@ -53,7 +53,7 @@
       "cents": 6000,
       "max": null,
       "unit": "person",
-      "photo": "amaelle-instinct"
+      "photo": "digonne"
     },
     "digonne_nos_chevaux": {
       "label": "L’échappée de la Digonne · avec nos chevaux et notre guide",
@@ -61,7 +61,7 @@
       "cents": 8000,
       "max": null,
       "unit": "person",
-      "photo": "amaelle-instinct"
+      "photo": "digonne"
     },
     "ptv_coache": {
       "label": "Séance coachée PTV avec votre cheval · 1 h",
