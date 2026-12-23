@@ -150,11 +150,6 @@ function ajouterCartesCatalogue(html, langue) {
   const coursPtv = html('[data-choisir-activite="ptv_coache"]').closest('.equestre-carte');
   locationPtv.after(coursPtv);
   html('select[data-activite-id] option[value="ptv"]').after(html('select[data-activite-id] option[value="ptv_coache"]'));
-  // La séance coachée en carrière reste une prise de contact, non réservable au tarif automatique.
-  const coach = html('<li class="equestre-carte">').append(html('<img src="/equestre/carriere.webp" width="720" height="432" alt="" loading="lazy">'),
-    html('<div>').append(html('<h3>').text(fr ? 'Séance coachée en carrière avec votre cheval' : 'Coached arena session with your horse'),
-      html('<a class="lien" href="https://vitrine-balades-et-sejours.chambalade-vitrine.pages.dev/#contacts">').text(fr ? 'Nous contacter' : 'Contact us')));
-  html('#equestre-cartes').append(coach);
 }
 ajouterCartesCatalogue($, 'fr');
 $('#ajouter-activite').text('Ajouter une activité');
