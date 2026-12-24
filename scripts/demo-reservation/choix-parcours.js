@@ -48,7 +48,41 @@
     resultat.textContent = option.dataset.nom + ' · '+ dates.format(new Date(jour.value+'T12:00Z'))+' · '+nombre.value+' participant(s). '+tarif+' Créneau à confirmer. Aucune réservation ni paiement.';
     resultat.hidden = false;
   });
-  const raccourci = new URLSearchParams(location.search).get('parcours');
-  if (raccourci === 'activites') choix.find(input => input.value === 'activites').checked = true;
+  const params = new URLSearchParams(location.search);
+  const raccourci = params.get('parcours');
+  const demandes = (params.get('activite') || '').split(',').filter(Boolean);
+  const options = [...selection.options];
+  const direct = demandes.length > 0 && demandes.every(id => options.some(option => option.value === id));
+  if (raccourci === 'activites' || direct) choix.find(input => input.value === 'activites').checked = true;
   ouvrir();
+  if (direct) {
+    // Une activité choisie sur la vitrine n'a pas à être choisie une deuxième fois.
+    cadre.hidden = true;
+    cadre.style.setProperty('display', 'none', 'important');
+    const grille = journee.querySelector('.extra-grid');
+    const catalogue = grille.previousElementSibling;
+    if (catalogue?.querySelector('[data-activite-seule]')) {
+      catalogue.hidden = true;
+      catalogue.style.setProperty('display', 'none', 'important');
+    }
+    const retour = document.createElement('a');
+    retour.href = '?parcours=activites';
+    retour.className = 'lien';
+    retour.textContent = 'Voir toutes les activités';
+    grille.before(retour);
+    if (demandes.length > 1) {
+      // Pour une balade ou un poney, ne pas inventer la formule ou la durée choisie.
+      for (const option of options) {
+        if (option.value && !demandes.includes(option.value)) {
+          option.hidden = true;
+          option.disabled = true;
+        }
+      }
+      options[0].textContent = 'Choisir une formule';
+    } else {
+      selection.value = demandes[0];
+      selection.dispatchEvent(new Event('input', {bubbles:true}));
+      selection.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+  }
 })();
