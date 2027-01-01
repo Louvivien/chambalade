@@ -92,7 +92,6 @@ window.fetch = async (entree, init) => {
   }
   if (url.pathname !== '/api/devis' && url.pathname !== '/api/demandes') return Response.json({}, { status: 404 });
   const soumission = url.pathname.endsWith('/demandes');
-  if(soumission&&devisLocal)return Response.json({erreurs:[{code:'paiement_non_disponible',message:modeApercu==='en'?'Payment is not available in the English preview.':'Aucun envoi ni paiement dans cet aperçu.'}]},{status:422});
   const body = JSON.parse(String(init?.body));
   const demande: DemandeSejour = soumission ? body.sejour : body;
   // La démo réutilise les trois champs existants ; le troisième représente une demande de bagages, jamais une livraison à 10 €.
@@ -126,7 +125,7 @@ window.fetch = async (entree, init) => {
   // Le linge de lit déjà compris est signalé dans l’hébergement, pas comme ligne du devis.
   devis.lignes = devis.lignes.filter(ligne => ligne.id !== 'draps_dortoir' || ligne.statut !== 'incluse');
 
-  if (devisLocal)return Response.json({ok:true,devis,disponibilite:{erreurs:[]}});
+  if (!soumission && devisLocal)return Response.json({ok:true,devis,disponibilite:{erreurs:[]}});
   if (!soumission) {
     try{
       const data=await lireStock(sejour.arrivee,sejour.depart);
@@ -136,11 +135,14 @@ window.fetch = async (entree, init) => {
       return Response.json({ok:true,devis,disponibilite:{erreurs:[{code:'indisponible',message:'Disponibilités non vérifiées pour le moment. Elles seront contrôlées avant tout paiement.'}]}});
     }
   }
+  // Les options non confirmées ne peuvent pas encore être payées. Expliquer le refus avant de créer un dossier de test.
+  if (!devis.complet) return Response.json({erreurs:[{code:'option_a_confirmer',message:'Certaines activités ou options doivent encore être confirmées par Chambalade. Aucun paiement n’a été lancé. Retirez ces options pour réserver maintenant, ou contactez-nous pour organiser votre séjour.'}]},{status:422});
+  if(soumission&&devisLocal)return Response.json({erreurs:[{code:'paiement_non_disponible',message:modeApercu==='en'?'Payment is not available in the English preview.':'Aucun envoi ni paiement dans cet aperçu.'}]},{status:422});
   const rep=await reseauRecette('/recette-stripe/api/dossiers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sejour,langue:langueReservation,aliasRecette:{prenom:body.contact?.prenom,nom:body.contact?.nom},contactRecette:{publicTest:body.consentement===true,email:body.contact?.email,telephone:body.contact?.telephone??'',message:body.contact?.message??''}})});
   const result=await rep.json();
   if(rep.status!==201 || !/^[a-f0-9-]{36}$/.test(result.id??'')){
     if(rep.status===409)lecturesStock.clear();
-    return Response.json({erreurs:Array.isArray(result.erreurs)?result.erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:rep.status===409?409:422});
+    return Response.json({erreurs:Array.isArray(result.erreurs)&&result.erreurs.length>0?result.erreurs:[{code:'paiement_non_disponible',message:result.message??'Paiement de test non disponible.'}]},{status:rep.status===409?409:422});
   }
   location.assign('/recette-stripe/paiement/?dossier='+result.id+(langueReservation==='en'?'&lang=en':''));
   return new Promise<Response>(()=>{});
