@@ -22,14 +22,20 @@
       "en": "Family pony ride · 30 minutes",
       "cents": 1200,
       "max": null,
-      "unit": "person"
+      "unit": "person",
+      "photoUrl": "https://vitrine-balades-et-sejours.chambalade-vitrine.pages.dev/assets/poney-famille-2.webp",
+      "descriptionFr": "Une sortie en famille avec notre voisine Magali et ses poneys (Les Poneys de Magali). Le poney est tenu en main pendant la promenade.",
+      "descriptionEn": "A family outing with our neighbour Magali and her ponies. The pony is led by hand during the walk."
     },
     "poney_60": {
       "label": "Balade à poney en famille · 1 h",
       "en": "Family pony ride · 1 hour",
       "cents": 2000,
       "max": null,
-      "unit": "person"
+      "unit": "person",
+      "photoUrl": "https://vitrine-balades-et-sejours.chambalade-vitrine.pages.dev/assets/poney-famille-2.webp",
+      "descriptionFr": "Une sortie en famille avec notre voisine Magali et ses poneys (Les Poneys de Magali). Le poney est tenu en main pendant la promenade.",
+      "descriptionEn": "A family outing with our neighbour Magali and her ponies. The pony is led by hand during the walk."
     },
     "plateau_vos_chevaux": {
       "label": "Plateau des Chambarans · avec vos chevaux et notre guide",
