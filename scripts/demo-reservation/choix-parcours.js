@@ -37,15 +37,30 @@
     });
   }
   journee.addEventListener('input', () => { resultat.hidden = true; });
-  journee.addEventListener('change', () => {
+  const heure = journee.querySelector('[data-activite-heure]');
+  const demiJournee = journee.querySelector('[data-activite-demi-journee]');
+  function afficherCreneaux() {
+    for (const [champ, actif] of [[heure, selection.value === 'carriere'], [demiJournee, selection.value === 'ptv']]) {
+      champ.closest('label').hidden = !actif;
+      champ.required = actif;
+      champ.disabled = !actif;
+      if (!actif) champ.value = '';
+    }
     nombre.max = selection.selectedOptions[0]?.dataset.max || '30';
-  });
+  }
+  journee.addEventListener('change', afficherCreneaux);
+  afficherCreneaux();
   journee.addEventListener('submit', event => {
     event.preventDefault();
     const option = selection.selectedOptions[0];
     const cents = option.dataset.cents;
     const tarif = cents ? 'Estimation : '+format.format(Number(cents)*nombre.valueAsNumber/100)+'.' : (option.dataset.tarif || 'Tarif sur demande')+'.';
-    resultat.textContent = option.dataset.nom + ' · '+ dates.format(new Date(jour.value+'T12:00Z'))+' · '+nombre.value+' participant(s). '+tarif+' Créneau à confirmer. Aucune réservation ni paiement.';
+    let creneau = '';
+    if (selection.value === 'carriere') {
+      const [h,m] = heure.value.split(':').map(Number);
+      creneau = ' · ' + heure.value + ' – ' + String((h+1)%24).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+    } else if (selection.value === 'ptv') creneau = ' · ' + (demiJournee.value === 'matin' ? 'Matin' : 'Après-midi');
+    resultat.textContent = option.dataset.nom + ' · '+ dates.format(new Date(jour.value+'T12:00Z'))+creneau+' · '+nombre.value+' participant(s). '+tarif+' Créneau à confirmer. Aucune réservation ni paiement.';
     resultat.hidden = false;
   });
   const params = new URLSearchParams(location.search);

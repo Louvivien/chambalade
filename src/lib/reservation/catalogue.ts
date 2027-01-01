@@ -22,7 +22,7 @@ export const activites = {
 } as const;
 export type ExtraId = keyof typeof extras;
 export type ActiviteId = keyof typeof activites;
-export type SouhaitActivite = { id: ActiviteId; date: string; personnes: number };
+export type SouhaitActivite = { id: ActiviteId; date: string; personnes: number; creneau?: string };
 export const libelleCatalogue = (id: string, langue: 'fr' | 'en') =>
   (id === 'pique_nique' ? (langue === 'fr' ? 'Pique-nique' : 'Picnic') : Object.hasOwn(extras, id) ? extras[id as ExtraId][langue] : Object.hasOwn(activites, id) ? activites[id as ActiviteId][langue] : undefined);
 
@@ -33,4 +33,21 @@ export const messageConflitForfaitGite = {
 } as const;
 export function conflitForfaitGite(choix: readonly { id: string }[]): boolean {
   return choix.some(a => a.id === 'forfait_resident') && choix.some(a => a.id === 'carriere' || a.id === 'ptv');
+}
+
+/** Créneaux souhaités des locations, sans garantie de disponibilité. */
+export function typeCreneauLocation(id: string): 'heure' | 'demi-journee' | null {
+  return id === 'carriere' ? 'heure' : id === 'ptv' ? 'demi-journee' : null;
+}
+export function creneauLocationValide(id: string, creneau?: string): boolean {
+  const type = typeCreneauLocation(id);
+  return type === 'heure' ? /^([01]\d|2[0-3]):[0-5]\d$/.test(creneau ?? '') : type === 'demi-journee' ? creneau === 'matin' || creneau === 'apres-midi' : true;
+}
+export function libelleCreneauLocation(creneau: string, fr: boolean): string {
+  if (creneau === 'matin') return fr ? 'Matin' : 'Morning';
+  if (creneau === 'apres-midi') return fr ? 'Après-midi' : 'Afternoon';
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(creneau)) return '';
+  const [h,m] = creneau.split(':').map(Number);
+  const fin = `${String((h+1)%24).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  return `${creneau} – ${fin}`;
 }

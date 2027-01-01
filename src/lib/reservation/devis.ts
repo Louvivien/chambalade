@@ -15,6 +15,7 @@ type PriceId = (typeof priceIds)[number];
 export interface LigneDevis {
   id: PriceId | ExtraId | ActiviteId | 'pique_nique';
   date?: string;
+  creneau?: string;
   repas?: { date: string; personnes: number }[];
   /** Unité réservable concernée, pour les chambres. */
   unite?: string;
@@ -122,7 +123,7 @@ export function calculerDevis(config: ReservationConfig, demande: DemandeSejour,
       statut: tarif.cents === 0 ? 'incluse' : 'calculee', prix_valide: true });
   }
   for (const a of demande.activites ?? []) {
-    lignes.push({ id: a.id, date: a.date, quantite: a.personnes, prix_unitaire_cents: options.activitesDemo && Object.hasOwn(options.activitesDemo, a.id) ? options.activitesDemo[a.id].cents : activites[a.id].cents,
+    lignes.push({ id: a.id, date: a.date, ...(a.creneau ? { creneau: a.creneau } : {}), quantite: a.personnes, prix_unitaire_cents: options.activitesDemo && Object.hasOwn(options.activitesDemo, a.id) ? options.activitesDemo[a.id].cents : activites[a.id].cents,
       total_cents: null, statut: 'a_confirmer', raison: 'creneau_a_confirmer', prix_valide: true });
   }
 

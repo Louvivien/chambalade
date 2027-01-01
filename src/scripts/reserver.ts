@@ -1,5 +1,5 @@
 import { dateParis, nuits } from '../lib/reservation/dates';
-import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
+import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, typeCreneauLocation, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
 import { dateComplete, dateCourte, fixerLangue, libelleNuits, remplir, type Langue } from '../lib/reserver/formats';
 import { messageApi, type ErreurApi } from '../lib/reserver/messages';
 import { entierBorne, nettoyerRepas, sejourDepuisEtat } from '../lib/reserver/sejour';
@@ -96,7 +96,18 @@ function lireActivites() {
     nombre.max = String(Math.min(voyageurs, item.max ?? voyageurs));
     const personnes = entierBorne(nombre.value, Number(nombre.max), 1);
     nombre.value = String(personnes);
-    etat.activites.push({ id, date: date.value, personnes });
+    const typeCreneau = donnees.activitesSansDate?.includes('forfait_resident') ? typeCreneauLocation(id) : null;
+    const heure = ligne.querySelector<HTMLInputElement>('[data-activite-heure]');
+    const demiJournee = ligne.querySelector<HTMLSelectElement>('[data-activite-demi-journee]');
+    for (const [champCreneau, actif] of [[heure, typeCreneau === 'heure'], [demiJournee, typeCreneau === 'demi-journee']] as const) {
+      if (!champCreneau) continue;
+      champCreneau.closest('label')!.hidden = !actif;
+      champCreneau.required = actif;
+      champCreneau.disabled = !actif;
+      if (!actif) champCreneau.value = '';
+    }
+    const creneau = typeCreneau === 'heure' ? heure?.value : typeCreneau === 'demi-journee' ? demiJournee?.value : undefined;
+    etat.activites.push({ id, date: date.value, personnes, ...(creneau ? { creneau } : {}) });
   }
   actualiserConflitForfait();
 }
