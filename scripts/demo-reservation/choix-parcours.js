@@ -70,6 +70,29 @@
     retour.className = 'lien';
     retour.textContent = 'Voir toutes les activités';
     grille.before(retour);
+    if (demandes.every(id => id === 'poney_30' || id === 'poney_60') && catalogue) {
+      // La photo et les informations de l’offre restent visibles sans recommencer le choix d’activité.
+      const cartes = demandes.map(id => catalogue.querySelector('[data-activite-seule="' + id + '"]')?.closest('.equestre-carte')).filter(Boolean);
+      const source = cartes[0];
+      if (source) {
+        const resume = document.createElement('section');
+        resume.setAttribute('aria-label', 'Balade à poney en famille');
+        resume.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem;align-items:center;margin:.9rem 0 1.2rem;max-width:660px';
+        const image = source.querySelector('img')?.cloneNode(true);
+        if (image) { image.style.cssText = 'display:block;width:100%;height:auto;border-radius:8px;aspect-ratio:3/2;object-fit:cover'; resume.append(image); }
+        const texte = document.createElement('div');
+        const titre = document.createElement('h3');
+        titre.textContent = 'Balade à poney en famille';
+        texte.append(titre);
+        const description = source.querySelector('p')?.cloneNode(true);
+        if (description) texte.append(description);
+        const tarifs = document.createElement('p');
+        tarifs.textContent = cartes.map(c => (c.querySelector('h3')?.textContent?.split('·').pop()?.trim() ?? '') + ' : ' + (Array.from(c.querySelectorAll('p')).pop()?.textContent ?? '')).join(' · ');
+        texte.append(tarifs);
+        resume.append(texte);
+        grille.before(resume);
+      }
+    }
     if (demandes.length > 1) {
       // Pour une balade ou un poney, ne pas inventer la formule ou la durée choisie.
       for (const option of options) {
