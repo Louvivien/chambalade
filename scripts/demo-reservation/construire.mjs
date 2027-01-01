@@ -13,7 +13,7 @@ const { forfaitGiteCents, activitesDemo } = JSON.parse(await readFile(new URL('t
 const catalogueRetire = ['trec_weekend', 'trec_journee', 'initiation_carriere', 'initiation_balade', 'balade', 'rando_journee'];
 const estimationsActivites = [...Object.entries(activitesDemo).filter(([,item]) => item.unit !== 'session').map(([id]) => id), 'carriere', 'ptv'];
 const prixForfaitGite = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(forfaitGiteCents / 100);
-const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://vitrine-balades-et-sejours.chambalade-vitrine.pages.dev/assets/poney-famille-2.webp; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 await rm(base, { recursive: true, force: true });
 await rm(out, { recursive: true, force: true });
 execFileSync('npm', ['run', 'config:generer'], { stdio: 'inherit' });
@@ -137,10 +137,10 @@ function ajouterCartesCatalogue(html, langue) {
     const prix = new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB', {style:'currency',currency:'EUR',maximumFractionDigits:0}).format(item.cents / 100);
     const nom = fr ? item.label : item.en;
     const unite = item.unit === 'session' ? (fr ? ' / heure' : ' / hour') : (fr ? ' / personne' : ' / person');
-    const visuel = item.photo ? html('<img loading="lazy" decoding="async" width="720" height="432" alt="">').attr('src', '/equestre/'+item.photo+'.webp') :
+    const visuel = item.photoUrl ? html('<img loading="lazy" decoding="async" width="1200" height="800">').attr({src:item.photoUrl,alt:fr?'Trois enfants à poney accompagnés par des adultes':'Three children riding ponies accompanied by adults'}) : item.photo ? html('<img loading="lazy" decoding="async" width="720" height="432" alt="">').attr('src', '/equestre/'+item.photo+'.webp') :
       html('<div class="demo-trottinette-visuel" aria-hidden="true">').html(id.startsWith('trottinette_') ? illustrationTrottinette : '<span>🐴</span>');
     const fiche = html('<li class="equestre-carte">').append(visuel,
-      html('<div>').append(html('<h3>').text(nom), html('<p>').text(prix + unite),
+      html('<div>').append(html('<h3>').text(nom), (fr ? item.descriptionFr : item.descriptionEn) ? html('<p>').text(fr ? item.descriptionFr : item.descriptionEn) : '', html('<p>').text(prix + unite),
         html('<button type="button" class="lien" aria-describedby="activites-aide">').attr('data-choisir-activite', id).text(fr ? 'Réserver cette activité' : 'Request this activity')));
     html('#equestre-cartes').append(fiche);
     html('select[data-activite-id]').append(html('<option>').attr('value',id).text(nom + ' · ' + prix + unite));
