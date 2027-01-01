@@ -199,7 +199,12 @@ for (const [mode, nom] of [['gite', 'Gîte'], ['activites', 'Activités'], ['les
     $('<input type="radio" name="type-reservation">').attr({value:mode,'aria-controls':mode === 'activites' ? 'demo-activites-seules' : 'formulaire'}),
     $('<span>').text(nom)));
 }
+const champsCreneaux = (fr) => fr
+  ? '<label class="champ" hidden>Heure de début souhaitée (1 h)<input type="time" data-activite-heure disabled></label><label class="champ" hidden>Demi-journée souhaitée<select data-activite-demi-journee disabled><option value="">Choisir un créneau</option><option value="matin">Matin · 9 h–12 h</option><option value="apres-midi">Après-midi · 14 h–17 h</option></select></label>'
+  : '<label class="champ" hidden>Preferred start time (1 hour)<input type="time" data-activite-heure disabled></label><label class="champ" hidden>Preferred half-day<select data-activite-demi-journee disabled><option value="">Choose a time slot</option><option value="matin">Morning · 9 am–noon</option><option value="apres-midi">Afternoon · 2–5 pm</option></select></label>';
 const journee = $('<form id="demo-activites-seules" class="bloc" hidden><h2>Choisir une activité</h2><p class="aide">Indiquez votre date et le nombre de participants. Cette démo ne transmet aucune réservation.</p><div class="extra-grid"><label class="champ">Activité<select required><option value="">Choisir une activité</option></select></label><label class="champ">Date souhaitée<input type="date" required></label><label class="champ">Participants<input type="number" min="1" max="30" value="1" required></label></div><button type="submit" class="button">Voir le récapitulatif</button><output hidden></output></form>');
+journee.find('input[type="date"]').closest('label').after(champsCreneaux(true));
+journee.find('p.aide').text('Indiquez votre date, votre créneau si nécessaire et le nombre de participants. Cette démo ne transmet aucune réservation.');
 $('#equestre-cartes [data-choisir-activite]').each((_, node) => {
   const bouton = $(node);
   const id = bouton.attr('data-choisir-activite');
@@ -209,7 +214,7 @@ $('#equestre-cartes [data-choisir-activite]').each((_, node) => {
   const estimation = !fiche?.unit || ['person','rider_hour','rider_half_day'].includes(fiche.unit) ? fiche?.cents : null;
   const tarif = bouton.prev('p').text().trim();
   // Une demande de location représente un créneau d’une heure ou une demi-journée. Ne pas multiplier une séance coachée facturée à l’heure par les participants.
-  journee.find('select').append($('<option>').attr({value:id,'data-nom':nom,'data-max':fiche?.max ?? 30,'data-tarif':tarif,
+  journee.find('select').first().append($('<option>').attr({value:id,'data-nom':nom,'data-max':fiche?.max ?? 30,'data-tarif':tarif,
     ...(Number.isInteger(estimation) ? {'data-cents':estimation} : {})}).text(nom));
 });
 $('#bloc-activites .equestre-nav').remove();

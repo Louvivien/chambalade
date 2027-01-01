@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { libelleCreneauLocation } from '../../src/lib/reservation/catalogue';
 import { devisRecette } from '../../scripts/demo-reservation/devis-recette';
 import type { DemandeSejour } from '../../src/lib/reservation/types';
 import tarifs from '../../scripts/demo-reservation/tarifs-demo.json';
@@ -23,7 +24,7 @@ describe('Catalogue des activités de la démo Chambalade', () => {
 });
 
 describe('Forfait gîte et locations', () => {
-  const choix = (id: string) => ({ id, date: sejour.arrivee, personnes: 2 }) as NonNullable<DemandeSejour['activites']>[number];
+  const choix = (id: string) => ({ id, date: sejour.arrivee, personnes: 2, ...(id === 'carriere' ? {creneau:'10:00'} : id === 'ptv' ? {creneau:'matin'} : {}) }) as NonNullable<DemandeSejour['activites']>[number];
   for (const id of ['carriere', 'ptv']) {
     it(`refuse le forfait et la location ${id}, dans les deux ordres`, () => {
       for (const activites of [[choix('forfait_resident'), choix(id)], [choix(id), choix('forfait_resident')]]) {
@@ -40,4 +41,26 @@ describe('Forfait gîte et locations', () => {
       if (ids.includes('forfait_resident')) expect(r.devis?.lignes).toContainEqual(expect.objectContaining({ id: 'forfait_resident', prix_unitaire_cents: 3000, quantite: 2 }));
     }
   });
+});
+
+describe('Créneaux souhaités des locations', () => {
+  it('affiche les horaires de demi-journée confirmés', () => {
+    expect(libelleCreneauLocation('matin', true)).toBe('Matin · 9 h–12 h');
+    expect(libelleCreneauLocation('apres-midi', true)).toBe('Après-midi · 14 h–17 h');
+    expect(libelleCreneauLocation('matin', false)).toBe('Morning · 9 am–noon');
+    expect(libelleCreneauLocation('apres-midi', false)).toBe('Afternoon · 2–5 pm');
+  });
+  for (const id of ['carriere', 'ptv'] as const) {
+    it(`exige et affiche le créneau de ${id}`, () => {
+      const a = { id, date: sejour.arrivee, personnes: 1 };
+      const sans = devisRecette({...sejour, activites:[a]});
+      expect(sans.erreurs).toContainEqual(expect.objectContaining({code:'creneau_location_requis'}));
+      const creneau = id === 'carriere' ? '10:30' : 'apres-midi';
+      const avec = devisRecette({...sejour, activites:[{...a,creneau}]});
+      expect(avec.erreurs).toEqual([]);
+      expect(avec.devis?.lignes).toContainEqual(expect.objectContaining({id,creneau,statut:'a_confirmer'}));
+      const invalide = devisRecette({...sejour, activites:[{...a, creneau:id === 'carriere' ? '25:00' : '10:30'}]});
+      expect(invalide.erreurs).toContainEqual(expect.objectContaining({code:'creneau_location_requis'}));
+    });
+  }
 });

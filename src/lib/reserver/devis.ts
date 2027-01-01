@@ -1,9 +1,9 @@
 import { dateCourte, euros, langue } from './formats';
-import { libelleCatalogue } from '../reservation/catalogue';
+import { libelleCatalogue, libelleCreneauLocation } from '../reservation/catalogue';
 import type { ErreurApi } from './messages';
 
 /** Forme du devis renvoyé par l’API (voir src/lib/reservation/devis.ts). */
-export interface LigneApi { id: string; date?: string; repas?: { date: string; personnes: number }[]; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: 'calculee' | 'incluse' | 'a_confirmer' }
+export interface LigneApi { id: string; date?: string; creneau?: string; repas?: { date: string; personnes: number }[]; unite?: string; quantite: number; prix_unitaire_cents: number | null; total_cents: number | null; statut: 'calculee' | 'incluse' | 'a_confirmer' }
 export interface DevisApi { nuits: number; lignes: LigneApi[]; total_cents: number; complet: boolean; provisoire: boolean; acompte_cents: number | null; echeancier?: { pourcentage_acompte: number; solde_cents: number | null; demande_manuelle_le: string } }
 
 export interface TextesDevis { taxSummaryOnly?: boolean; pending: string; included: string; lines: Record<string, string>; roomNightUnits?: { one: string; many: string }; taxPendingDetail?: string; taxMixedDetail?: string; taxNightUnits?: { adult: string; adults: string; night: string; nights: string }; extraQuantityUnits?: Record<string, { one: string; many: string }>; dormNightUnits?: { bed: string; beds: string; night: string; nights: string }; luggageUnits?: { one: string; many: string }; luggagePendingDetail?: string; giteEstimate?: boolean; activityEstimateIds?: readonly string[]; deliveryPendingUnit?: string; dogNightUnits?: { dog: string; dogs: string; night: string; nights: string }; horseNightUnits?: { horse: string; horses: string; night: string; nights: string } }
@@ -46,7 +46,7 @@ export function lignesVue(devis: DevisApi, textes: TextesDevis, nomsUnites: Reco
       : null;
     const texteTaxe = l.id === 'taxe_sejour' ? (l.statut === 'a_confirmer' ? textes.taxPendingDetail
       : l.prix_unitaire_cents === null ? textes.taxMixedDetail : null) : null;
-    const detail = [nom, transfert, l.id === 'bagages' && l.statut === 'a_confirmer' ? textes.luggagePendingDetail : null, estimationGite, livraison, texteTaxe, l.date ? `${dateCourte(l.date)} · ×${l.quantite}` : null, ...(l.repas ?? []).map(r => `${dateCourte(r.date)} · ×${r.personnes}`), l.statut === 'calculee' && l.prix_unitaire_cents !== null ? `${litsNuits ?? chiensNuits ?? chevauxNuits ?? adultesNuits ?? quantiteOption ?? quantite} × ${euros(l.prix_unitaire_cents)}` : null].filter(Boolean).join(' · ') || null;
+    const detail = [nom, transfert, l.id === 'bagages' && l.statut === 'a_confirmer' ? textes.luggagePendingDetail : null, estimationGite, livraison, texteTaxe, l.date ? `${dateCourte(l.date)}${l.creneau ? ` · ${libelleCreneauLocation(l.creneau, langue() === 'fr')}` : ''} · ×${l.quantite}` : null, ...(l.repas ?? []).map(r => `${dateCourte(r.date)} · ×${r.personnes}`), l.statut === 'calculee' && l.prix_unitaire_cents !== null ? `${litsNuits ?? chiensNuits ?? chevauxNuits ?? adultesNuits ?? quantiteOption ?? quantite} × ${euros(l.prix_unitaire_cents)}` : null].filter(Boolean).join(' · ') || null;
     return {
       cle: `${l.id}-${l.unite ?? i}`,
       libelle,

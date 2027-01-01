@@ -1,5 +1,5 @@
 import { dateParis, nuits } from '../lib/reservation/dates';
-import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
+import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, typeCreneauLocation, libelleCreneauLocation, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
 import { dateComplete, dateCourte, fixerLangue, libelleNuits, remplir, type Langue } from '../lib/reserver/formats';
 import { messageApi, type ErreurApi } from '../lib/reserver/messages';
 import { entierBorne, nettoyerRepas, sejourDepuisEtat } from '../lib/reserver/sejour';
@@ -96,7 +96,24 @@ function lireActivites() {
     nombre.max = String(Math.min(voyageurs, item.max ?? voyageurs));
     const personnes = entierBorne(nombre.value, Number(nombre.max), 1);
     nombre.value = String(personnes);
-    etat.activites.push({ id, date: date.value, personnes });
+    const typeCreneau = donnees.activitesSansDate?.includes('forfait_resident') ? typeCreneauLocation(id) : null;
+    if (donnees.activitesSansDate?.includes('forfait_resident') && !ligne.querySelector('[data-activite-heure]')) {
+      const fr = donnees.locale === 'fr';
+      const heure = el('label', { class: 'champ', hidden: true }, [fr ? 'Heure de début souhaitée (1 h)' : 'Preferred start time (1 hour)', el('input', {type:'time','data-activite-heure':'',disabled:true})]);
+      const demiJournee = el('label', { class: 'champ', hidden: true }, [fr ? 'Demi-journée souhaitée' : 'Preferred half-day', el('select', {'data-activite-demi-journee':'',disabled:true}, [el('option',{value:''},[fr?'Choisir un créneau':'Choose a time slot']),el('option',{value:'matin'},[libelleCreneauLocation('matin', fr)]),el('option',{value:'apres-midi'},[libelleCreneauLocation('apres-midi', fr)])])]);
+      date.closest('label')!.after(heure, demiJournee);
+    }
+    const heure = ligne.querySelector<HTMLInputElement>('[data-activite-heure]');
+    const demiJournee = ligne.querySelector<HTMLSelectElement>('[data-activite-demi-journee]');
+    for (const [champCreneau, actif] of [[heure, typeCreneau === 'heure'], [demiJournee, typeCreneau === 'demi-journee']] as const) {
+      if (!champCreneau) continue;
+      champCreneau.closest('label')!.hidden = !actif;
+      champCreneau.required = actif;
+      champCreneau.disabled = !actif;
+      if (!actif) champCreneau.value = '';
+    }
+    const creneau = typeCreneau === 'heure' ? heure?.value : typeCreneau === 'demi-journee' ? demiJournee?.value : undefined;
+    etat.activites.push({ id, date: date.value, personnes, ...(creneau ? { creneau } : {}) });
   }
   actualiserConflitForfait();
 }

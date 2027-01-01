@@ -22,7 +22,7 @@ export const sejourSchema = z.object({
   piqueniques: repas.optional(),
   forfaitsCavalier: nombre(30).optional(),
   options: z.partialRecord(z.enum(Object.keys(extras) as ExtraId[]), nombre(60)).optional(),
-  activites: z.array(z.object({ id: z.enum(Object.keys(activites) as ActiviteId[]), date, personnes: z.number().int().min(1).max(12) })).max(14).optional(),
+  activites: z.array(z.object({ id: z.enum(Object.keys(activites) as ActiviteId[]), date, personnes: z.number().int().min(1).max(12), creneau: z.string().regex(/^(?:matin|apres-midi|(?:[01]\d|2[0-3]):[0-5]\d)$/).optional() })).max(14).optional(),
 });
 
 export const contactSchema = z.object({

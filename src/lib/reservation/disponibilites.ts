@@ -1,7 +1,7 @@
 import { chevalSurDemande, type ReservationConfig, type UnitId } from './config';
 import { ajouterJours, ajouterMois, dateLongue, estDateValide, joursEntre, nuits } from './dates';
 import { bloqueLesDates } from './statuts';
-import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, type ExtraId } from './catalogue';
+import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, typeCreneauLocation, creneauLocationValide, type ExtraId } from './catalogue';
 import type { DemandeSejour, ErreurReservation, Instantane } from './types';
 
 export interface Disponibilite {
@@ -114,7 +114,11 @@ export function validerSejour(config: ReservationConfig, demande: DemandeSejour,
   const souhaits = new Set<string>();
   for (const a of demande.activites ?? []) {
     const item = options.activitesDemo && Object.hasOwn(options.activitesDemo, a.id) ? options.activitesDemo[a.id] : activites[a.id];
-    const cle = `${a.id}:${a.date}`;
+    const doitChoisirCreneau = !!options.activitesDemo && typeCreneauLocation(a.id) !== null;
+    if (doitChoisirCreneau && !creneauLocationValide(a.id, a.creneau)) {
+      erreurs.push(erreur('creneau_location_requis', a.id === 'carriere' ? 'Choisissez l’heure de début souhaitée pour la location de la carrière.' : 'Choisissez le matin ou l’après-midi pour la location du PTV.'));
+    }
+    const cle = `${a.id}:${a.date}${doitChoisirCreneau ? ':' + (a.creneau ?? '') : ''}`;
     if (!item || !estDateValide(a.date) || a.date < demande.arrivee || a.date > demande.depart
       || !Number.isInteger(a.personnes) || a.personnes < 1 || a.personnes > Math.min(totalPersonnes, item.max ?? totalPersonnes) || souhaits.has(cle)) {
       erreurs.push(erreur('activite_invalide', 'Vérifiez la date et le nombre de participants à l’activité.'));

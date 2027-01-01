@@ -135,6 +135,7 @@ unitNames:
 serverErrors:
   option_invalide: Check your extras and the number of dogs.
   activite_invalide: Check the preferred date and the number of participants.
+  creneau_location_requis: Choose the preferred start time or half-day slot for your rental.
   forfait_location_incompatible: The guest package already includes access to the arena and PTV. Choose the package or individual hire, not both.
   donnees_invalides: Some of the information is not valid. Please check the form.
   dates_invalides: The dates of your stay are not valid.
