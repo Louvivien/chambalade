@@ -21,3 +21,23 @@ describe('Catalogue des activités de la démo Chambalade', () => {
     expect(tarifs.activitesDemo.ptv_coache.unit).toBe('session');
   });
 });
+
+describe('Forfait gîte et locations', () => {
+  const choix = (id: string) => ({ id, date: sejour.arrivee, personnes: 2 }) as NonNullable<DemandeSejour['activites']>[number];
+  for (const id of ['carriere', 'ptv']) {
+    it(`refuse le forfait et la location ${id}, dans les deux ordres`, () => {
+      for (const activites of [[choix('forfait_resident'), choix(id)], [choix(id), choix('forfait_resident')]]) {
+        const r = devisRecette({ ...sejour, activites });
+        expect(r.erreurs).toContainEqual(expect.objectContaining({ code: 'forfait_location_incompatible' }));
+        expect(r.devis).toBeNull();
+      }
+    });
+  }
+  it('conserve les choix séparés et la séance coachée', () => {
+    for (const ids of [['forfait_resident'], ['carriere', 'ptv'], ['forfait_resident', 'ptv_coache']]) {
+      const r = devisRecette({ ...sejour, activites: ids.map(choix) });
+      expect(r.erreurs).toEqual([]);
+      if (ids.includes('forfait_resident')) expect(r.devis?.lignes).toContainEqual(expect.objectContaining({ id: 'forfait_resident', prix_unitaire_cents: 3000, quantite: 2 }));
+    }
+  });
+});

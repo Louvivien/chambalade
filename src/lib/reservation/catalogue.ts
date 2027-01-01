@@ -25,3 +25,12 @@ export type ActiviteId = keyof typeof activites;
 export type SouhaitActivite = { id: ActiviteId; date: string; personnes: number };
 export const libelleCatalogue = (id: string, langue: 'fr' | 'en') =>
   (id === 'pique_nique' ? (langue === 'fr' ? 'Pique-nique' : 'Picnic') : Object.hasOwn(extras, id) ? extras[id as ExtraId][langue] : Object.hasOwn(activites, id) ? activites[id as ActiviteId][langue] : undefined);
+
+/** Le forfait d’accès couvre déjà la carrière et le PTV pendant le séjour. */
+export const messageConflitForfaitGite = {
+  fr: 'Le forfait gîte comprend déjà l’accès à la carrière et au PTV. Choisissez le forfait ou la location à la carte, pas les deux.',
+  en: 'The guest package already includes access to the arena and PTV. Choose the package or individual hire, not both.',
+} as const;
+export function conflitForfaitGite(choix: readonly { id: string }[]): boolean {
+  return choix.some(a => a.id === 'forfait_resident') && choix.some(a => a.id === 'carriere' || a.id === 'ptv');
+}

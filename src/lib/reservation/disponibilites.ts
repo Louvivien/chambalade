@@ -1,7 +1,7 @@
 import { chevalSurDemande, type ReservationConfig, type UnitId } from './config';
 import { ajouterJours, ajouterMois, dateLongue, estDateValide, joursEntre, nuits } from './dates';
 import { bloqueLesDates } from './statuts';
-import { extras, activites, type ExtraId } from './catalogue';
+import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, type ExtraId } from './catalogue';
 import type { DemandeSejour, ErreurReservation, Instantane } from './types';
 
 export interface Disponibilite {
@@ -110,6 +110,7 @@ export function validerSejour(config: ReservationConfig, demande: DemandeSejour,
       break;
     }
   }
+  if (options.activitesDemo && conflitForfaitGite(demande.activites ?? [])) erreurs.push(erreur('forfait_location_incompatible', messageConflitForfaitGite.fr));
   const souhaits = new Set<string>();
   for (const a of demande.activites ?? []) {
     const item = options.activitesDemo && Object.hasOwn(options.activitesDemo, a.id) ? options.activitesDemo[a.id] : activites[a.id];

@@ -1,5 +1,5 @@
 import { dateParis, nuits } from '../lib/reservation/dates';
-import { extras, activites, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
+import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
 import { dateComplete, dateCourte, fixerLangue, libelleNuits, remplir, type Langue } from '../lib/reserver/formats';
 import { messageApi, type ErreurApi } from '../lib/reserver/messages';
 import { entierBorne, nettoyerRepas, sejourDepuisEtat } from '../lib/reserver/sejour';
@@ -59,12 +59,28 @@ function lireOptions() {
 
 const zoneActivites = champ('activites');
 const ajouterActivite = champ<HTMLButtonElement>('ajouter-activite');
+const erreurForfait = el('p', { class: 'erreur', role: 'alert', id: 'erreur-forfait-location' });
+erreurForfait.hidden = true;
+zoneActivites.before(erreurForfait);
+function actualiserConflitForfait() {
+  const conflit = !!donnees.activitesSansDate?.includes('forfait_resident') && conflitForfaitGite(etat.activites ?? []);
+  const message = conflit ? messageConflitForfaitGite[donnees.locale] : '';
+  if (erreurForfait.textContent !== message) erreurForfait.textContent = message;
+  erreurForfait.hidden = !conflit;
+  for (const select of zoneActivites.querySelectorAll<HTMLSelectElement>('[data-activite-id]')) {
+    const concerne = conflit && ['forfait_resident', 'carriere', 'ptv'].includes(select.value);
+    select.setCustomValidity(concerne ? message : '');
+    if (concerne) { select.setAttribute('aria-invalid', 'true'); select.setAttribute('aria-errormessage', erreurForfait.id); }
+    else { select.removeAttribute('aria-invalid'); select.removeAttribute('aria-errormessage'); }
+  }
+}
+
 function lireActivites() {
   const lignes = [...zoneActivites.querySelectorAll<HTMLElement>('.activite')];
   ajouterActivite.disabled = !etat.arrivee || !etat.depart || lignes.length >= 14;
   for (const bouton of formulaire.querySelectorAll<HTMLButtonElement>('[data-choisir-activite]')) bouton.disabled = ajouterActivite.disabled;
   etat.activites = [];
-  if (!etat.arrivee || !etat.depart) { vider(zoneActivites); return; }
+  if (!etat.arrivee || !etat.depart) { vider(zoneActivites); actualiserConflitForfait(); return; }
   for (const ligne of lignes) {
     const id = ligne.querySelector<HTMLSelectElement>('[data-activite-id]')!.value as ActiviteId;
     const date = ligne.querySelector<HTMLInputElement>('[data-activite-date]')!;
@@ -82,6 +98,7 @@ function lireActivites() {
     nombre.value = String(personnes);
     etat.activites.push({ id, date: date.value, personnes });
   }
+  actualiserConflitForfait();
 }
 function ajouterSouhait(id?: string) {
   if (ajouterActivite.disabled) return;

@@ -25,6 +25,8 @@ export function brancherEnvoi(o: OptionsEnvoi) {
   const { etat, regles, text, siteKey } = o;
   const formulaire = trouver<HTMLFormElement>('formulaire');
   const bouton = trouver<HTMLButtonElement>('envoyer');
+  // La démo ne demande pas de confirmation redondante des coordonnées. La case originale reste obligatoire hors démo.
+  const coordonneesConfirmees = () => (siteKey === 'demonstration-locale' && formulaire.querySelector('#bloc-contact[data-demo-sans-verification]') !== null) || trouver<HTMLInputElement>('consentement').checked;
   const erreurEnvoi = trouver('erreur-envoi');
   const resume = trouver('resume-erreurs');
   let jeton: string | null = null;
@@ -95,7 +97,7 @@ export function brancherEnvoi(o: OptionsEnvoi) {
     if (bouton.disabled) return;
     nettoyerErreurs();
     const e: TextesErreurs = text.errors;
-    const problemes = validerFormulaire(etat, contact(), trouver<HTMLInputElement>('consentement').checked, jeton, e, text.errors.fields);
+    const problemes = validerFormulaire(etat, contact(), coordonneesConfirmees(), jeton, e, text.errors.fields);
     if (problemes.length > 0) { montrerProblemes(problemes); return; }
     const sejour = sejourDepuisEtat(etat, regles);
     if (!sejour) { montrerProblemes([{ champ: 'hebergement', message: e.noLodging }]); return; }
@@ -130,7 +132,7 @@ export function brancherEnvoi(o: OptionsEnvoi) {
   // Le résumé suit les corrections : une ligne disparaît dès que son problème est réglé, le bloc avec la dernière.
   function actualiserResume() {
     if (resume.hidden) return;
-    const restants = new Set(validerFormulaire(etat, contact(), trouver<HTMLInputElement>('consentement').checked, jeton, text.errors, text.errors.fields).map(p => p.champ));
+    const restants = new Set(validerFormulaire(etat, contact(), coordonneesConfirmees(), jeton, text.errors, text.errors.fields).map(p => p.champ));
     for (const [champ, id] of Object.entries(CHAMPS_ERREUR)) {
       if (restants.has(champ) || trouver(id).hidden) continue;
       cacher(id);
@@ -151,7 +153,7 @@ export function brancherEnvoi(o: OptionsEnvoi) {
   });
   formulaire.addEventListener('change', actualiserResume);
   document.addEventListener('reserver:change', actualiserResume);
-  trouver('consentement').addEventListener('change', () => { cacher('erreur-consentement'); trouver('consentement').removeAttribute('aria-invalid'); });
+  document.getElementById('consentement')?.addEventListener('change', () => { cacher('erreur-consentement'); trouver('consentement').removeAttribute('aria-invalid'); });
 
   function afficherConfirmation(r: { reference: string; devis: DevisApi }) {
     trouver('confirmation-reference').textContent = r.reference;
