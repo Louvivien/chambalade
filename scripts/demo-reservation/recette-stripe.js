@@ -26,7 +26,7 @@ const postes={
  petit_dejeuner:'Petit-déjeuner',pique_nique:'Pique-nique',dejeuner:'Déjeuner sur place',diner:'Dîner',
  cheval:'Paddock et foin',chiens:'Chien en chambre',serviettes:'Serviette de bain',aliment_cheval:'Aliment pour cheval',
  taxe_sejour:'Taxe de séjour',courses_roybon:'Livraison depuis Roybon',courses_intermarche:'Livraison de courses',bagages:'Transfert de bagages',
- carriere:'Location de la carrière',ptv:'Location du PTV',forfait_resident:'Forfait carrière et PTV',
+ carriere:'Location de la carrière',ptv:'Location du PTV',forfait_resident:'Forfait gîte : accès carrière et PTV',
  initiation_carriere:'Initiation en carrière',initiation_balade:'Initiation en balade',balade:'Balade encadrée',rando_journee:'Randonnée à cheval',
  trottinette_1h:'Trottinette électrique · 1 h',trottinette_2h:'Trottinette électrique · 2 h',trec_journee:'Journée TREC',trec_weekend:'Week-end TREC',
 };

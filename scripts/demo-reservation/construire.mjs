@@ -32,7 +32,7 @@ Object.assign(settings.text.quote.lines, {
   cheval: 'Cheval en paddock, foin compris',
   serviettes: 'Location de serviettes',
   taxe_sejour: 'Taxe de séjour estimée',
-  forfait_resident: 'Forfait gîte : location carrière et PTV',
+  forfait_resident: 'Forfait gîte : accès carrière et PTV',
 });
 settings.regles.premiereNuit = '2027-05-01';
 settings.regles.sansLimiteAvenir = true;
@@ -115,13 +115,13 @@ for (const id of catalogueRetire) {
   $('[data-choisir-activite="' + id + '"]').closest('.equestre-carte').remove();
   $('select[data-activite-id] option[value="' + id + '"]').remove();
 }
-const forfaitGite = 'Forfait gîte : location carrière et PTV';
+const forfaitGite = 'Forfait gîte : accès carrière et PTV';
 const carteForfait = $('[data-choisir-activite="forfait_resident"]').closest('.equestre-carte').find('h3');
 const optionForfait = $('select[data-activite-id] option[value="forfait_resident"]');
 if (carteForfait.length !== 1 || optionForfait.length !== 1 || !optionForfait.text().includes('Forfait résident · carrière et PTV')) throw Error('Forfait gîte introuvable');
 carteForfait.text(forfaitGite);
 optionForfait.text(`${forfaitGite} · ${prixForfaitGite} / cavalier / séjour`);
-carteForfait.next('p').text(`${prixForfaitGite} / cavalier / séjour`);
+carteForfait.next('p').text(`${prixForfaitGite} / cavalier / séjour`).after($('<p>').text('Accès aux installations pendant votre séjour, sans privatisation.'));
 const introActivites = $('#bloc-activites > p.aide').first();
 if (!introActivites.text().includes('faites défiler les photos')) throw Error('Introduction des activités introuvable');
 introActivites.text('Faites défiler les photos pour découvrir les activités proposées.');
@@ -269,6 +269,12 @@ for (const id of ['trec_weekend','trec_journee']) {
 }
 en('select[data-activite-id] option[value="bagages"]').remove();
 ajouterCartesCatalogue(en, 'en');
+const forfaitGiteEn = 'Guest package: access to the riding arena and PTV';
+const carteForfaitEn = en('[data-choisir-activite="forfait_resident"]').closest('.equestre-carte').find('h3');
+const optionForfaitEn = en('select[data-activite-id] option[value="forfait_resident"]');
+carteForfaitEn.text(forfaitGiteEn);
+optionForfaitEn.text(`${forfaitGiteEn} · €${forfaitGiteCents / 100} / rider / stay`);
+carteForfaitEn.next('p').text(`€${forfaitGiteCents / 100} / rider / stay`).after(en('<p>').text('Shared access to the facilities throughout your stay, not private hire.'));
 en('#bloc-contact input, #bloc-contact textarea').attr('autocomplete','off');
 en('#bloc-contact #consentement').siblings('span').text('I have checked my contact details.');
 en('#bloc-contact #consentement-aide').text('Your booking confirmation will be sent to this address after payment.');
@@ -288,7 +294,7 @@ Object.assign(enSettings.text.quote, {
  groupLabels:{stay:'Stay',lodging:'Accommodation',meals:'Meals',options:'Extras',activities:'Activities',activityIds:Object.keys(activitesDemo)},
  activityEstimateIds:estimationsActivites
 });
-Object.assign(enSettings.text.quote.lines,{courses_roybon:'Roybon grocery or meal delivery',courses_intermarche:'Grocery or meal delivery from nearby towns',bagages:'Luggage transfer',cheval:'Horse paddock, hay included',serviettes:'Towel hire',taxe_sejour:'Estimated visitor tax',forfait_resident:'Guest package: riding arena and PTV course'});
+Object.assign(enSettings.text.quote.lines,{courses_roybon:'Roybon grocery or meal delivery',courses_intermarche:'Grocery or meal delivery from nearby towns',bagages:'Luggage transfer',cheval:'Horse paddock, hay included',serviettes:'Towel hire',taxe_sejour:'Estimated visitor tax',forfait_resident:'Guest package: access to the riding arena and PTV'});
 for (const [id, item] of Object.entries(activitesDemo)) enSettings.text.quote.lines[id] = item.en;
 en('#reserver-donnees').text(JSON.stringify(enSettings).replaceAll('<','\\u003c'));
 en('html').attr('data-quote-preview','en');
