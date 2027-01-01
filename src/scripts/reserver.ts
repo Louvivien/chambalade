@@ -97,6 +97,12 @@ function lireActivites() {
     const personnes = entierBorne(nombre.value, Number(nombre.max), 1);
     nombre.value = String(personnes);
     const typeCreneau = donnees.activitesSansDate?.includes('forfait_resident') ? typeCreneauLocation(id) : null;
+    if (donnees.activitesSansDate?.includes('forfait_resident') && !ligne.querySelector('[data-activite-heure]')) {
+      const fr = donnees.locale === 'fr';
+      const heure = el('label', { class: 'champ', hidden: true }, [fr ? 'Heure de début souhaitée (1 h)' : 'Preferred start time (1 hour)', el('input', {type:'time','data-activite-heure':'',disabled:true})]);
+      const demiJournee = el('label', { class: 'champ', hidden: true }, [fr ? 'Demi-journée souhaitée' : 'Preferred half-day', el('select', {'data-activite-demi-journee':'',disabled:true}, [el('option',{value:''},[fr?'Choisir un créneau':'Choose a time slot']),el('option',{value:'matin'},[fr?'Matin':'Morning']),el('option',{value:'apres-midi'},[fr?'Après-midi':'Afternoon'])])]);
+      date.closest('label')!.after(heure, demiJournee);
+    }
     const heure = ligne.querySelector<HTMLInputElement>('[data-activite-heure]');
     const demiJournee = ligne.querySelector<HTMLSelectElement>('[data-activite-demi-journee]');
     for (const [champCreneau, actif] of [[heure, typeCreneau === 'heure'], [demiJournee, typeCreneau === 'demi-journee']] as const) {

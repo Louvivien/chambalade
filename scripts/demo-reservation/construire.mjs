@@ -202,15 +202,6 @@ for (const [mode, nom] of [['gite', 'Gîte'], ['activites', 'Activités'], ['les
 const champsCreneaux = (fr) => fr
   ? '<label class="champ" hidden>Heure de début souhaitée (1 h)<input type="time" data-activite-heure disabled></label><label class="champ" hidden>Demi-journée souhaitée<select data-activite-demi-journee disabled><option value="">Choisir un créneau</option><option value="matin">Matin</option><option value="apres-midi">Après-midi</option></select></label>'
   : '<label class="champ" hidden>Preferred start time (1 hour)<input type="time" data-activite-heure disabled></label><label class="champ" hidden>Preferred half-day<select data-activite-demi-journee disabled><option value="">Choose a time slot</option><option value="matin">Morning</option><option value="apres-midi">Afternoon</option></select></label>';
-function ajouterCreneauxSejour(html, fr) {
-  const modele = html('#modele-activite');
-  const fragment = load(modele.html(), null, false);
-  const date = fragment('[data-activite-date]').closest('label');
-  if(date.length !== 1) throw Error('Date d’activité introuvable');
-  date.after(champsCreneaux(fr));
-  modele.html(fragment.html());
-}
-ajouterCreneauxSejour($, true);
 const journee = $('<form id="demo-activites-seules" class="bloc" hidden><h2>Choisir une activité</h2><p class="aide">Indiquez votre date et le nombre de participants. Cette démo ne transmet aucune réservation.</p><div class="extra-grid"><label class="champ">Activité<select required><option value="">Choisir une activité</option></select></label><label class="champ">Date souhaitée<input type="date" required></label><label class="champ">Participants<input type="number" min="1" max="30" value="1" required></label></div><button type="submit" class="button">Voir le récapitulatif</button><output hidden></output></form>');
 journee.find('input[type="date"]').closest('label').after(champsCreneaux(true));
 journee.find('p.aide').text('Indiquez votre date, votre créneau si nécessaire et le nombre de participants. Cette démo ne transmet aucune réservation.');
@@ -283,7 +274,6 @@ for (const id of ['trec_weekend','trec_journee']) {
   en('select[data-activite-id] option[value="'+id+'"]').remove();
 }
 en('select[data-activite-id] option[value="bagages"]').remove();
-ajouterCreneauxSejour(en, false);
 ajouterCartesCatalogue(en, 'en');
 const forfaitGiteEn = 'Guest package: access to the riding arena and PTV';
 const carteForfaitEn = en('[data-choisir-activite="forfait_resident"]').closest('.equestre-carte').find('h3');
