@@ -1,5 +1,5 @@
 import { dateParis, nuits } from '../lib/reservation/dates';
-import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, typeCreneauLocation, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
+import { extras, activites, conflitForfaitGite, messageConflitForfaitGite, typeCreneauLocation, libelleCreneauLocation, type ExtraId, type ActiviteId } from '../lib/reservation/catalogue';
 import { dateComplete, dateCourte, fixerLangue, libelleNuits, remplir, type Langue } from '../lib/reserver/formats';
 import { messageApi, type ErreurApi } from '../lib/reserver/messages';
 import { entierBorne, nettoyerRepas, sejourDepuisEtat } from '../lib/reserver/sejour';
@@ -100,7 +100,7 @@ function lireActivites() {
     if (donnees.activitesSansDate?.includes('forfait_resident') && !ligne.querySelector('[data-activite-heure]')) {
       const fr = donnees.locale === 'fr';
       const heure = el('label', { class: 'champ', hidden: true }, [fr ? 'Heure de début souhaitée (1 h)' : 'Preferred start time (1 hour)', el('input', {type:'time','data-activite-heure':'',disabled:true})]);
-      const demiJournee = el('label', { class: 'champ', hidden: true }, [fr ? 'Demi-journée souhaitée' : 'Preferred half-day', el('select', {'data-activite-demi-journee':'',disabled:true}, [el('option',{value:''},[fr?'Choisir un créneau':'Choose a time slot']),el('option',{value:'matin'},[fr?'Matin':'Morning']),el('option',{value:'apres-midi'},[fr?'Après-midi':'Afternoon'])])]);
+      const demiJournee = el('label', { class: 'champ', hidden: true }, [fr ? 'Demi-journée souhaitée' : 'Preferred half-day', el('select', {'data-activite-demi-journee':'',disabled:true}, [el('option',{value:''},[fr?'Choisir un créneau':'Choose a time slot']),el('option',{value:'matin'},[libelleCreneauLocation('matin', fr)]),el('option',{value:'apres-midi'},[libelleCreneauLocation('apres-midi', fr)])])]);
       date.closest('label')!.after(heure, demiJournee);
     }
     const heure = ligne.querySelector<HTMLInputElement>('[data-activite-heure]');

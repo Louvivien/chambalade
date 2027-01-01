@@ -44,8 +44,8 @@ export function creneauLocationValide(id: string, creneau?: string): boolean {
   return type === 'heure' ? /^([01]\d|2[0-3]):[0-5]\d$/.test(creneau ?? '') : type === 'demi-journee' ? creneau === 'matin' || creneau === 'apres-midi' : true;
 }
 export function libelleCreneauLocation(creneau: string, fr: boolean): string {
-  if (creneau === 'matin') return fr ? 'Matin' : 'Morning';
-  if (creneau === 'apres-midi') return fr ? 'Après-midi' : 'Afternoon';
+  if (creneau === 'matin') return fr ? 'Matin · 9 h–12 h' : 'Morning · 9 am–noon';
+  if (creneau === 'apres-midi') return fr ? 'Après-midi · 14 h–17 h' : 'Afternoon · 2–5 pm';
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(creneau)) return '';
   const [h,m] = creneau.split(':').map(Number);
   const fin = `${String((h+1)%24).padStart(2,'0')}:${String(m).padStart(2,'0')}`;

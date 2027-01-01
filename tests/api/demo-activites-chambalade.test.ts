@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { libelleCreneauLocation } from '../../src/lib/reservation/catalogue';
 import { devisRecette } from '../../scripts/demo-reservation/devis-recette';
 import type { DemandeSejour } from '../../src/lib/reservation/types';
 import tarifs from '../../scripts/demo-reservation/tarifs-demo.json';
@@ -43,6 +44,12 @@ describe('Forfait gîte et locations', () => {
 });
 
 describe('Créneaux souhaités des locations', () => {
+  it('affiche les horaires de demi-journée confirmés', () => {
+    expect(libelleCreneauLocation('matin', true)).toBe('Matin · 9 h–12 h');
+    expect(libelleCreneauLocation('apres-midi', true)).toBe('Après-midi · 14 h–17 h');
+    expect(libelleCreneauLocation('matin', false)).toBe('Morning · 9 am–noon');
+    expect(libelleCreneauLocation('apres-midi', false)).toBe('Afternoon · 2–5 pm');
+  });
   for (const id of ['carriere', 'ptv'] as const) {
     it(`exige et affiche le créneau de ${id}`, () => {
       const a = { id, date: sejour.arrivee, personnes: 1 };

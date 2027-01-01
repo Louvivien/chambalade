@@ -59,7 +59,7 @@
     if (selection.value === 'carriere') {
       const [h,m] = heure.value.split(':').map(Number);
       creneau = ' · ' + heure.value + ' – ' + String((h+1)%24).padStart(2,'0') + ':' + String(m).padStart(2,'0');
-    } else if (selection.value === 'ptv') creneau = ' · ' + (demiJournee.value === 'matin' ? 'Matin' : 'Après-midi');
+    } else if (selection.value === 'ptv') creneau = ' · ' + demiJournee.selectedOptions[0].textContent;
     resultat.textContent = option.dataset.nom + ' · '+ dates.format(new Date(jour.value+'T12:00Z'))+creneau+' · '+nombre.value+' participant(s). '+tarif+' Créneau à confirmer. Aucune réservation ni paiement.';
     resultat.hidden = false;
   });
